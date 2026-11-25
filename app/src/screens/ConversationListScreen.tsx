@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import {
   ActivityIndicator,
+  AppState,
   Alert,
   FlatList,
   Modal,
@@ -454,6 +456,78 @@ export function ConversationListScreen({ navigation }: Props) {
     [conversations],
   );
 
+  // Whether a link is on the clipboard: the invite page copies one, marked as
+  // a link, on its App Store button. This asks iOS only whether a URL is there
+  // (UIPasteboard.hasURLs), which reads nothing and shows no "allow paste"
+  // prompt; the link itself is read only when the person presses Paste. Asked
+  // when the screen shows and each time the app comes back, so someone who
+  // installs, opens, and only then switches back to their messages still
+  // sees it. People who did not come from an invite never see the card.
+  const [inviteOnClipboard, setInviteOnClipboard] = useState(false);
+  useEffect(() => {
+    if (!showDemoCard) return;
+    const check = () => {
+      Clipboard.hasUrlAsync()
+        .then(setInviteOnClipboard)
+        .catch(() => setInviteOnClipboard(false));
+    };
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    const unfocus = navigation.addListener('focus', check);
+    return () => {
+      subscription.remove();
+      unfocus();
+    };
+  }, [showDemoCard, navigation]);
+
+  // Pasting into the "Were you invited?" card: an invite opens; anything else
+  // is said not to be one, rather than landing in the ID field as if it were.
+  const handleInvitePaste = (text: string) => {
+    setErrorMessage(null);
+    const invite = findInviteCode(text);
+    if (invite) askToAcceptInvite(invite);
+    else setErrorMessage(t('invite.error.notAnInvite'));
+  };
+
+  // Shown, like the demo card, until there is someone real to talk to. People
+  // arrive alone and leave: an empty Seixo is of no use (2026-11-24: no real
+  // conversation in three days). Two ways out, before the demo:
+  // - someone who installed from an invite page finds the invite copied there
+  //   (xeixos-corp.github.io/c/ copies it on the App Store button), and one
+  //   tap on the system's own paste button opens the conversation;
+  // - anyone else is pointed at inviting, which is what Seixo is for.
+  const invitedCard = (
+    <View style={[styles.demoCard, styles.invitedCard, { backgroundColor: colors.surface, borderColor: colors.accent }]}>
+      <Text style={[styles.demoTitle, { color: colors.textPrimary }]}>{t('conversationList.invitedTitle')}</Text>
+      <Text style={[styles.demoBody, { color: colors.textSecondary }]}>{t('conversationList.invitedBody')}</Text>
+      <View style={styles.invitedPaste}>
+        <PasteButton onPaste={handleInvitePaste} disabled={starting} />
+      </View>
+    </View>
+  );
+
+  const firstStepCards = (
+    <>
+      <View style={[styles.demoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.demoTitle, { color: colors.textPrimary }]}>{t('conversationList.startTitle')}</Text>
+        <Text style={[styles.demoBody, { color: colors.textSecondary }]}>{t('conversationList.startBody')}</Text>
+        <Pressable
+          onPress={() => void handleInvite()}
+          disabled={inviting}
+          style={({ pressed }) => [
+            styles.demoButton,
+            { backgroundColor: pressed ? colors.accentPressed : colors.accent },
+            inviting && styles.busy,
+          ]}
+        >
+          <Text style={[styles.demoButtonText, { color: colors.onAccent }]}>{t('invite.button')}</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+
   const demoCard = (
     <View style={[styles.demoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.demoTitle, { color: colors.textPrimary }]}>
@@ -481,6 +555,10 @@ export function ConversationListScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
       <Text style={[styles.header, { color: colors.textPrimary }]}>{t('navigation.conversationList')}</Text>
+
+      {/* First thing on the screen for someone who has just installed from an
+          invite page, and absent for everyone else. */}
+      {showDemoCard && inviteOnClipboard ? invitedCard : null}
 
       {shouldOfferBackup({ firstSeenAt, hasBackedUp, dismissed: backupPromptDismissed }, conversations.length) ? (
         <View style={[styles.backupNotice, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -610,7 +688,10 @@ export function ConversationListScreen({ navigation }: Props) {
       {/* Above the list rather than inside it, so it shows the same way
           whether there are conversations or not; hidden while searching,
           where it would only be in the way. */}
-      {!searchQuery ? <AnnouncementCard /> : null}
+      {/* Not for someone who has only just arrived: news about features of
+          an app they have not used yet is noise next to the cards that show
+          how to begin. It appears once there is someone real to talk to. */}
+      {!searchQuery && !showDemoCard ? <AnnouncementCard /> : null}
 
       <FlatList
         data={matchingConversations}
@@ -626,7 +707,10 @@ export function ConversationListScreen({ navigation }: Props) {
         )}
         ListHeaderComponent={
           showDemoCard && !searchQuery && matchingConversations.length > 0 ? (
-            <View style={styles.demoHeader}>{demoCard}</View>
+            <View style={styles.demoHeader}>
+              {firstStepCards}
+              {demoCard}
+            </View>
           ) : null
         }
         ListEmptyComponent={
@@ -638,10 +722,11 @@ export function ConversationListScreen({ navigation }: Props) {
             </View>
           ) : (
           <View style={styles.empty}>
+            {firstStepCards}
+            {demoCard}
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               {t('conversationList.emptyState')}
             </Text>
-            {demoCard}
             <View style={styles.myIdCardWrapper}>
               <MyIdCard />
             </View>
@@ -906,6 +991,14 @@ const styles = StyleSheet.create({
   },
   demoHeader: {
     marginBottom: 12,
+  },
+  invitedCard: {
+    borderWidth: 2,
+    marginBottom: 12,
+  },
+  invitedPaste: {
+    flexDirection: 'row',
+    marginTop: 10,
   },
   demoCard: {
     marginTop: 20,

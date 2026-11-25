@@ -41,6 +41,7 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 - **Quando crias um convite**, o servidor guarda que a tua conta o criou, quando, e quando expira (7 dias depois). Do código do convite guarda só uma impressão irreversível (hash): o código em si nunca lá chega quando o crias.
 - **Quando alguém o usa**, o servidor guarda que foi usado e quando, **mas não quem o usou**. A conversa que se abre a seguir fica no servidor como qualquer outra.
 - **Os convites usados ou expirados são apagados** um dia depois.
+- **Totais por dia.** Contamos, por dia e só em totais, quantos convites são criados, quantas vezes a página de um convite é aberta e quantos são aceites, para sabermos se os convites funcionam. Sem conta, sem convite e sem hora. Para a contagem das aberturas, a página avisa o nosso servidor de que foi aberta: esse aviso não leva o código, nem cookies, nem identificadores, mas, como qualquer pedido, fica nos registos do alojamento com o endereço IP de quem abriu a página.
 - **O link** aponta para uma página nossa alojada no GitHub. O código vai na parte do link depois de «#», que o navegador nunca envia a nenhum servidor: o GitHub vê que alguém abriu a página (com o IP, como em qualquer site), mas não vê o convite. A página não tem rastreio nem cookies.
 
 **Sobre as chamadas de voz:**

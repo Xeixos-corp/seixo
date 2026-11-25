@@ -30,9 +30,9 @@ export function PasteButton({ onPaste, disabled }: Props) {
     return (
       <Clipboard.ClipboardPasteButton
         onPress={(data) => {
-          if (data.type === 'text' && data.text.trim()) onPaste(data.text);
+          if (data.type === 'text' && data.text?.trim()) onPaste(data.text);
         }}
-        acceptedContentTypes={['plain-text']}
+        acceptedContentTypes={['plain-text', 'url']}
         displayMode="iconAndLabel"
         cornerStyle="medium"
         backgroundColor={colors.surfaceAlt}

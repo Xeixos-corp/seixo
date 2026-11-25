@@ -71,7 +71,11 @@
     "backupPromptAction": "Criar cópia",
     "imagePreview": "Fotografia",
     "screenshotPreview": "Captura de ecrã",
-    "hiddenPreview": "Mensagem ocultada"
+    "hiddenPreview": "Mensagem ocultada",
+    "invitedTitle": "Vieste por um convite?",
+    "invitedBody": "Se alguém te enviou um convite e acabaste de instalar o Seixo, o convite ficou copiado. Carrega em Colar e a conversa abre-se.",
+    "startTitle": "Convida alguém para começar",
+    "startBody": "O Seixo serve para falares com quem escolheres. Envia um convite pelo WhatsApp ou por mensagem: quando a pessoa tocar no link, a conversa abre-se."
   },
   "conversation": {
     "ttl": {
@@ -259,7 +263,10 @@
     "reportVoiceBody": "Esta mensagem de voz e o identificador de quem a enviou são enviados à equipa do Seixo. É a única forma de a ouvirmos: tu escolhes mostrá-la. Analisamos todas as denúncias em menos de 24 horas e expulsamos quem violar os termos.",
     "moreButton": "Mais opções",
     "verifyMenuItem": "Verificar código de segurança",
-    "leaveGroupMenuItem": "Sair do grupo"
+    "leaveGroupMenuItem": "Sair do grupo",
+    "namePersonTitle": "Dar nome a esta pessoa",
+    "namePersonBody": "O nome fica só no teu telemóvel e aparece em todas as conversas com {{id}}.",
+    "namePersonSave": "Guardar"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",
@@ -564,7 +571,7 @@
   "invite": {
     "button": "Convidar alguém",
     "listLink": "Ver os teus convites",
-    "shareMessage": "Fala comigo no Seixo, a app de mensagens privadas sem número de telefone: {{link}}",
+    "shareMessage": "Vamos falar pelo Seixo? É privado a sério: sem número de telefone, cifrado, e as mensagens desaparecem. (Só para iPhone, por agora.)\n{{link}}",
     "acceptTitle": "Começar uma conversa?",
     "acceptBody": "Alguém convidou-te para falar no Seixo. Ao aceitar, a conversa abre-se dos dois lados e o convite deixa de servir.",
     "acceptLater": "Agora não",
@@ -592,7 +599,8 @@
       "createFailed": "Não foi possível criar o convite. Verifica a ligação e tenta outra vez.",
       "tooMany": "Já tens 20 convites por usar. Cancela algum em «Os teus convites» antes de criar outro.",
       "loadFailed": "Não foi possível ler os convites. Tocar para tentar outra vez.",
-      "cancelFailed": "Não foi possível cancelar o convite."
+      "cancelFailed": "Não foi possível cancelar o convite.",
+      "notAnInvite": "Isto não parece um convite. Toca outra vez no link que te enviaram."
     }
   },
   "openSource": {

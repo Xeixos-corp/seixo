@@ -71,7 +71,11 @@
     "backupPromptAction": "Create backup",
     "imagePreview": "Photo",
     "screenshotPreview": "Screenshot",
-    "hiddenPreview": "Hidden message"
+    "hiddenPreview": "Hidden message",
+    "invitedTitle": "Were you invited?",
+    "invitedBody": "If someone sent you an invite and you just installed Seixo, the invite was copied. Tap Paste and the conversation opens.",
+    "startTitle": "Invite someone to get started",
+    "startBody": "Seixo is for talking with the people you choose. Send an invite by WhatsApp or text message: when they tap the link, the conversation opens."
   },
   "conversation": {
     "ttl": {
@@ -259,7 +263,10 @@
     "reportVoiceBody": "This voice message and the ID of whoever sent it are sent to the Seixo team. It is the only way we can ever hear it: you choose to show it to us. We review every report within 24 hours and expel anyone who breaks the terms.",
     "moreButton": "More options",
     "verifyMenuItem": "Verify safety number",
-    "leaveGroupMenuItem": "Leave group"
+    "leaveGroupMenuItem": "Leave group",
+    "namePersonTitle": "Name this person",
+    "namePersonBody": "The name stays on your phone only and shows in every conversation with {{id}}.",
+    "namePersonSave": "Save"
   },
   "blockedPeers": {
     "unblockButton": "Unblock",
@@ -564,7 +571,7 @@
   "invite": {
     "button": "Invite someone",
     "listLink": "See your invites",
-    "shareMessage": "Talk to me on Seixo, the private messenger with no phone number: {{link}}",
+    "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. (iPhone only, for now.)\n{{link}}",
     "acceptTitle": "Start a conversation?",
     "acceptBody": "Someone invited you to talk on Seixo. If you accept, the conversation opens on both sides and the invite stops working.",
     "acceptLater": "Not now",
@@ -592,7 +599,8 @@
       "createFailed": "Couldn't make the invite. Check your connection and try again.",
       "tooMany": "You already have 20 unused invites. Cancel one in \"Your invites\" before making another.",
       "loadFailed": "Couldn't load your invites. Tap to try again.",
-      "cancelFailed": "Couldn't cancel the invite."
+      "cancelFailed": "Couldn't cancel the invite.",
+      "notAnInvite": "This doesn't look like an invite. Tap the link you were sent again."
     }
   },
   "openSource": {

@@ -71,7 +71,11 @@
     "backupPromptAction": "Crear copia",
     "imagePreview": "Foto",
     "screenshotPreview": "Captura de pantalla",
-    "hiddenPreview": "Mensaje oculto"
+    "hiddenPreview": "Mensaje oculto",
+    "invitedTitle": "¿Vienes por una invitación?",
+    "invitedBody": "Si alguien te envió una invitación y acabas de instalar Seixo, la invitación se ha copiado. Toca Pegar y se abre la conversación.",
+    "startTitle": "Invita a alguien para empezar",
+    "startBody": "Seixo sirve para hablar con quien tú elijas. Envía una invitación por WhatsApp o por mensaje: cuando la persona toque el enlace, se abre la conversación."
   },
   "conversation": {
     "ttl": {
@@ -259,7 +263,10 @@
     "reportVoiceBody": "Este mensaje de voz y el identificador de quien lo envió se envían al equipo de Seixo. Es la única forma de que lo escuchemos: tú decides mostrárnoslo. Revisamos todas las denuncias en menos de 24 horas y expulsamos a quien incumpla los términos.",
     "moreButton": "Más opciones",
     "verifyMenuItem": "Verificar código de seguridad",
-    "leaveGroupMenuItem": "Salir del grupo"
+    "leaveGroupMenuItem": "Salir del grupo",
+    "namePersonTitle": "Poner nombre a esta persona",
+    "namePersonBody": "El nombre se queda solo en tu teléfono y aparece en todas las conversaciones con {{id}}.",
+    "namePersonSave": "Guardar"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",
@@ -564,7 +571,7 @@
   "invite": {
     "button": "Invitar a alguien",
     "listLink": "Ver tus invitaciones",
-    "shareMessage": "Habla conmigo en Seixo, la app de mensajes privados sin número de teléfono: {{link}}",
+    "shareMessage": "¿Hablamos por Seixo? Es privado de verdad: sin número de teléfono, cifrado, y los mensajes desaparecen. (Solo para iPhone, por ahora.)\n{{link}}",
     "acceptTitle": "¿Empezar una conversación?",
     "acceptBody": "Alguien te invitó a hablar en Seixo. Al aceptar, la conversación se abre en ambos lados y la invitación deja de servir.",
     "acceptLater": "Ahora no",
@@ -592,7 +599,8 @@
       "createFailed": "No se pudo crear la invitación. Comprueba la conexión y vuelve a intentarlo.",
       "tooMany": "Ya tienes 20 invitaciones sin usar. Cancela alguna en «Tus invitaciones» antes de crear otra.",
       "loadFailed": "No se pudieron cargar las invitaciones. Toca para intentarlo de nuevo.",
-      "cancelFailed": "No se pudo cancelar la invitación."
+      "cancelFailed": "No se pudo cancelar la invitación.",
+      "notAnInvite": "Esto no parece una invitación. Toca otra vez el enlace que te enviaron."
     }
   },
   "openSource": {

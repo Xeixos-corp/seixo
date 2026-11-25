@@ -26,7 +26,6 @@ import { useMessagesStore, type DecryptedMessage } from '../store/messagesStore'
 import {
   useConversationsStore,
   conversationDisplayName,
-  peerNickname,
   DEFAULT_TTL_SECONDS,
 } from '../store/conversationsStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
@@ -67,6 +66,8 @@ import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
 import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon } from '../components/icons';
 import { startCall, useCallStore } from '../calls/callManager';
+import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
+import { avatarColorFor } from '../theme/avatarColors';
 import { callNoticeText } from '../calls/callNotice';
 import { FileMessage } from '../components/FileMessage';
 import { LocationMessage } from '../components/LocationMessage';
@@ -186,7 +187,7 @@ function formatSentAt(createdAt: string): string {
 
 export function ConversationScreen({ route, navigation }: Props) {
   const { channelId, peerUserId, initialDraft, initialImage } = route.params;
-  const { colors } = useAppTheme();
+  const { colors, colorScheme } = useAppTheme();
   const keyboardSpacer = useKeyboardSpacer();
   const { t } = useTranslation();
   const messages = useMessagesStore((state) => state.messagesByChannel[channelId] ?? NO_MESSAGES);
@@ -235,6 +236,24 @@ export function ConversationScreen({ route, navigation }: Props) {
   // Needed to put a name to each member of a group; nicknames live on the
   // direct conversation with that person.
   const allConversations = useConversationsStore((state) => state.conversations);
+  const contactNames = useContactNamesStore((state) => state.names);
+
+  /** "Name this person", from their name above a message in a group. */
+  const askToNamePerson = useCallback(
+    (memberId: string) => {
+      Alert.prompt(
+        t('conversation.namePersonTitle'),
+        t('conversation.namePersonBody', { id: `${memberId.slice(0, 8)}…` }),
+        [
+          { text: t('conversation.cancel'), style: 'cancel' },
+          { text: t('conversation.namePersonSave'), onPress: (value?: string) => namePerson(memberId, value ?? '') },
+        ],
+        'plain-text',
+        personName(useConversationsStore.getState().conversations, useContactNamesStore.getState().names, memberId) ?? '',
+      );
+    },
+    [t],
+  );
   const addBlockedPeer = useBlockedPeersStore((state) => state.addBlockedPeer);
   const markConversationRead = useConversationsStore((state) => state.markConversationRead);
 
@@ -2152,7 +2171,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.messagesContent}
-          renderItem={({ item }) =>
+          renderItem={({ item, index }) =>
             item.notice === 'call' && item.call ? (
               // Holding a call's line offers Report and Block, as for a message:
               // the call itself left nothing else to point at.
@@ -2191,7 +2210,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                     : t('conversation.screenshotNoticeTheirs', {
                         name:
                           (isGroup
-                            ? item.senderUserId && peerNickname(allConversations, item.senderUserId)
+                            ? item.senderUserId && personName(allConversations, contactNames, item.senderUserId)
                             : conversationName) || t('conversation.screenshotSomeone'),
                       })}
                   {' · '}
@@ -2209,6 +2228,28 @@ export function ConversationScreen({ route, navigation }: Props) {
                   : { backgroundColor: colors.surfaceAlt },
               ]}
             >
+              {/* In a group, who wrote it: above the first of a run of messages
+                  from the same person (the list is newest first, so the older
+                  neighbour is the next item). Their name on this phone, or the
+                  start of their id, in a colour of their own. Tapping it offers
+                  to name them. */}
+              {isGroup && item.isMine !== true && item.senderUserId &&
+              (orderedMessages[index + 1]?.senderUserId !== item.senderUserId ||
+                orderedMessages[index + 1]?.isMine === true ||
+                Boolean(orderedMessages[index + 1]?.notice)) ? (
+                <Pressable onPress={() => askToNamePerson(item.senderUserId as string)} hitSlop={6}>
+                  <Text
+                    style={[
+                      styles.senderName,
+                      { color: avatarColorFor(item.senderUserId, colorScheme === 'dark').foreground },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {personName(allConversations, contactNames, item.senderUserId) ??
+                      `${item.senderUserId.slice(0, 8)}…`}
+                  </Text>
+                </Pressable>
+              ) : null}
               {item.replyToId ? (
                 <Pressable
                   onPress={() => scrollToMessage(item.replyToId as string)}
@@ -2600,7 +2641,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                 // what anyone else in the group sees.
                 const name = isSelf
                   ? t('conversation.memberYou')
-                  : peerNickname(allConversations, memberId);
+                  : personName(allConversations, contactNames, memberId);
                 return (
                   <View key={memberId} style={styles.memberRow}>
                     <View style={styles.memberIdentity}>
@@ -3008,6 +3049,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 7,
+  },
+  senderName: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 3,
   },
   messageBubble: {
     borderRadius: 12,

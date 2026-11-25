@@ -54,7 +54,7 @@ Se houver uma coisa a fazer depois de ler esta página, é a cópia de seguranç
 
 Encontra-lo em **«O meu ID»**, na lista de conversas, com um código QR. Quem estiver a teu lado lê o código; quem estiver longe recebe o ID copiado por onde te der jeito.
 
-**A forma mais simples de começar é um convite.** Na lista de conversas, carrega em **«Convidar alguém»** e envia o link por onde quiseres. Quando a outra pessoa tocar nele, a conversa abre-se. Se ainda não tiver o Seixo, o link explica como o instalar. Cada convite serve uma vez e expira ao fim de 7 dias, e em **«Os teus convites»** podes cancelar os que ainda não foram usados.
+**A forma mais simples de começar é um convite.** Na lista de conversas, carrega em **«Convidar alguém»** e envia o link por onde quiseres. Quando a outra pessoa tocar nele, a conversa abre-se. Se ainda não tiver o Seixo, o link explica como o instalar, e o convite fica copiado: depois de criar a conta, a app pergunta «Vieste por um convite?» e basta carregar em **Colar**. Cada convite serve uma vez e expira ao fim de 7 dias, e em **«Os teus convites»** podes cancelar os que ainda não foram usados.
 
 **Não há nomes de utilizador nem números de telefone.** Para falares com alguém, precisas do ID dessa pessoa: escrever o nome dela não serve. Se te mandarem a mensagem inteira («O meu ID da Seixo: …»), podes colá-la toda no campo, com o botão **Colar**: a app encontra o ID lá dentro. Num grupo, quem já é teu contacto escolhe-se da lista, sem ID.
 
