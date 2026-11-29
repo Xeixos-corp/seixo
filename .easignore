@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+
+# Rust build output (multi-GB, fully regenerable via cargo build)
+target/
+
+# Env files with real keys — only *.env.example is tracked
+.env
+.env.local
+
+# Expo / React Native / native build output. Patterns are **/-prefixed so
+# they match at any depth — needed because there are multiple android/ios
+# dirs in this repo (app/, app/modules/signal-native-expo/,
+# packages/signal-native-rn/ and its example/), not just one at the root.
+.expo/
+**/android/build/
+**/android/app/build/
+**/android/app/.cxx/
+**/android/.gradle/
+**/android/app/debug.keystore
+**/ios/build/
+**/ios/Pods/
+**/ios/DerivedData/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# Scratch uniffi-bindgen regen output — the real, tracked copies live under
+# app/modules/signal-native-expo/{android,ios}/. See packages/signal-native/README.md.
+packages/signal-native/kotlin-out/
+packages/signal-native/swift-out/
+
+# packages/signal-native-rn is abandoned (see its README) — its prebuilt
+# per-ABI static libs (78-132MB each) exceeded GitHub's file size limits and
+# were stripped from git history entirely. Never re-add them; nothing still
+# builds against this package. Does NOT apply to
+# app/modules/signal-native-expo/android/src/main/jniLibs/ — those are the
+# real, actively used .so files for the working Expo Module (well under any
+# size limit) and must stay tracked.
+packages/signal-native-rn/android/src/main/jniLibs/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Local Claude Code tool config/session state — machine-specific, not project source
+.claude/
+
+# ---- EAS only (.easignore replaces .gitignore for uploads) ----
+# Generated native projects: EAS generates its own. A local app/android (a
+# Seixo Dev prebuild, with a local build directory) was uploaded once and
+# built instead of the real app, 2026-11-29.
+app/android/
+app/ios/
+# What app/.gitignore keeps out of git, which EAS does not read on its own.
+app/google-services.json
+app/k.json
+*firebase-adminsdk*.json
+app/.expo/
+app/dist/
+# Large and irrelevant to the app build.
+reports/
+research_notes/
+supabase/.temp/
+packages/signal-native-rn/
