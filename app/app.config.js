@@ -55,6 +55,8 @@ module.exports = () => ({
   },
   plugins: [
     ...base.plugins,
+    // Phones only: no x86 copies of the native libraries (plugins/withPhoneAbisOnly.js).
+    './plugins/withPhoneAbisOnly',
     [
       'expo-share-intent',
       {
