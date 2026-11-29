@@ -40,3 +40,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase config for Android (see app.config.js)
+google-services.json
+# A Firebase service account key, if one is ever placed here for eas credentials: it is secret
+/k.json
+*firebase-adminsdk*.json

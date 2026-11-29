@@ -1,4 +1,6 @@
 import * as Application from 'expo-application';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { supabase } from '../transport/supabaseClient';
 
 /**
@@ -11,9 +13,11 @@ import { supabase } from '../transport/supabaseClient';
  * of what was said. Without it, a call could only reach a phone with the app
  * already open. The push itself carries only the call's random id.
  */
-export async function requestCallPush(channelId: string, callId: string): Promise<void> {
+export async function requestCallPush(channelId: string, callId: string, cancel = false): Promise<void> {
   const { error } = await supabase.functions.invoke('call-push', {
-    body: { channel_id: channelId, call_id: callId },
+    // `cancel`: the call was given up before it was answered, so a phone
+    // still ringing from a push (Android, Seixo closed) is told to stop.
+    body: { channel_id: channelId, call_id: callId, ...(cancel ? { cancel: true } : null) },
   });
   if (error) throw error;
 }
@@ -32,7 +36,10 @@ export async function upsertVoipToken(userId: string, token: string): Promise<vo
     {
       user_id: userId,
       token,
-      topic: `${bundleId}.voip`,
+      // Android: the phone's Firebase (FCM) token, which call-push uses to
+      // send a high-priority data message instead of an Apple VoIP push
+      // (migration 0042). One Firebase project serves both Android apps.
+      topic: Platform.OS === 'android' ? 'android' : `${bundleId}.voip`,
       // Production for both apps. Seixo Dev is installed as an ad hoc build,
       // and ad hoc builds talk to Apple's production push servers; sending its
       // token to the sandbox got "BadDeviceToken" (2026-11-22). The column
@@ -43,4 +50,21 @@ export async function upsertVoipToken(userId: string, token: string): Promise<vo
     { onConflict: 'user_id' },
   );
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Android's counterpart of the VoIP token: the phone's Firebase registration
+ * token, the address a call's high-priority message is sent to. Available
+ * whether or not notifications are allowed, like Apple's VoIP token. Null on
+ * iOS, or if Firebase cannot give one (no Google services on the phone).
+ */
+export async function androidCallToken(): Promise<string | null> {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const token = await Notifications.getDevicePushTokenAsync();
+    return typeof token.data === 'string' ? token.data : null;
+  } catch (error) {
+    console.warn('[calls] no Firebase token for calls', error);
+    return null;
+  }
 }

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { RecordingOptions } from 'expo-audio';
 import { IOSOutputFormat, AudioQuality } from 'expo-audio';
 
@@ -49,7 +50,8 @@ export const MAX_VOICE_DURATION_MS = 60_000;
 export const VOICE_SERVER_TTL_SECONDS = 24 * 60 * 60;
 
 /**
- * The flattened, iOS-shaped options that `AudioModule.AudioRecorder` expects.
+ * The flattened options that `AudioModule.AudioRecorder` expects, shaped for
+ * this platform as expo-audio's own createRecordingOptions does.
  *
  * `useAudioRecorder` does this conversion internally, but the hook builds a
  * recorder as soon as the screen mounts -- and on iOS the existence of a
@@ -60,8 +62,13 @@ export const VOICE_SERVER_TTL_SECONDS = 24 * 60 * 60;
  * Creating the recorder only while actually recording removes the cause
  * rather than trying to undo it afterwards. That means doing this conversion
  * here, since the package does not export it.
+ *
+ * Android needs its own half. Given the iOS fields, its recorder falls back to
+ * the platform default, AMR in a 3GP file, which an iPhone cannot play: voice
+ * messages recorded on Android arrived silent.
  */
-export function iosRecorderOptions(): Record<string, unknown> {
-  const { extension, sampleRate, numberOfChannels, bitRate, ios } = VOICE_RECORDING_OPTIONS;
-  return { extension, sampleRate, numberOfChannels, bitRate, isMeteringEnabled: false, ...ios };
+export function recorderOptions(): Record<string, unknown> {
+  const { extension, sampleRate, numberOfChannels, bitRate, ios, android } = VOICE_RECORDING_OPTIONS;
+  const platform = Platform.OS === 'android' ? android : ios;
+  return { extension, sampleRate, numberOfChannels, bitRate, isMeteringEnabled: false, ...platform };
 }

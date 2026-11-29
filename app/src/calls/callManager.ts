@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Vibration } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import {
   mediaDevices,
   RTCPeerConnection,
@@ -10,6 +10,7 @@ import i18n from '../i18n';
 import { encryptForPeer } from '../messaging/encryptForPeer';
 import { encodePayload, type CallSignal } from '../messaging/payload';
 import { sendMessage } from '../transport/messages';
+import { CALLS_SUPPORTED } from './support';
 import { supabase } from '../transport/supabaseClient';
 import { useMessagesStore, type StoredCall } from '../store/messagesStore';
 import { useConversationsStore, DEFAULT_TTL_SECONDS, conversationDisplayName } from '../store/conversationsStore';
@@ -20,6 +21,13 @@ import {
   startOutgoingCall,
   reportOutgoingConnected,
   endCall as endCallKitCall,
+  onAndroidCallAction,
+  cancelAndroidCallNotification,
+  leaveAndroidLockScreen,
+  showAndroidOverLockScreen,
+  startAndroidRingtone,
+  stopAndroidRingtone,
+  drainAndroidCallDebugLog,
   setCallMuted,
   onCallKitEvent,
 } from '../../modules/calls-expo/src';
@@ -66,6 +74,12 @@ type CallState = {
   speaker: boolean;
   /** Set briefly after a call ends, so the screen can say why before closing. */
   endedReason: StoredCall['outcome'] | 'ended' | null;
+  /**
+   * Android: the app was opened over the lock screen by a ringing call whose
+   * offer has not arrived yet. The call screen covers the app meanwhile, so
+   * a locked phone never shows the conversations behind it.
+   */
+  awaitingLockedCall: boolean;
 };
 
 export const useCallStore = create<CallState>(() => ({
@@ -78,6 +92,7 @@ export const useCallStore = create<CallState>(() => ({
   muted: false,
   speaker: false,
   endedReason: null,
+  awaitingLockedCall: false,
 }));
 
 /**
@@ -246,6 +261,19 @@ function releaseMedia(keepAudioMs = 0): void {
 function finish(outcome: StoredCall['outcome'] | 'ended', notify?: CallSignal['kind']): void {
   const state = useCallStore.getState();
   if (__DEV__) console.log('[call] finish', outcome, 'notify', notify, 'phase', state.phase);
+  // Android: the ringing notification, and showing over the lock screen,
+  // were for this call only.
+  if (state.callId) void cancelAndroidCallNotification(state.callId);
+  void stopAndroidRingtone();
+  void leaveAndroidLockScreen();
+  if (state.awaitingLockedCall) useCallStore.setState({ awaitingLockedCall: false });
+  // Given up before it was answered: an Android phone with Seixo closed
+  // rings from a notification that only a second push can stop.
+  if (state.outgoing && state.phase === 'outgoing' && state.channelId && state.callId) {
+    requestCallPush(state.channelId, state.callId, true).catch((error) =>
+      console.warn('[call] cancel push failed', error),
+    );
+  }
   if (state.phase === 'idle' || !state.callId || !state.channelId || !state.peerUserId) return;
 
   const durationSeconds = state.connectedAt ? Math.round((Date.now() - state.connectedAt) / 1000) : undefined;
@@ -454,6 +482,8 @@ export async function acceptCall(): Promise<void> {
   }
   const { callId, channelId, peerUserId } = state;
   Vibration.cancel();
+  void stopAndroidRingtone();
+  void cancelAndroidCallNotification(callId);
   if (ringTimer) clearTimeout(ringTimer);
   ringTimer = null;
   useCallStore.setState({ phase: 'connecting' });
@@ -538,6 +568,14 @@ export function handleCallSignal(
         void endCallKitCall(signal.callId, 'unanswered');
         return;
       }
+      if (!CALLS_SUPPORTED) {
+        // This phone cannot take calls yet (Android, for now). It keeps a
+        // missed call, so the person sees someone tried and can write back;
+        // the caller hears no answer, as from a phone that is off.
+        logCall(channelId, signal.callId, false, createdAt, { outcome: 'missed' });
+        finishedCalls.add(signal.callId);
+        return;
+      }
       const conversation = useConversationsStore.getState().conversations.find((c) => c.channelId === channelId);
       if (conversation?.talked === false) {
         // Someone who has never exchanged a message here: not rung, only
@@ -561,6 +599,7 @@ export function handleCallSignal(
       callStartedAt = createdAt;
       useCallStore.setState({
         phase: 'incoming',
+        awaitingLockedCall: false,
         callId: signal.callId,
         channelId,
         peerUserId: senderUserId,
@@ -579,8 +618,23 @@ export function handleCallSignal(
           answerOnArrival = null;
           void acceptCall();
         }
-      } else {
-        // Builds without CallKit: a vibration pattern, until answered.
+      } else if (Platform.OS === 'android') {
+        // The call screen (CallOverlay) is up from this moment, so the app
+        // may now come over the lock screen if the phone is locked. The app
+        // rings from here on, so a ringing notification is stopped, or the
+        // two would sound together.
+        void showAndroidOverLockScreen();
+        void cancelAndroidCallNotification(signal.callId);
+        if (answerOnArrival !== signal.callId) void startAndroidRingtone();
+      }
+      if (!hasCallKit && answerOnArrival === signal.callId) {
+        // Android, opened by pressing Answer on the ringing notification.
+        answerOnArrival = null;
+        void acceptCall();
+      } else if (!hasCallKit) {
+        // Builds without CallKit: a vibration pattern, until answered. On
+        // Android a ringing notification may also be sounding (the app was
+        // opened from it); it is stopped when the call is answered or ends.
         Vibration.vibrate([0, 600, 800], true);
       }
       const remaining = Math.max(5, RING_SECONDS - ageSeconds) * 1000;
@@ -655,7 +709,51 @@ let callKitUnsubscribe: (() => void) | null = null;
  * Connects iOS's call screen (CallKit) and VoIP pushes to the calls here.
  * Called once, when the identity is ready (identity/registerIdentity.ts).
  */
+let androidActionsUnsubscribe: (() => void) | null = null;
+
+/**
+ * Android's ringing notification (modules/calls-expo/android): Answer,
+ * Decline, or the app opened from it. The offer itself arrives through the
+ * ordinary sync, as for a VoIP push on iOS.
+ */
+export function startAndroidCallActions(): void {
+  if (androidActionsUnsubscribe) return;
+  if (__DEV__) drainAndroidCallDebugLog().forEach((line) => console.log('[call-native]', line));
+  androidActionsUnsubscribe = onAndroidCallAction(({ callId, action }) => {
+    const state = useCallStore.getState();
+    if (__DEV__) console.log('[call] Android call action', action, callId, 'phase', state.phase);
+    if (action === 'answer') {
+      if (state.callId === callId && state.phase === 'incoming') void acceptCall();
+      else answerOnArrival = callId;
+    } else if (action === 'decline') {
+      if (state.callId === callId && state.phase === 'incoming') declineCall();
+      else finishedCalls.add(callId);
+    }
+    if ((action === 'open' || action === 'answer') && state.callId === callId && state.phase !== 'idle') {
+      // Already ringing in the app (it was running): the call screen is up.
+      void showAndroidOverLockScreen();
+    } else if ((action === 'open' || action === 'answer') && state.callId !== callId) {
+      // Opened over the lock screen before the offer has been read: cover
+      // the app until it rings, and if it never does (the caller gave up a
+      // moment ago), stop showing over the lock screen at all.
+      useCallStore.setState({ awaitingLockedCall: true });
+      if (lockedCallTimer) clearTimeout(lockedCallTimer);
+      lockedCallTimer = setTimeout(() => {
+        lockedCallTimer = null;
+        if (!useCallStore.getState().awaitingLockedCall) return;
+        useCallStore.setState({ awaitingLockedCall: false });
+        if (useCallStore.getState().phase === 'idle') void leaveAndroidLockScreen();
+      }, LOCKED_CALL_WAIT_MS);
+    }
+  });
+}
+
+/** How long the app waits, over the lock screen, for a call's offer to be read. */
+const LOCKED_CALL_WAIT_MS = 15_000;
+let lockedCallTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function startCallKitBridge(onVoipToken: (token: string) => void): void {
+  startAndroidCallActions();
   if (!hasCallKit || callKitUnsubscribe) return;
   callKitUnsubscribe = onCallKitEvent((event) => {
     const state = useCallStore.getState();

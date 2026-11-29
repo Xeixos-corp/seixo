@@ -46,6 +46,12 @@ module.exports = () => ({
   android: {
     ...base.android,
     package: IS_DEV ? `${base.android.package}.dev` : base.android.package,
+    // Firebase, for Android notifications (FCM). One file holds both apps,
+    // com.xeixos.seixo and com.xeixos.seixo.dev. It is not a secret (it ships
+    // inside every APK) but is kept out of git all the same, because GitHub's
+    // secret scanning flags the API key in it; EAS builds receive it as the
+    // file environment variable GOOGLE_SERVICES_JSON.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
   },
   plugins: [
     ...base.plugins,

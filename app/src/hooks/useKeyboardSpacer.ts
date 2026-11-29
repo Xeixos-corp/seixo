@@ -24,8 +24,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * that also covers the keyboard changing height in place -- switching to an
  * emoji keyboard, the autocorrect strip appearing -- which the other two miss.
  *
- * Android gets the same spacing without the animation: it has no "will change"
- * event to animate from, and this app has never shipped there (see AGENTS.md).
+ * Android needs no spacer at all: the activity is declared adjustResize
+ * (AndroidManifest.xml, Expo's default), so the system already shrinks the
+ * window above the keyboard. Adding the keyboard's height again on top of that
+ * pushed the whole conversation off the screen.
  */
 export function useKeyboardSpacer(): Animated.Value {
   const insets = useSafeAreaInsets();
@@ -64,14 +66,7 @@ export function useKeyboardSpacer(): Animated.Value {
       return () => subscription.remove();
     }
 
-    const show = Keyboard.addListener('keyboardDidShow', (event: KeyboardEvent) => {
-      animateTo(event.endCoordinates.height, 0);
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => animateTo(0, 0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
+    return undefined;
   }, [spacer]);
 
   return spacer;

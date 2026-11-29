@@ -59,7 +59,10 @@ export async function clearVoiceCache(): Promise<void> {
 }
 
 /** Reads a finished recording so it can be encrypted, then removes it. */
-export async function readRecordingAndDelete(uri: string): Promise<string> {
+export async function readRecordingAndDelete(recorderUri: string): Promise<string> {
+  // The Android recorder reports a bare path where iOS gives a file:// URL,
+  // and expo-file-system refuses a path without a scheme.
+  const uri = recorderUri.startsWith('/') ? `file://${recorderUri}` : recorderUri;
   const base64 = await FileSystem.readAsStringAsync(uri, {
     encoding: FileSystem.EncodingType.Base64,
   });

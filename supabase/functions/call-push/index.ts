@@ -1,5 +1,6 @@
-// Wakes the other phone in a conversation with a VoIP push, so a voice call
-// rings even when Seixo is closed there.
+// Wakes the other phone in a conversation, so a voice call rings even when
+// Seixo is closed there: a VoIP push through Apple for an iPhone, a
+// high-priority data message through Google's Firebase (FCM) for Android.
 //
 // The caller's phone calls this right after sending the call's offer as an
 // ordinary encrypted message (app/src/calls/callPush.ts). The push carries
@@ -8,7 +9,11 @@
 // its own contacts. Apple sees a push to a device and nothing else.
 //
 // What this function learns, and does not keep: that the authenticated
-// caller asked for the other member of this conversation to be rung. Nothing
+// caller asked for the other member of this conversation to be rung, and,
+// when the caller gives up before an answer, that it stopped ringing
+// unanswered (a second request, `cancel`, so a closed Android app stops its
+// ringing notification; iOS ends its own call from the encrypted message).
+// Nothing
 // is written to the database. The hosting platform logs the request, as it
 // logs every request (see the privacy policy).
 //
@@ -16,6 +21,8 @@
 //   APNS_KEY_P8   the contents of the AuthKey_XXXXXXXXXX.p8 file
 //   APNS_KEY_ID   its 10-character key id
 //   APNS_TEAM_ID  the Apple developer team id
+//   FCM_SERVICE_ACCOUNT  the Firebase service account key, the whole JSON
+//                        file, for Android (project seixo-7cdfc)
 //
 // See supabase/migrations/0038_voip_tokens.sql for who may be rung.
 
@@ -65,6 +72,97 @@ async function providerToken(): Promise<string> {
   return value;
 }
 
+/**
+ * An OAuth access token for FCM, from the service account: a JWT signed with
+ * its RSA key (RS256), exchanged at Google's token endpoint. Valid for an
+ * hour; kept for 50 minutes while this function stays warm.
+ */
+let cachedFcm: { token: string; projectId: string; madeAt: number } | null = null;
+
+async function fcmAccess(): Promise<{ token: string; projectId: string }> {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedFcm && now - cachedFcm.madeAt < 50 * 60) return cachedFcm;
+
+  const account = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT")!) as {
+    client_email: string;
+    private_key: string;
+    project_id: string;
+  };
+  const der = Uint8Array.from(
+    atob(account.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")),
+    (c) => c.charCodeAt(0),
+  );
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    der,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(
+    JSON.stringify({
+      iss: account.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    }),
+  )}`;
+  const signature = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)),
+  );
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${unsigned}.${base64url(signature)}`,
+    }),
+  });
+  const body = await response.json();
+  if (!response.ok || typeof body.access_token !== "string") {
+    throw new Error(`fcm token exchange failed: ${response.status}`);
+  }
+  cachedFcm = { token: body.access_token, projectId: account.project_id, madeAt: now };
+  return cachedFcm;
+}
+
+/** Rings an Android phone: a data message only, which Seixo itself shows. */
+async function sendFcm(
+  admin: ReturnType<typeof createClient>,
+  token: string,
+  callId: string,
+  cancel: boolean,
+): Promise<Response> {
+  if (!Deno.env.get("FCM_SERVICE_ACCOUNT")) return json(503, { error: "android calls push not configured" });
+  const { token: access, projectId } = await fcmAccess();
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: {
+        token,
+        // Data only, no notification block: Android hands it to the app
+        // (CallMessagingService), which shows the ringing call itself.
+        data: cancel ? { c: callId, end: "1" } : { c: callId },
+        // High priority is what lets it through Doze and wake a locked
+        // phone. Same 40 seconds as Apple's expiry: late is worse than never.
+        android: { priority: "HIGH", ttl: "40s" },
+      },
+    }),
+  });
+  if (response.ok) return json(200, { sent: true });
+
+  const detail = await response.json().catch(() => undefined);
+  const status = detail?.error?.status;
+  // A token Google no longer recognises is removed, so it is not tried again.
+  if (response.status === 404 || status === "NOT_FOUND" || status === "UNREGISTERED") {
+    await admin.from("voip_tokens").delete().eq("token", token);
+  }
+  console.error("fcm refused", response.status, status);
+  return json(200, { sent: false });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
   const authHeader = req.headers.get("Authorization");
@@ -79,7 +177,7 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userError } = await callerClient.auth.getUser();
   if (userError || !userData.user) return json(401, { error: "invalid session" });
 
-  let body: { channel_id?: unknown; call_id?: unknown };
+  let body: { channel_id?: unknown; call_id?: unknown; cancel?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -89,10 +187,6 @@ Deno.serve(async (req: Request) => {
   const callId = typeof body.call_id === "string" ? body.call_id : "";
   if (!/^[0-9a-f-]{36}$/i.test(channelId) || !/^[0-9a-f]{32}$/.test(callId)) {
     return json(400, { error: "invalid channel or call id" });
-  }
-
-  if (!Deno.env.get("APNS_KEY_P8") || !Deno.env.get("APNS_KEY_ID") || !Deno.env.get("APNS_TEAM_ID")) {
-    return json(503, { error: "calls push not configured" });
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
@@ -105,6 +199,16 @@ Deno.serve(async (req: Request) => {
   // Not a member, not a two-person conversation, blocked, or the other phone
   // has no VoIP token: all look the same from outside, on purpose.
   if (!target) return json(200, { sent: false });
+
+  const cancel = body.cancel === true;
+  if (target.topic === "android") return await sendFcm(admin, target.token, callId, cancel);
+  // An iPhone woken by the first push reads the caller's encrypted "end"
+  // itself; nothing to send.
+  if (cancel) return json(200, { sent: false });
+
+  if (!Deno.env.get("APNS_KEY_P8") || !Deno.env.get("APNS_KEY_ID") || !Deno.env.get("APNS_TEAM_ID")) {
+    return json(503, { error: "calls push not configured" });
+  }
 
   const host = target.sandbox ? "api.sandbox.push.apple.com" : "api.push.apple.com";
   const response = await fetch(`https://${host}/3/device/${target.token}`, {

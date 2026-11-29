@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { supabase } from '../transport/supabaseClient';
+import { CALLS_SUPPORTED } from '../calls/support';
 
 // Default per-message disappearing timer (1 day) for newly started
 // conversations — the schema requires expires_at on every row regardless
@@ -225,7 +227,9 @@ export const useConversationsStore = create<ConversationsState>()(
         if (!conversation || conversation.isGroup) return;
         // Told to the server once per conversation; harmless to repeat, as
         // the server only ever moves it to true.
-        if (conversation.talked !== true) {
+        // Never from a phone that cannot take calls: the server would push
+        // calls to it that it cannot ring.
+        if (conversation.talked !== true && CALLS_SUPPORTED) {
           supabase.rpc('accept_calls', { channel: channelId }).then(({ error }) => {
             if (error) console.warn('[conversations] could not record accepts_calls', error.message);
           });
@@ -320,3 +324,30 @@ export const useConversationsStore = create<ConversationsState>()(
     },
   ),
 );
+
+const ACCEPT_BACKFILL_KEY = 'calls.androidAcceptBackfill.v1';
+
+/**
+ * Android, once: tells the server this phone accepts calls in every one-to-one
+ * conversation it has already talked in. Before Android could take calls
+ * (2026-11-29), markTalked skipped that there, and it never repeats for a
+ * conversation already marked as talked, so without this an Android phone
+ * would only ever be rung in conversations started after the update.
+ */
+export async function backfillAcceptCalls(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    if ((await AsyncStorage.getItem(ACCEPT_BACKFILL_KEY)) === 'done') return;
+    const talked = useConversationsStore
+      .getState()
+      .conversations.filter((c) => !c.isGroup && c.talked === true);
+    for (const conversation of talked) {
+      const { error } = await supabase.rpc('accept_calls', { channel: conversation.channelId });
+      if (error) throw new Error(error.message);
+    }
+    await AsyncStorage.setItem(ACCEPT_BACKFILL_KEY, 'done');
+  } catch (error) {
+    // Tried again at the next start.
+    console.warn('[conversations] could not backfill accepts_calls', error);
+  }
+}

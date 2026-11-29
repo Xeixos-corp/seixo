@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
+import { showMenu } from '../components/MenuSheet';
 import {
   ActivityIndicator,
   AppState,
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   Share,
   StyleSheet,
@@ -326,7 +328,7 @@ export function ConversationListScreen({ navigation }: Props) {
   // deleting needed somewhere to live, and a hidden second gesture would be
   // undiscoverable.
   const openRowActions = (conversation: Conversation) => {
-    Alert.alert(
+    showMenu(
       t('conversationList.rowActionsTitle'),
       conversationDisplayName(conversation, t('conversationList.unnamedGroup')),
       [
@@ -467,7 +469,10 @@ export function ConversationListScreen({ navigation }: Props) {
   useEffect(() => {
     if (!showDemoCard) return;
     const check = () => {
-      Clipboard.hasUrlAsync()
+      // Android has no "is there a link" question, only "is there text"
+      // (ClipData's description, which reads nothing and shows no toast), so
+      // there the card shows for any copied text, still to new users only.
+      (Platform.OS === 'ios' ? Clipboard.hasUrlAsync() : Clipboard.hasStringAsync())
         .then(setInviteOnClipboard)
         .catch(() => setInviteOnClipboard(false));
     };

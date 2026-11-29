@@ -36,6 +36,7 @@ export function CallOverlay() {
   const muted = useCallStore((s) => s.muted);
   const speaker = useCallStore((s) => s.speaker);
   const endedReason = useCallStore((s) => s.endedReason);
+  const awaitingLockedCall = useCallStore((s) => s.awaitingLockedCall);
   const conversation = useConversationsStore((s) => s.conversations.find((c) => c.channelId === channelId));
   const [now, setNow] = useState(Date.now());
 
@@ -48,6 +49,22 @@ export function CallOverlay() {
   // With CallKit, a ringing call is iOS's own screen (lock screen, banner);
   // this one takes over once the call is answered.
   const visible = (phase !== 'idle' || endedReason !== null) && !(hasCallKit && phase === 'incoming');
+
+  // Android, opened over the lock screen by a ringing call, before the call
+  // itself has been read: a plain cover, so nothing of the app shows on a
+  // locked phone in the meantime.
+  if (!visible && awaitingLockedCall) {
+    return (
+      <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={() => undefined}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+          <View style={styles.top}>
+            <Text style={[styles.status, { color: colors.textSecondary }]}>{t('call.incoming')}</Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>{t('call.encryptedNote')}</Text>
+          </View>
+        </SafeAreaView>
+      </Modal>
+    );
+  }
   if (!visible) return null;
 
   const name = conversation ? conversationDisplayName(conversation) : '';

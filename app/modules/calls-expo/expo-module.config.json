@@ -1,7 +1,10 @@
 {
-  "platforms": ["ios"],
+  "platforms": ["ios", "android"],
   "ios": {
     "modules": ["CallsExpoModule"],
     "appDelegateSubscribers": ["CallsAppDelegateSubscriber"]
+  },
+  "android": {
+    "modules": ["expo.modules.calls.CallsExpoAndroidModule"]
   }
 }

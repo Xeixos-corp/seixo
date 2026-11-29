@@ -19,6 +19,8 @@ import { InviteLinkListener } from './src/components/InviteLinkListener';
 import { CallOverlay } from './src/components/CallOverlay';
 import { useAppBadge } from './src/notifications/useAppBadge';
 import { startImageJanitor } from './src/messaging/attachments';
+import { MenuSheetHost } from './src/components/MenuSheet';
+import { startAndroidCallActions } from './src/calls/callManager';
 
 // Called before the component tree exists, which is the point: the native
 // splash must be told to stay up before React has a chance to render a blank
@@ -46,6 +48,13 @@ export default function App() {
   // Deletes a decrypted picture the moment its message goes, by whatever
   // route, and picks up any fetch the last session left unfinished.
   useEffect(() => startImageJanitor(), []);
+
+  // First thing, before the identity and the conversations load: an Android
+  // phone opened over its lock screen by a ringing call must cover the app
+  // with the call screen at once, not after start-up has run its course.
+  useEffect(() => {
+    startAndroidCallActions();
+  }, []);
 
   useEffect(() => {
     // Decrypted audio is written to disk only while it is playing, and
@@ -103,6 +112,8 @@ export default function App() {
             <RootNavigator />
             {/* Behind the lock and the terms, like every screen. */}
             <CallOverlay />
+            {/* Android's menus (MenuSheet.tsx); nothing on iOS. */}
+            <MenuSheetHost />
           </TermsGate>
         </AppLockGate>
         <StatusBar style="auto" />

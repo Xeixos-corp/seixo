@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActionSheetIOS,
   Alert,
   Animated,
   AppState,
@@ -52,7 +51,7 @@ import {
   setAudioModeAsync,
 } from 'expo-audio';
 import {
-  iosRecorderOptions,
+  recorderOptions,
   MAX_VOICE_DURATION_MS,
   VOICE_SERVER_TTL_SECONDS,
 } from '../audio/recordingOptions';
@@ -68,6 +67,10 @@ import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon } from '../components/ico
 import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor } from '../theme/avatarColors';
+import { showActionSheet } from '../components/actionSheet';
+import { TextPromptModal } from '../components/TextPromptModal';
+import { showMenu } from '../components/MenuSheet';
+import { CALLS_SUPPORTED } from '../calls/support';
 import { callNoticeText } from '../calls/callNotice';
 import { FileMessage } from '../components/FileMessage';
 import { LocationMessage } from '../components/LocationMessage';
@@ -239,8 +242,14 @@ export function ConversationScreen({ route, navigation }: Props) {
   const contactNames = useContactNamesStore((state) => state.names);
 
   /** "Name this person", from their name above a message in a group. */
+  // Android has no Alert.prompt: the same question is drawn by TextPromptModal.
+  const [namingMemberId, setNamingMemberId] = useState<string | null>(null);
   const askToNamePerson = useCallback(
     (memberId: string) => {
+      if (Platform.OS !== 'ios') {
+        setNamingMemberId(memberId);
+        return;
+      }
       Alert.prompt(
         t('conversation.namePersonTitle'),
         t('conversation.namePersonBody', { id: `${memberId.slice(0, 8)}…` }),
@@ -480,14 +489,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           { label: t('conversation.reportButton'), run: handleReport },
           { label: t('conversation.blockButton'), run: handleBlock, destructive: true },
         ];
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options: [...items.map((item) => item.label), t('conversation.cancel')],
-        cancelButtonIndex: items.length,
-        destructiveButtonIndex: items.findIndex((item) => item.destructive),
-      },
-      (index) => items[index]?.run(),
-    );
+    showActionSheet(items, t('conversation.cancel'));
   }, [isGroup, handleReport, handleLeaveGroup, handleBlock, t]);
 
   useEffect(() => {
@@ -496,14 +498,16 @@ export function ConversationScreen({ route, navigation }: Props) {
       headerRight: () => (
         <View style={styles.headerButtons}>
           {/* Calls are one to one. */}
-          {!isGroup ? (
+          {!isGroup && CALLS_SUPPORTED ? (
             <Pressable
               onPress={handleCall}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('call.startButton')}
             >
-              <PhoneIcon size={24} color={colors.accent} />
+              <View pointerEvents="none">
+                <PhoneIcon size={24} color={colors.accent} />
+              </View>
             </Pressable>
           ) : null}
           <Pressable
@@ -512,7 +516,11 @@ export function ConversationScreen({ route, navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel={t('conversation.moreButton')}
           >
-            <MoreIcon size={24} color={colors.accent} />
+            {/* The drawing takes no touches of its own: on Android an SVG
+                can keep the press from reaching the button around it. */}
+            <View pointerEvents="none">
+              <MoreIcon size={24} color={colors.accent} />
+            </View>
           </Pressable>
         </View>
       ),
@@ -1260,7 +1268,7 @@ export function ConversationScreen({ route, navigation }: Props) {
   }, [sendPickedImage]);
 
   const chooseImageSource = useCallback(() => {
-    Alert.alert(t('conversation.attachTitle'), undefined, [
+    showMenu(t('conversation.attachTitle'), undefined, [
       { text: t('conversation.attachCamera'), onPress: () => void sendImage('camera') },
       { text: t('conversation.attachLibrary'), onPress: () => void sendImage('library') },
       { text: t('conversation.attachFile'), onPress: () => void sendFile() },
@@ -1292,7 +1300,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     }
     try {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      const recorder = new AudioModule.AudioRecorder(iosRecorderOptions());
+      const recorder = new AudioModule.AudioRecorder(recorderOptions());
       recorderRef.current = recorder;
       // The part expo-audio cannot do: allowing the hands-free profile, which
       // is what makes the microphone on Bluetooth headphones usable at all.
@@ -1775,11 +1783,11 @@ export function ConversationScreen({ route, navigation }: Props) {
         !message.file &&
         !message.location;
 
-      Alert.alert(t('conversation.messageActionsTitle'), undefined, [
+      showMenu(t('conversation.messageActionsTitle'), undefined, [
         {
           text: t('conversation.react'),
           onPress: () =>
-            Alert.alert(t('conversation.reactTitle'), undefined, [
+            showMenu(t('conversation.reactTitle'), undefined, [
               ...REACTION_EMOJIS.map((emoji) => ({
                 text: emoji,
                 onPress: () => void handleReact(messageId, emoji),
@@ -2178,16 +2186,12 @@ export function ConversationScreen({ route, navigation }: Props) {
               <Pressable
                 style={styles.noticeRow}
                 onLongPress={() =>
-                  ActionSheetIOS.showActionSheetWithOptions(
-                    {
-                      options: [t('conversation.reportButton'), t('conversation.blockButton'), t('conversation.cancel')],
-                      cancelButtonIndex: 2,
-                      destructiveButtonIndex: 1,
-                    },
-                    (index) => {
-                      if (index === 0) handleReport();
-                      if (index === 1) handleBlock();
-                    },
+                  showActionSheet(
+                    [
+                      { label: t('conversation.reportButton'), run: handleReport },
+                      { label: t('conversation.blockButton'), run: handleBlock, destructive: true },
+                    ],
+                    t('conversation.cancel'),
                   )
                 }
               >
@@ -2524,7 +2528,10 @@ export function ConversationScreen({ route, navigation }: Props) {
           <TextInput
             ref={inputRef}
             style={[styles.input, { color: colors.textPrimary }]}
-            placeholder={t('conversation.inputPlaceholder')}
+            // No placeholder while recording: the Cancel and "Stop and send"
+            // buttons then leave the field only a sliver, and on a narrow
+            // Android phone the placeholder wrapped into a column of letters.
+            placeholder={recording ? '' : t('conversation.inputPlaceholder')}
             placeholderTextColor={colors.textSecondary}
             value={inputText}
             onChangeText={setInputText}
@@ -2617,6 +2624,20 @@ export function ConversationScreen({ route, navigation }: Props) {
             </Pressable>
           </Pressable>
         </Modal>
+
+        <TextPromptModal
+          visible={namingMemberId !== null}
+          title={t('conversation.namePersonTitle')}
+          message={namingMemberId ? t('conversation.namePersonBody', { id: `${namingMemberId.slice(0, 8)}…` }) : undefined}
+          initialValue={namingMemberId ? personName(allConversations, contactNames, namingMemberId) ?? '' : ''}
+          cancelLabel={t('conversation.cancel')}
+          saveLabel={t('conversation.namePersonSave')}
+          onCancel={() => setNamingMemberId(null)}
+          onSave={(value) => {
+            if (namingMemberId) namePerson(namingMemberId, value);
+            setNamingMemberId(null);
+          }}
+        />
 
         <Modal
           visible={showMembers}

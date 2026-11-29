@@ -1,4 +1,5 @@
-import { ActionSheetIOS, Alert } from 'react-native';
+import { Alert } from 'react-native';
+import { showActionSheet } from '../components/actionSheet';
 import i18n from '../i18n';
 import { registerIdentity } from '../identity/registerIdentity';
 import { blockPeer } from '../transport/blocking';
@@ -63,15 +64,11 @@ function confirmReport(channelId: string, peerUserId: string): void {
 /** The "More" menu of a call: Report, Block. */
 export function showCallSafetyMenu(channelId: string, peerUserId: string): void {
   const t = i18n.t.bind(i18n);
-  ActionSheetIOS.showActionSheetWithOptions(
-    {
-      options: [t('conversation.reportButton'), t('conversation.blockButton'), t('conversation.cancel')],
-      cancelButtonIndex: 2,
-      destructiveButtonIndex: 1,
-    },
-    (index) => {
-      if (index === 0) confirmReport(channelId, peerUserId);
-      if (index === 1) confirmBlock(peerUserId);
-    },
+  showActionSheet(
+    [
+      { label: t('conversation.reportButton'), run: () => confirmReport(channelId, peerUserId) },
+      { label: t('conversation.blockButton'), run: () => confirmBlock(peerUserId), destructive: true },
+    ],
+    t('conversation.cancel'),
   );
 }

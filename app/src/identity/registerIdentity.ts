@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { startCallKitBridge } from '../calls/callManager';
-import { upsertVoipToken } from '../calls/callPush';
+import { upsertVoipToken, androidCallToken } from '../calls/callPush';
+import { backfillAcceptCalls } from '../store/conversationsStore';
 import { getVoipToken } from '../../modules/calls-expo/src';
 import {
   initSignalDevice,
@@ -329,6 +330,12 @@ async function finishRegistration(userId: string): Promise<void> {
   startCallKitBridge(publishVoipToken);
   const knownToken = getVoipToken();
   if (knownToken) publishVoipToken(knownToken);
+  // Android: the Firebase token in its place, and calls accepted in the
+  // conversations already talked in (see backfillAcceptCalls).
+  void androidCallToken().then((token) => {
+    if (token) publishVoipToken(token);
+  });
+  void backfillAcceptCalls();
 
   // Detect conversations other people start with us (the receiving side of
   // createDirectChannel — see app/src/transport/channels.ts).

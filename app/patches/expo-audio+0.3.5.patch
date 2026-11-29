@@ -1,0 +1,50 @@
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
+index 3badbf1..2be5360 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -332,7 +332,10 @@ class AudioModule : Module() {
+ 
+       Function("record") { ref: AudioRecorder ->
+         checkRecordingPermission()
+-        if (!ref.isPrepared) {
++        // Seixo patch: upstream had this inverted (`!ref.isPrepared`), so a
++        // prepared recorder never started and stop() then threw
++        // IllegalStateException. Only a prepared MediaRecorder can start.
++        if (ref.isPrepared) {
+           ref.record()
+         }
+       }
+@@ -372,7 +375,7 @@ class AudioModule : Module() {
+   private fun createMediaItem(source: AudioSource?): MediaSource? = source?.uri?.let { uri ->
+     val factory = createDataSourceFactory(source)
+     val uri = if (Util.isLocalFileUri(Uri.parse(source.uri))) {
+-      Uri.fromFile(File(source.uri))
++      localFileUri(source.uri)
+     } else {
+       Uri.parse(source.uri)
+     }
+@@ -382,7 +385,7 @@ class AudioModule : Module() {
+ 
+   private fun createDataSourceFactory(audioSource: AudioSource): DataSource.Factory {
+     val uri = if (Util.isLocalFileUri(Uri.parse(audioSource.uri))) {
+-      Uri.fromFile(File(audioSource.uri))
++      localFileUri(audioSource.uri ?: "")
+     } else {
+       Uri.parse(audioSource.uri)
+     }
+@@ -398,6 +401,15 @@ class AudioModule : Module() {
+     }
+   }
+ 
++  // Seixo patch: upstream wrapped every local uri in Uri.fromFile(File(uri)),
++  // which turns "file:///data/..." into "file:///file:/data/...", a file that
++  // does not exist, so a player given a file:// uri never loaded. A plain
++  // path still goes through File; a file:// uri is used as it is.
++  private fun localFileUri(uri: String): Uri {
++    val parsed = Uri.parse(uri)
++    return if (parsed.scheme == "file") parsed else Uri.fromFile(File(uri))
++  }
++
+   private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
+     audioManager.mode = if (playThroughEarpiece) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+     audioManager.setSpeakerphoneOn(!playThroughEarpiece)

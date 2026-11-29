@@ -1,4 +1,9 @@
 import React from 'react';
+import { Platform } from 'react-native';
+// Not in package.json on purpose: it is native-stack's own dependency, and
+// adding it separately made npm upgrade the whole navigation stack, iOS too.
+import { Header, HeaderBackButton, getHeaderTitle } from '@react-navigation/elements';
+import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -88,6 +93,13 @@ export function RootNavigator() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.textPrimary,
           contentStyle: { backgroundColor: colors.background },
+          // Android draws the header in JavaScript instead of the native
+          // toolbar. react-native-screens 4.4 on the new architecture does not
+          // pass touches to buttons inside the native Android header (fixed
+          // upstream in 4.6, software-mansion/react-native-screens#2466, which
+          // Expo SDK 52 does not ship): the conversation's ⋯, Scan and
+          // Settings did nothing. iOS keeps its native header.
+          ...(Platform.OS === 'android' ? { header: AndroidHeader } : null),
         }}
       >
         <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} />
@@ -142,5 +154,46 @@ export function RootNavigator() {
         />
       </Stack.Navigator>
     </NavigationContainer>
+  );
+}
+
+/**
+ * The header for Android: React Navigation's own JavaScript header, given the
+ * same options the native one would read, so each screen's title,
+ * headerRight and headerLeft work unchanged.
+ */
+function AndroidHeader({ options, route, back, navigation }: NativeStackHeaderProps) {
+  const { headerLeft, headerRight, headerBackTitle } = options;
+  return (
+    <Header
+      title={getHeaderTitle(options, route.name)}
+      back={back}
+      headerStyle={options.headerStyle as never}
+      headerTintColor={options.headerTintColor}
+      headerTitleStyle={options.headerTitleStyle as never}
+      headerTitleAlign={options.headerTitleAlign}
+      headerShadowVisible={options.headerShadowVisible}
+      // As native-stack's own JavaScript header does (its web view): a
+      // screen's headerLeft if it has one, otherwise a back button.
+      headerLeft={
+        typeof headerLeft === 'function'
+          ? ({ label, ...rest }) => headerLeft({ ...rest, label: headerBackTitle ?? label, canGoBack: Boolean(back) })
+          : back
+            ? ({ tintColor, label, ...rest }) => (
+                <HeaderBackButton
+                  {...rest}
+                  label={headerBackTitle ?? label}
+                  tintColor={tintColor}
+                  onPress={navigation.goBack}
+                />
+              )
+            : undefined
+      }
+      headerRight={
+        typeof headerRight === 'function'
+          ? (props) => headerRight({ ...props, canGoBack: Boolean(back) })
+          : undefined
+      }
+    />
   );
 }

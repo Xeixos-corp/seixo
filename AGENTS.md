@@ -14,13 +14,14 @@ transport, anonymous accounts with no phone number, email or password.
 
 ## Things that will actually break
 
-**The Android `.so` libraries are stale.** They predate the recovery-backup
-Rust API (`generate_recovery_phrase`, `encrypt_backup`, `restore_identity`,
-`derive_backup_credentials`) and the image API (`seal_attachment`,
-`open_attachment`), all of which the Kotlin bridge already calls. An Android
-build today compiles, links, installs, and then fails at runtime on the first
-call. Rebuild them with cargo-ndk before any Android build; iOS is unaffected
-because it compiles the Rust from source in the EAS pre-install hook.
+**Android is being built on the `android` branch** (from 2026-11-29). The
+Rust `.so` libraries there were rebuilt with cargo-ndk and match the current
+Rust API; on `main` they are still the stale ones that fail at runtime on the
+first recovery-backup or image call. Rebuild them with cargo-ndk after any
+change to the Rust crate. Unlike iOS, the Android project can be generated
+and built on this Windows machine (`expo prebuild -p android`, then Gradle):
+see the memory notes on the Huawei test phone and on why lock-screen call
+behaviour must be tested on a release build.
 
 **The iOS project cannot be generated on Windows**, which is where this is
 developed. `expo prebuild` will not run, so nothing native is verified locally.
