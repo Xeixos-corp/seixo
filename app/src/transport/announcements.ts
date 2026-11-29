@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 
 /**
@@ -24,7 +25,10 @@ type Row = {
   id: string;
   starts_at: string;
   min_app_version: string | null;
-  [key: string]: string | null;
+  /** 'ios', 'android', or null for both (migration 0044). */
+  platform?: string | null;
+  max_app_version?: string | null;
+  [key: string]: string | null | undefined;
 };
 
 const DISMISSED_KEY = 'announcements.dismissed';
@@ -62,6 +66,10 @@ export async function fetchCurrentAnnouncement(
     for (const row of rows) {
       if (dismissed.has(row.id)) continue;
       if (row.min_app_version && compareVersions(appVersion, row.min_app_version) < 0) continue;
+      // For the other platform only, or for older versions than this one
+      // (an "update to X" notice, once X is installed).
+      if (row.platform && row.platform !== Platform.OS) continue;
+      if (row.max_app_version && compareVersions(appVersion, row.max_app_version) > 0) continue;
       const title = row[`title_${lang}`];
       const body = row[`body_${lang}`];
       if (!title || !body) continue;

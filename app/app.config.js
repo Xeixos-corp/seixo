@@ -69,9 +69,9 @@ module.exports = () => ({
           NSExtensionActivationSupportsImageWithMaxCount: 1,
         },
         iosAppGroupIdentifier: appGroup,
-        // iOS only for now: the Android native libraries are out of date with
-        // the Rust API and have to be rebuilt before any Android build.
-        disableAndroid: true,
+        // Android (from 2026-11-29): the same one thing at a time, text and
+        // links or one photo, received by the same SharedContentListener.
+        androidIntentFilters: ['text/*', 'image/*'],
       },
     ],
     [

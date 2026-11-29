@@ -27,7 +27,7 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 - **A data do último uso** (só o dia, nunca a hora) para podermos apagar contas abandonadas.
 - **A lista de pessoas que bloqueaste**, visível só para ti.
 - **Um token de notificações** do teu telemóvel e os textos genéricos que o teu telemóvel escolheu mostrar (por exemplo, «Tens uma mensagem nova.»). Nunca incluem o conteúdo nem quem enviou.
-- **Um token de chamadas** do teu telemóvel, diferente do anterior, que permite fazê-lo tocar quando alguém te liga (ver «Sobre as chamadas de voz»).
+- **Um token de chamadas** do teu telemóvel, diferente do anterior, que permite fazê-lo tocar quando alguém te liga (ver «Sobre as chamadas de voz»). No iPhone é um token da Apple; no Android, um token do Firebase da Google. Por isso o servidor fica a saber se a tua conta usa iPhone ou Android.
 
 **Sobre as tuas conversas:**
 
@@ -48,10 +48,12 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 
 - **O som é cifrado ponta a ponta** no teu telemóvel, com chaves combinadas dentro da conversa cifrada pelo protocolo Signal. Ninguém pelo caminho o consegue ouvir, nem nós.
 - **Ligar, atender e desligar viajam como mensagens cifradas comuns.** O servidor guarda-as como qualquer outra mensagem e não as distingue: não sabe se a chamada foi atendida nem quanto durou.
-- **Para o telefone tocar com a app fechada**, o servidor pede à Apple que acorde o telemóvel de quem recebe. Por isso, **o servidor sabe que a tua conta pediu para fazer tocar o telemóvel de outra conta, e quando**. Isto não fica na nossa base de dados, mas o pedido fica nos registos do alojamento, como qualquer outro. A notificação que vai para a Apple leva apenas um número aleatório da chamada: nem o teu nome, nem o teu ID, nem a conversa. Só é possível fazer tocar alguém com quem já tens uma conversa a dois e que não te bloqueou.
+- **Para o telefone tocar com a app fechada**, o servidor pede à Apple (num iPhone) ou à Google, através do Firebase (num Android), que acorde o telemóvel de quem recebe. Por isso, **o servidor sabe que a tua conta pediu para fazer tocar o telemóvel de outra conta, e quando**. Isto não fica na nossa base de dados, mas o pedido fica nos registos do alojamento, como qualquer outro. A notificação que vai para a Apple ou para a Google leva apenas um número aleatório da chamada: nem o teu nome, nem o teu ID, nem a conversa. Só é possível fazer tocar alguém com quem já tens uma conversa a dois e que não te bloqueou.
+- **Se desistires antes de te atenderem**, o teu telemóvel pede ao servidor que o outro telemóvel pare de tocar (num Android com a app fechada, só assim ele sabe que tem de parar). Por isso, nesse caso, **o servidor fica também a saber que aquela chamada deixou de tocar sem ser atendida**. Como o pedido anterior, não fica na nossa base de dados, só nos registos do alojamento.
 - **O som passa sempre por um servidor de retransmissão da Cloudflare**, mesmo entre contactos, para que a outra pessoa nunca fique a saber o teu endereço IP. A Cloudflare vê os endereços IP dos dois lados, a hora, a duração e a quantidade de dados da chamada, mas não o som, que vai cifrado.
-- **Se aceitas chamadas em cada conversa.** O teu telemóvel só toca para quem já tem conversa contigo (escreveste-lhe pelo menos uma vez, ou foste tu a começar a conversa). Como uma chamada com a app fechada chega por uma notificação que o iPhone mostra antes de a app poder decidir, é o servidor que tem de saber se te pode fazer tocar: guarda, para cada conversa, se já participaste nela. Nunca o que escreveste.
-- **As chamadas não ficam no histórico da app Telefone do iPhone**, que se sincroniza com o iCloud. Na conversa fica uma linha («Chamada de voz · 3:12»), só nos vossos telemóveis, que desaparece com o temporizador da conversa.
+- **Se aceitas chamadas em cada conversa.** O teu telemóvel só toca para quem já tem conversa contigo (escreveste-lhe pelo menos uma vez, ou foste tu a começar a conversa). Como uma chamada com a app fechada chega por uma notificação que o telemóvel mostra antes de a app poder decidir, é o servidor que tem de saber se te pode fazer tocar: guarda, para cada conversa, se já participaste nela. Nunca o que escreveste.
+- **As chamadas não ficam no histórico da app Telefone**, nem no iPhone (que o sincroniza com o iCloud) nem no Android. Na conversa fica uma linha («Chamada de voz · 3:12»), só nos vossos telemóveis, que desaparece com o temporizador da conversa.
+- **No Android, uma chamada a tocar aparece por cima do ecrã bloqueado**, como uma chamada normal, para poderes atender sem desbloquear. Só o ecrã da chamada fica visível: o resto da app continua escondido até desbloqueares, e deixa de aparecer por cima do bloqueio quando a chamada acaba.
 
 **Sobre as fotografias e os ficheiros que envias:**
 
@@ -99,12 +101,12 @@ A app não esconde o teu IP. Se isso for importante para ti, usa uma VPN ou Tor.
 ## Permissões do telemóvel
 
 - **Câmara**: para ler o código QR de um contacto e para tirares fotografias que decides enviar. Um código QR é lido no telemóvel e nunca é enviado nem guardado; uma fotografia só sai se a enviares, cifrada.
-- **Fotografias**: nenhum acesso à tua galeria. Quando escolhes uma fotografia para enviar, é o próprio iPhone que te mostra a galeria e entrega à app apenas a que escolheste.
-- **Ficheiros**: nenhum acesso aos teus ficheiros. Quando escolhes um para enviar, é o próprio iPhone que te mostra os ficheiros e entrega à app apenas o que escolheste.
+- **Fotografias**: nenhum acesso à tua galeria. Quando escolhes uma fotografia para enviar, é o próprio sistema do telemóvel (iPhone ou Android) que te mostra a galeria e entrega à app apenas a que escolheste.
+- **Ficheiros**: nenhum acesso aos teus ficheiros. Quando escolhes um para enviar, é o próprio sistema do telemóvel que te mostra os ficheiros e entrega à app apenas o que escolheste.
 - **Localização**: só «durante a utilização», e só quando escolhes enviar a tua localização a uma conversa. É lida uma vez, nesse momento, e vai cifrada. Nunca em segundo plano.
 - **Microfone**: só para gravares mensagens de voz, quando carregas no botão, e durante as chamadas de voz. A tua voz é cifrada no telemóvel antes de sair.
-- **Face ID**: só para desbloquear a app, se ativares o bloqueio. É tratado pelo próprio sistema do telemóvel; nada sai do aparelho.
-- **Notificações**: para saberes que chegou uma mensagem.
+- **Face ID ou impressão digital**: só para desbloquear a app, se ativares o bloqueio. É tratado pelo próprio sistema do telemóvel; nada sai do aparelho.
+- **Notificações**: para saberes que chegou uma mensagem e, no Android, para mostrar uma chamada a tocar em ecrã inteiro.
 
 ## O que não recolhemos
 
@@ -126,7 +128,7 @@ Número de telefone, nome, email real (exceto se nos escreveres para suporte), l
 
 - **As pessoas da conversa**: só elas conseguem decifrar o conteúdo, nos telemóveis delas.
 - **Supabase Inc.**, que aloja a base de dados, o servidor e os ficheiros cifrados das fotografias e dos ficheiros enviados na União Europeia (Paris). Tem acesso aos dados descritos acima e ao conteúdo cifrado, que não consegue ler, bem como ao conteúdo das mensagens denunciadas. É uma empresa norte-americana: os servidores estão na Europa, mas a empresa que os opera está sujeita à lei dos Estados Unidos, e um pedido legal feito lá pode alcançá-la. O que existiria para entregar é exactamente o que está descrito nesta política: texto cifrado que ninguém fora da conversa consegue abrir, e metadados mínimos que se apagam sozinhos nos prazos indicados acima.
-- **Expo (650 Industries, Inc.) e Apple**, que encaminham as notificações até ao teu telemóvel. Recebem o token e o texto genérico da notificação: nunca o conteúdo nem o remetente. As notificações de chamada vão diretamente do nosso servidor para a Apple, com o token de chamadas e um número aleatório da chamada.
+- **Expo (650 Industries, Inc.), e Apple (iPhone) ou Google (Android, através do Firebase Cloud Messaging)**, que encaminham as notificações até ao teu telemóvel. Recebem o token e o texto genérico da notificação: nunca o conteúdo nem o remetente. As notificações de chamada vão diretamente do nosso servidor para a Apple ou para a Google, com o token de chamadas e um número aleatório da chamada.
 - **Cloudflare, Inc.**, que retransmite o som das chamadas de voz. Vê os endereços IP dos dois lados, a hora, a duração e a quantidade de dados de cada chamada, mas não o som, que vai cifrado ponta a ponta. Como a Supabase, é uma empresa norte-americana.
 - **Proton AG**, só se nos escreveres para seixo.app@proton.me.
 - **Resend (Resend, Inc.)**, que envia ao programador o email de aviso de cada denúncia. Esse email diz apenas que chegou uma denúncia, quantas pessoas denunciaram a conta e se ela está suspensa: nunca o texto denunciado nem identificadores.

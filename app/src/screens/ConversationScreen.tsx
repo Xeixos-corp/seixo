@@ -1720,6 +1720,33 @@ export function ConversationScreen({ route, navigation }: Props) {
   // screenshot of something else never lands in this conversation. At most
   // one notice per few seconds: a burst of screenshots is one fact.
   const lastScreenshotNoticeAt = useRef(0);
+
+  // Android: screenshots and screen recording are blocked outright while a
+  // conversation is in front (FLAG_SECURE), whatever the app-wide setting in
+  // useScreenshotProtection says. Android can do this, so it does rather
+  // than announce (Bruno, 2026-11-29). Its own key, so leaving the
+  // conversation releases only this and never the app-wide setting.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const key = `seixo-conversation-${channelId}`;
+    const protect = () => {
+      ScreenCapture.preventScreenCaptureAsync(key).catch((error) =>
+        console.warn('[screen] could not block captures in the conversation', error),
+      );
+    };
+    const release = () => {
+      ScreenCapture.allowScreenCaptureAsync(key).catch(() => undefined);
+    };
+    if (navigation.isFocused()) protect();
+    const offFocus = navigation.addListener('focus', protect);
+    const offBlur = navigation.addListener('blur', release);
+    return () => {
+      offFocus();
+      offBlur();
+      release();
+    };
+  }, [channelId, navigation]);
+
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const subscription = ScreenCapture.addScreenshotListener(() => {

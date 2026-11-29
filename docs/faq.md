@@ -89,9 +89,9 @@ Por isso, antes de sair, a fotografia é **refeita a partir dos píxeis**: sai u
 
 Três coisas mais que convém saberes:
 
-- **A app nunca vê a tua galeria.** Quando escolhes uma fotografia, é o próprio iPhone que te mostra a galeria e entrega à app só a que escolheste. O mesmo quando partilhas uma fotografia a partir de outra app: o Seixo recebe só essa, e trata-a exactamente da mesma forma.
+- **A app nunca vê a tua galeria.** Quando escolhes uma fotografia, é o próprio sistema do telemóvel que te mostra a galeria e entrega à app só a que escolheste. O mesmo quando partilhas uma fotografia a partir de outra app: o Seixo recebe só essa, e trata-a exactamente da mesma forma.
 - **As fotografias desaparecem como as mensagens.** No servidor ficam no máximo 24 horas, e são apagadas cerca de um minuto depois da mensagem a que pertencem.
-- **Não há botão para guardar uma fotografia recebida.** Seria a forma mais fácil de a tirar do alcance do temporizador. Quem quiser mesmo guardá-la pode tirar uma captura de ecrã, mas aí é uma decisão, não um toque por engano, e a outra pessoa fica a saber.
+- **Não há botão para guardar uma fotografia recebida.** Seria a forma mais fácil de a tirar do alcance do temporizador. Quem quiser mesmo guardá-la pode tirar uma captura de ecrã, mas aí é uma decisão, não um toque por engano, e a outra pessoa fica a saber. No Android nem isso: as capturas estão bloqueadas dentro das conversas.
 
 ## Posso enviar ficheiros, como um PDF ou um Excel?
 
@@ -111,11 +111,11 @@ A localização vai cifrada só para aquela conversa, como uma mensagem: o servi
 
 Quem recebe vê as coordenadas e um botão **«Abrir num mapa»**, que oferece o Mapas e, se estiverem instalados, o Google Maps e o Waze. Só nesse momento a empresa do mapa escolhido fica a saber de que sítio se trata, porque é ela que desenha o mapa. Por isso a app não mostra um mapa logo na conversa.
 
-**Numa emergência, não contes com o Seixo.** Liga para o 112 ou usa a Emergência SOS do iPhone, que também envia a tua localização aos teus contactos de emergência. Uma mensagem depende de a outra pessoa ter o telemóvel ligado e ver a notificação.
+**Numa emergência, não contes com o Seixo.** Liga para o 112 ou usa a função de emergência do teu telemóvel (Emergência SOS no iPhone, SOS de emergência no Android), que também pode enviar a tua localização aos teus contactos de emergência. Uma mensagem depende de a outra pessoa ter o telemóvel ligado e ver a notificação.
 
 ## Posso fazer chamadas de voz?
 
-Sim, numa conversa a dois. Carrega no telefone no topo da conversa. Quem recebe vê a chamada como uma chamada normal do iPhone, mesmo com o ecrã bloqueado e a app fechada, e atende ou recusa da forma habitual.
+Sim, numa conversa a dois, entre iPhone e Android. Carrega no telefone no topo da conversa. Quem recebe vê a chamada como uma chamada normal, mesmo com o ecrã bloqueado e a app fechada, e atende ou recusa da forma habitual.
 
 **O teu telemóvel só toca para quem já tem conversa contigo**: alguém a quem já escreveste pelo menos uma vez, ou com quem foste tu a começar a conversa. Se outra pessoa abrir uma conversa contigo e ligar logo, o telefone não toca: fica uma linha na conversa a dizer que ligou. Se lhe responderes, as chamadas seguintes já tocam. Isto não depende das mensagens: mesmo depois de desaparecerem, continua a contar.
 
@@ -135,7 +135,7 @@ Por agora não há chamadas de vídeo nem chamadas de grupo. **E numa emergênci
 
 Sim. Se fizeres uma captura de ecrã dentro de uma conversa, aparece nessa conversa, para todos, uma linha a dizer que o fizeste. Não gera notificação.
 
-É uma cortesia, não uma protecção. O iPhone só avisa a app depois de a captura estar feita, e uma fotografia tirada ao ecrã com outro telemóvel não é detectada de todo. O que o aviso muda é que uma captura aqui deixa de ser silenciosa.
+É uma cortesia, não uma protecção. O iPhone só avisa a app depois de a captura estar feita, e uma fotografia tirada ao ecrã com outro telemóvel não é detectada de todo. O que o aviso muda é que uma captura aqui deixa de ser silenciosa. No Android vai-se mais longe: dentro de uma conversa, as capturas e as gravações de ecrã ficam bloqueadas (saem pretas), e a conversa também não aparece na lista de apps recentes.
 
 ## Porque é que a notificação não diz quem escreveu nem o que dizia?
 
@@ -223,9 +223,15 @@ Basta abrires a app de vez em quando. E repara que isto também se aplica a uma 
 
 ## Há versão para Android ou para computador?
 
-Por agora a Seixo é só para iPhone.
+**Sim, para Android.** Não está na Google Play: instala-se a partir de um ficheiro (APK) publicado na nossa página do GitHub, que mostra também a impressão digital (SHA-256) para quem quiser confirmar que o ficheiro é o nosso. Para instalar, o Android pede autorização para «instalar apps desconhecidas» a partir do navegador.
 
-O Android está previsto (boa parte do trabalho já está feita, porque o núcleo criptográfico é o mesmo nos dois sistemas), mas não há data, e prefiro não inventar uma. Para computador não há planos.
+Funciona como no iPhone: as mesmas conversas, cifradas da mesma forma, e iPhone e Android falam entre si. As notificações e as chamadas com a app fechada passam pelo Firebase da Google, como acontece com quase todas as apps no Android.
+
+As atualizações não são automáticas: quando houver uma versão nova, a app avisa, com o link para a descarregar.
+
+**Nalguns telemóveis (sobretudo Huawei, Xiaomi e Samsung)**, a poupança de bateria impede a app de acordar quando está fechada, e as notificações ou as chamadas chegam tarde ou não chegam. Se isso acontecer, nas definições de bateria do telemóvel, deixa o Seixo arrancar e correr em segundo plano.
+
+Para computador não há planos.
 
 ## Não encontrei aqui a minha pergunta
 

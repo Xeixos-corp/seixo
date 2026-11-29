@@ -70,9 +70,11 @@ As mensagens apagam-se do servidor e da app no tempo que escolheres. Isso não i
 
 Na medida máxima permitida pela lei, não somos responsáveis por danos indiretos resultantes do uso da app, nem pelo que outras pessoas te enviam. Nada nestes termos limita direitos que a lei te garante enquanto consumidor.
 
-## 10. App Store
+## 10. App Store e Android
 
 Se descarregaste a app pela App Store, aplica-se também o [Contrato de Licença de Utilizador Final padrão da Apple](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). Estes termos acrescentam-se a esse contrato. A Apple não é responsável pela app, pelo seu conteúdo nem pelo seu suporte.
+
+No Android, a app é distribuída por nós, como ficheiro APK, e não por uma loja. A Google não é parte destes termos nem responsável pela app.
 
 ## 11. Eliminar a conta
 
