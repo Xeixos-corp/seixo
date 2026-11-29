@@ -225,6 +225,8 @@ Basta abrires a app de vez em quando. E repara que isto também se aplica a uma 
 
 **Sim, para Android.** Não está na Google Play: instala-se a partir de um ficheiro (APK) publicado na nossa página do GitHub, que mostra também a impressão digital (SHA-256) para quem quiser confirmar que o ficheiro é o nosso. Para instalar, o Android pede autorização para «instalar apps desconhecidas» a partir do navegador.
 
+[**Descarregar o Seixo para Android**](https://github.com/Xeixos-corp/seixo/releases/latest/download/Seixo.apk) (ou ver a [página da versão](https://github.com/Xeixos-corp/seixo/releases/latest), com a impressão digital).
+
 Funciona como no iPhone: as mesmas conversas, cifradas da mesma forma, e iPhone e Android falam entre si. As notificações e as chamadas com a app fechada passam pelo Firebase da Google, como acontece com quase todas as apps no Android.
 
 As atualizações não são automáticas: quando houver uma versão nova, a app avisa, com o link para a descarregar.
