@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
@@ -134,8 +134,11 @@ export function AppLockSettingsScreen() {
           {option('off', t('lockSettings.off'))}
           {option(
             'device',
-            t('lockSettings.device'),
-            deviceAvailable === false ? t('settings.appLockUnavailable') : t('lockSettings.deviceHint'),
+            // Android has fingerprints and a PIN, not Face ID and an iPhone passcode.
+            t(Platform.OS === 'android' ? 'lockSettings.deviceAndroid' : 'lockSettings.device'),
+            deviceAvailable === false
+              ? t('settings.appLockUnavailable')
+              : t(Platform.OS === 'android' ? 'lockSettings.deviceHintAndroid' : 'lockSettings.deviceHint'),
             deviceAvailable !== true,
           )}
           {option('code', t('lockSettings.code'), t('lockSettings.codeHint'))}

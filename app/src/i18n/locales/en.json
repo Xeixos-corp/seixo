@@ -337,7 +337,7 @@
     "hint": "Point the camera at the other person's QR code.",
     "permissionDenied": "Camera access is needed to scan QR codes.",
     "requestPermission": "Allow camera access",
-    "permissionBlocked": "Camera access is off. To scan QR codes, turn it on in iPhone Settings, under Seixo."
+    "permissionBlocked": "Camera access is off. To scan QR codes, turn it on in your phone's Settings, under Seixo."
   },
   "appLock": {
     "prompt": "Unlock Seixo",
@@ -408,7 +408,7 @@
   "permissions": {
     "openSettings": "Open Settings",
     "microphoneBlockedTitle": "Microphone off",
-    "microphoneBlockedBody": "You turned off microphone access. To record voice messages, turn it on in iPhone Settings, under Seixo.",
+    "microphoneBlockedBody": "You turned off microphone access. To record voice messages, turn it on in your phone's Settings, under Seixo.",
     "cameraBlockedTitle": "Camera turned off",
     "cameraBlockedBody": "You declined camera access. To take photos, turn it on in the phone’s Settings. Choosing from the library still works without it.",
     "locationBlockedTitle": "Location turned off",
@@ -550,7 +550,9 @@
     "saveFailed": "Could not save. The code that opens the app and the panic code must be different.",
     "leaveCodeTitle": "Turn off the panic code?",
     "leaveCodeBody": "The panic code only exists with the Seixo code. If you switch, it is gone.",
-    "leaveCodeConfirm": "Switch anyway"
+    "leaveCodeConfirm": "Switch anyway",
+    "deviceAndroid": "Fingerprint or phone PIN",
+    "deviceHintAndroid": "The phone checks; Seixo only learns whether it passed."
   },
   "peerId": {
     "paste": "Paste",
@@ -571,7 +573,7 @@
   "invite": {
     "button": "Invite someone",
     "listLink": "See your invites",
-    "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. (iPhone only, for now.)\n{{link}}",
+    "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. For iPhone and Android.\n{{link}}",
     "acceptTitle": "Start a conversation?",
     "acceptBody": "Someone invited you to talk on Seixo. If you accept, the conversation opens on both sides and the invite stops working.",
     "acceptLater": "Not now",

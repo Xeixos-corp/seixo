@@ -337,7 +337,7 @@
     "hint": "Apunta la cámara al código QR de la otra persona.",
     "permissionDenied": "Se necesita acceso a la cámara para leer códigos QR.",
     "requestPermission": "Permitir acceso a la cámara",
-    "permissionBlocked": "El acceso a la cámara está desactivado. Para leer códigos QR, actívalo en los Ajustes del iPhone, en Seixo."
+    "permissionBlocked": "El acceso a la cámara está desactivado. Para leer códigos QR, actívalo en los Ajustes del teléfono, en Seixo."
   },
   "appLock": {
     "prompt": "Desbloquear Seixo",
@@ -408,7 +408,7 @@
   "permissions": {
     "openSettings": "Abrir Ajustes",
     "microphoneBlockedTitle": "Micrófono desactivado",
-    "microphoneBlockedBody": "Denegaste el acceso al micrófono. Para grabar mensajes de voz, actívalo en los Ajustes del iPhone, en Seixo.",
+    "microphoneBlockedBody": "Denegaste el acceso al micrófono. Para grabar mensajes de voz, actívalo en los Ajustes del teléfono, en Seixo.",
     "cameraBlockedTitle": "Cámara desactivada",
     "cameraBlockedBody": "Rechazaste el acceso a la cámara. Para hacer fotos, actívala en los Ajustes del teléfono. Elegir de la galería sigue funcionando sin eso.",
     "locationBlockedTitle": "Ubicación desactivada",
@@ -550,7 +550,9 @@
     "saveFailed": "No se pudo guardar. El código que abre la app y el código de pánico tienen que ser distintos.",
     "leaveCodeTitle": "¿Desactivar el código de pánico?",
     "leaveCodeBody": "El código de pánico solo existe con el código de Seixo. Si cambias, desaparece.",
-    "leaveCodeConfirm": "Cambiar de todos modos"
+    "leaveCodeConfirm": "Cambiar de todos modos",
+    "deviceAndroid": "Huella o código del teléfono",
+    "deviceHintAndroid": "El teléfono lo comprueba; Seixo solo sabe si pasó."
   },
   "peerId": {
     "paste": "Pegar",
@@ -571,7 +573,7 @@
   "invite": {
     "button": "Invitar a alguien",
     "listLink": "Ver tus invitaciones",
-    "shareMessage": "¿Hablamos por Seixo? Es privado de verdad: sin número de teléfono, cifrado, y los mensajes desaparecen. (Solo para iPhone, por ahora.)\n{{link}}",
+    "shareMessage": "¿Hablamos por Seixo? Es privado de verdad: sin número de teléfono, cifrado, y los mensajes desaparecen. Para iPhone y Android.\n{{link}}",
     "acceptTitle": "¿Empezar una conversación?",
     "acceptBody": "Alguien te invitó a hablar en Seixo. Al aceptar, la conversación se abre en ambos lados y la invitación deja de servir.",
     "acceptLater": "Ahora no",

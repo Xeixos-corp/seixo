@@ -337,7 +337,7 @@
     "hint": "Aponta a câmara ao código QR da outra pessoa.",
     "permissionDenied": "É preciso acesso à câmara para ler códigos QR.",
     "requestPermission": "Permitir acesso à câmara",
-    "permissionBlocked": "O acesso à câmara está desligado. Para leres códigos QR, liga-o nas Definições do iPhone, em Seixo."
+    "permissionBlocked": "O acesso à câmara está desligado. Para leres códigos QR, liga-o nas Definições do telemóvel, em Seixo."
   },
   "appLock": {
     "prompt": "Desbloquear o Seixo",
@@ -408,7 +408,7 @@
   "permissions": {
     "openSettings": "Abrir Definições",
     "microphoneBlockedTitle": "Microfone desligado",
-    "microphoneBlockedBody": "Recusaste o acesso ao microfone. Para gravares mensagens de voz, liga-o nas Definições do iPhone, em Seixo.",
+    "microphoneBlockedBody": "Recusaste o acesso ao microfone. Para gravares mensagens de voz, liga-o nas Definições do telemóvel, em Seixo.",
     "cameraBlockedTitle": "Câmara desligada",
     "cameraBlockedBody": "Recusaste o acesso à câmara. Para tirares fotografias, liga-a nas Definições do telemóvel. Escolher da galeria continua a funcionar sem isso.",
     "locationBlockedTitle": "Localização desligada",
@@ -550,7 +550,9 @@
     "saveFailed": "Não foi possível guardar. O código que abre a app e o código de pânico têm de ser diferentes.",
     "leaveCodeTitle": "Desligar o código de pânico?",
     "leaveCodeBody": "O código de pânico só existe com o código do Seixo. Se mudares, deixa de existir.",
-    "leaveCodeConfirm": "Mudar mesmo assim"
+    "leaveCodeConfirm": "Mudar mesmo assim",
+    "deviceAndroid": "Impressão digital ou código do telemóvel",
+    "deviceHintAndroid": "O telemóvel verifica, o Seixo só sabe se passou."
   },
   "peerId": {
     "paste": "Colar",
@@ -571,7 +573,7 @@
   "invite": {
     "button": "Convidar alguém",
     "listLink": "Ver os teus convites",
-    "shareMessage": "Vamos falar pelo Seixo? É privado a sério: sem número de telefone, cifrado, e as mensagens desaparecem. (Só para iPhone, por agora.)\n{{link}}",
+    "shareMessage": "Vamos falar pelo Seixo? É privado a sério: sem número de telefone, cifrado, e as mensagens desaparecem. Para iPhone e Android.\n{{link}}",
     "acceptTitle": "Começar uma conversa?",
     "acceptBody": "Alguém convidou-te para falar no Seixo. Ao aceitar, a conversa abre-se dos dois lados e o convite deixa de servir.",
     "acceptLater": "Agora não",
