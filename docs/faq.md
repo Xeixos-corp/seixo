@@ -54,7 +54,7 @@ Se houver uma coisa a fazer depois de ler esta página, é a cópia de seguranç
 
 Encontra-lo em **«O meu ID»**, na lista de conversas, com um código QR. Quem estiver a teu lado lê o código; quem estiver longe recebe o ID copiado por onde te der jeito.
 
-**A forma mais simples de começar é um convite.** Na lista de conversas, carrega em **«Convidar alguém»** e envia o link por onde quiseres. Quando a outra pessoa tocar nele, a conversa abre-se. Se ainda não tiver o Seixo, o link explica como o instalar, e o convite fica copiado: depois de criar a conta, a app pergunta «Vieste por um convite?» e basta carregar em **Colar**. Cada convite serve uma vez e expira ao fim de 7 dias, e em **«Os teus convites»** podes cancelar os que ainda não foram usados.
+**A forma mais simples de começar é um convite.** Na lista de conversas, carrega em **«Convidar alguém»** e envia o link por onde quiseres. Quando a outra pessoa tocar nele, a conversa abre-se. Se ainda não tiver o Seixo, o link explica como o instalar, e o convite fica copiado: depois de criar a conta, a app pergunta «Vieste por um convite?» e basta carregar em **Colar**. Cada convite serve uma vez e expira ao fim de 7 dias, e em **Definições → «Os teus convites»** podes cancelar os que ainda não foram usados.
 
 **Não há nomes de utilizador nem números de telefone.** Para falares com alguém, precisas do ID dessa pessoa: escrever o nome dela não serve. Se te mandarem a mensagem inteira («O meu ID da Seixo: …»), podes colá-la toda no campo, com o botão **Colar**: a app encontra o ID lá dentro. Num grupo, quem já é teu contacto escolhe-se da lista, sem ID.
 
@@ -121,6 +121,10 @@ Sim, numa conversa a dois, entre iPhone e Android. Carrega no telefone no topo d
 
 Durante uma chamada, o botão **«⋯»** tem **«Denunciar»** e **«Bloquear»**. Bloquear termina a chamada, e essa pessoa deixa de te conseguir ligar ou escrever.
 
+## Há stickers?
+
+Sim. Numa conversa, carrega na carinha ao lado do clipe. Os stickers do Seixo são desenhados por nós e já vêm dentro da app: ao enviares um, **não viaja nenhuma imagem**, só um pequeno código cifrado como qualquer mensagem, e o telemóvel de quem recebe desenha o sticker. O servidor não fica a saber que foi um sticker. Quem tiver uma versão antiga da app recebe o emoji equivalente.
+
 Podes experimentar uma chamada com a **conta de demonstração**: ela atende e devolve-te a tua própria voz, para ouvires como soas. Nessa chamada, e só nessa, o som não vai cifrado de ponta a ponta: o servidor da Cloudflare abre-o para to devolver.
 
 A tua voz é cifrada no teu telemóvel e só a outra pessoa a ouve. O som passa sempre por um servidor de retransmissão, para que nenhum dos dois fique a saber o endereço IP do outro. Por isso a qualidade depende um pouco da ligação dos dois, como em qualquer chamada pela internet.
@@ -171,7 +175,7 @@ O que ele **vê**, e que dizemos por inteiro na [política de privacidade](index
 Os nomes que dás aos contactos e os nomes dos grupos nunca chegam ao servidor em texto legível.
 E não tens de acreditar só no que aqui escrevemos. Em qualquer mensagem, mantém o dedo e escolhe **«O que o servidor viu»**: a app lê essa mensagem no servidor nesse momento e mostra-te exactamente o que lá está. Em Definições, **«O que o servidor sabe»** faz o mesmo para a tua conta inteira, e no fim tem um botão que te mostra o endereço IP com que o alojamento te vê nesse momento. Com uma VPN, vês o endereço da VPN.
 
-As **novidades** que às vezes aparecem no topo da lista de conversas vêm de uma lista pública, igual para toda a gente. A app vai buscá-la sem dizer quem és, e se a viste ou fechaste fica só no teu telemóvel.
+As **novidades** aparecem na conversa **«Seixo»**, com o selo azul, no topo da lista de conversas. Vêm de uma lista pública, igual para toda a gente. A app vai buscá-la sem dizer quem és, e o que já leste fica só no teu telemóvel. Essa conversa não é uma conta: ninguém consegue imitá-la nem escrever-te a partir dela.
 
 ## O que é a conta de demonstração?
 

@@ -96,7 +96,7 @@ A app não esconde o teu IP. Se isso for importante para ti, usa uma VPN ou Tor.
 
 **Ver o que o alojamento vê.** Em Definições, «O que o servidor sabe», um botão mostra-te o endereço IP com que o teu pedido chega ao servidor naquele momento. Quem responde é uma função nossa, que se limita a devolver-te o endereço que chegou com o pedido: não guarda nada, não regista nada e não pergunta a nenhum serviço externo onde fica o teu IP. O país, a cidade e o fornecedor ficam na camada de entrada do alojamento e não chegam a essa função, por isso o botão não os mostra. Só corre quando carregas no botão. O próprio pedido fica nos registos do alojamento, como qualquer outro.
 
-**Novidades.** Ao abrir, a app pergunta ao servidor se há alguma novidade para mostrar no topo da lista de conversas. Esse pedido vai **sem a identificação da tua conta**: a lista é pública e igual para toda a gente, e os registos do alojamento ficam só com o IP, não com a conta. Se viste, fechaste ou abriste uma novidade fica guardado só no teu telemóvel. Não temos estatísticas sobre isso.
+**Novidades.** As novidades do Seixo aparecem numa conversa própria, **«Seixo»**, com um selo azul, no topo da lista de conversas. Não é uma conta: ninguém te escreve dali, não se pode responder e não gera notificações. A app vai buscar as novidades ao servidor **sem a identificação da tua conta**: a lista é pública e igual para toda a gente, e os registos do alojamento ficam só com o IP, não com a conta. Que novidades já leste fica guardado só no teu telemóvel. Não temos estatísticas sobre isso.
 
 ## Permissões do telemóvel
 
