@@ -229,7 +229,14 @@ export function ConversationListScreen({ navigation }: Props) {
   // is the part of the screen already about exchanging ids.
   const [showMyId, setShowMyId] = useState(false);
   // Set once an invite has been shared, to say where it can be cancelled.
+  // For a moment only: it is for someone who has just sent one to the wrong
+  // place, not a permanent line under the button.
   const [inviteCreated, setInviteCreated] = useState(false);
+  useEffect(() => {
+    if (!inviteCreated) return;
+    const timer = setTimeout(() => setInviteCreated(false), 20_000);
+    return () => clearTimeout(timer);
+  }, [inviteCreated]);
 
   const removeConversation = useConversationsStore((state) => state.removeConversation);
   const clearChannel = useMessagesStore((state) => state.clearChannel);
@@ -828,6 +835,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     marginTop: 4,
+    // The "see your invites" link used to sit below and keep the next row
+    // at a distance; without it the buttons ran together (Bruno, 12-01).
+    marginBottom: 16,
   },
   inviteButtonText: {
     fontSize: 16,
@@ -835,8 +845,9 @@ const styles = StyleSheet.create({
   },
   inviteListLink: {
     alignSelf: 'center',
-    paddingVertical: 8,
-    marginBottom: 6,
+    paddingHorizontal: 16,
+    marginTop: -6,
+    marginBottom: 16,
   },
   pasteNote: {
     fontSize: 13,
