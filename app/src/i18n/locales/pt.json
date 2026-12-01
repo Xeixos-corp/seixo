@@ -76,7 +76,8 @@
     "invitedBody": "Se alguém te enviou um convite e acabaste de instalar o Seixo, o convite ficou copiado. Carrega em Colar e a conversa abre-se.",
     "startTitle": "Convida alguém para começar",
     "startBody": "O Seixo serve para falares com quem escolheres. Envia um convite pelo WhatsApp ou por mensagem: quando a pessoa tocar no link, a conversa abre-se.",
-    "emptyTitle": "Ainda não tens conversas"
+    "emptyTitle": "Ainda não tens conversas",
+    "stickerPreview": "Sticker {{emoji}}"
   },
   "conversation": {
     "ttl": {
@@ -268,7 +269,10 @@
     "namePersonTitle": "Dar nome a esta pessoa",
     "namePersonBody": "O nome fica só no teu telemóvel e aparece em todas as conversas com {{id}}.",
     "namePersonSave": "Guardar",
-    "emptyTitle": "Diz olá a {{name}}"
+    "emptyTitle": "Diz olá a {{name}}",
+    "stickerButton": "Stickers",
+    "stickerSheetTitle": "Stickers",
+    "stickerLabel": "Sticker"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

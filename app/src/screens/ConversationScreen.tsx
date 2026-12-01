@@ -15,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -63,12 +63,13 @@ import {
 } from '../../modules/audio-session-expo/src';
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
-import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon, MicIcon, SendIcon, PeopleIcon } from '../components/icons';
+import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon, MicIcon, SendIcon, PeopleIcon, SmileIcon } from '../components/icons';
 import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor, initialsFor } from '../theme/avatarColors';
 import { showActionSheet } from '../components/actionSheet';
 import { PebbleMascot } from '../components/PebbleMascot';
+import { STICKERS, STICKER_PACK, StickerView, hasSticker, stickerEmoji } from '../stickers/pack';
 import { TextPromptModal } from '../components/TextPromptModal';
 import { showMenu } from '../components/MenuSheet';
 import { CALLS_SUPPORTED } from '../calls/support';
@@ -246,6 +247,9 @@ export function ConversationScreen({ route, navigation }: Props) {
   /** "Name this person", from their name above a message in a group. */
   // Android has no Alert.prompt: the same question is drawn by TextPromptModal.
   const [namingMemberId, setNamingMemberId] = useState<string | null>(null);
+  // The sticker sheet, opened from the smiling pebble beside the paperclip.
+  const [showStickers, setShowStickers] = useState(false);
+  const insets = useSafeAreaInsets();
   const askToNamePerson = useCallback(
     (memberId: string) => {
       if (Platform.OS !== 'ios') {
@@ -1141,6 +1145,47 @@ export function ConversationScreen({ route, navigation }: Props) {
    * phone until Send is pressed. It goes out like any message, under the
    * conversation's timer, and the server holds only ciphertext.
    */
+  /**
+   * Sends a sticker. Only its id travels (encrypted, like any message); the
+   * emoji in the text is what a build without the sticker pack shows.
+   */
+  const sendSticker = useCallback(
+    async (stickerId: string) => {
+      setShowStickers(false);
+      setSendError(null);
+      const emoji = stickerEmoji(stickerId);
+      const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      addMessage(channelId, {
+        id: localId,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
+        plaintext: emoji,
+        isMine: true,
+        status: 'sending',
+        sticker: stickerId,
+      });
+      hapticSelection();
+      try {
+        const { id, createdAt } = await transmit(encodePayload({ text: emoji, sticker: stickerId }));
+        const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
+        replaceMessage(channelId, localId, {
+          id,
+          createdAt,
+          expiresAt,
+          plaintext: emoji,
+          isMine: true,
+          status: 'sent',
+          sticker: stickerId,
+        });
+        scheduleExpiry(id, expiresAt);
+      } catch (error) {
+        console.error('[ConversationScreen] failed to send sticker', error);
+        setMessageStatus(channelId, localId, 'failed');
+      }
+    },
+    [channelId, transmit, ttlSeconds, addMessage, replaceMessage, setMessageStatus, scheduleExpiry],
+  );
+
   const sendLocation = useCallback(async () => {
     setSendError(null);
     const current = await readCurrentLocation();
@@ -1843,7 +1888,9 @@ export function ConversationScreen({ route, navigation }: Props) {
         // would replace them with an empty message.
         !message.image &&
         !message.file &&
-        !message.location;
+        !message.location &&
+        // A sticker has no text of its own to change.
+        !message.sticker;
 
       showMenu(t('conversation.messageActionsTitle'), undefined, [
         {
@@ -2298,6 +2345,8 @@ export function ConversationScreen({ route, navigation }: Props) {
                 item.isMine === true
                   ? [styles.messageBubbleMine, { backgroundColor: colors.accent }]
                   : [styles.messageBubbleTheirs, { backgroundColor: colors.surface }],
+                // A sticker stands on its own, with no bubble behind it.
+                item.sticker && hasSticker(item.sticker) ? styles.stickerBubble : null,
               ]}
             >
               {/* In a group, who wrote it: above the first of a run of messages
@@ -2348,7 +2397,11 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Pressable>
               ) : null}
 
-              {item.image ? (
+              {item.sticker && hasSticker(item.sticker) ? (
+                <View accessible accessibilityLabel={`${t('conversation.stickerLabel')} ${item.plaintext}`}>
+                  <StickerView id={item.sticker} size={132} />
+                </View>
+              ) : item.image ? (
                 <ImageMessage
                   channelId={channelId}
                   messageId={item.id}
@@ -2421,7 +2474,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               <Text
                 style={[
                   styles.messageExpiry,
-                  { color: item.isMine === true ? colors.onAccent : colors.textSecondary },
+                  { color: item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary },
                   item.isMine === true && styles.messageExpiryMine,
                 ]}
               >
@@ -2573,6 +2626,17 @@ export function ConversationScreen({ route, navigation }: Props) {
               <PaperclipIcon size={22} color={colors.textSecondary} />
             </Pressable>
           ) : null}
+          {!recording && !editingId && !inputText.trim() ? (
+            <Pressable
+              onPress={() => setShowStickers(true)}
+              hitSlop={8}
+              style={styles.stickerButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('conversation.stickerButton')}
+            >
+              <SmileIcon size={22} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
           {/* Cancelling a recording used to be a small grey "×" right beside
               the large red "Parar e enviar": easy to miss, easy to hit the
               wrong one, and VoiceOver read it as a multiplication sign. It now
@@ -2695,6 +2759,30 @@ export function ConversationScreen({ route, navigation }: Props) {
                   {t('conversation.close')}
                 </Text>
               </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        <Modal visible={showStickers} transparent animationType="slide" onRequestClose={() => setShowStickers(false)}>
+          <Pressable style={styles.stickerBackdrop} onPress={() => setShowStickers(false)}>
+            <Pressable
+              style={[styles.stickerSheet, { backgroundColor: colors.surface, paddingBottom: 12 + insets.bottom }]}
+              onPress={() => undefined}
+            >
+              <Text style={[styles.membersTitle, { color: colors.textPrimary }]}>{t('conversation.stickerSheetTitle')}</Text>
+              <View style={styles.stickerGrid}>
+                {STICKERS.map((sticker) => (
+                  <Pressable
+                    key={sticker.id}
+                    onPress={() => void sendSticker(`${STICKER_PACK}/${sticker.id}`)}
+                    style={({ pressed }) => [styles.stickerCell, pressed && { backgroundColor: colors.surfaceAlt }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('conversation.stickerLabel')} ${sticker.emoji}`}
+                  >
+                    <StickerView id={`${STICKER_PACK}/${sticker.id}`} size={72} />
+                  </Pressable>
+                ))}
+              </View>
             </Pressable>
           </Pressable>
         </Modal>
@@ -3187,6 +3275,40 @@ const styles = StyleSheet.create({
   },
   messageBubbleTheirs: {
     borderBottomLeftRadius: 6,
+  },
+  stickerBubble: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  stickerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  stickerSheet: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 14,
+    paddingHorizontal: 12,
+  },
+  stickerGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 6,
+  },
+  stickerCell: {
+    width: '24%',
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+  },
+  stickerButton: {
+    alignSelf: 'flex-end',
+    paddingHorizontal: 2,
+    paddingBottom: 9,
   },
   // Own messages sit on the right in the accent colour, the convention every
   // messenger uses. Before this, every bubble was identical and left-aligned,

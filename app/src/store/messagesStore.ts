@@ -164,6 +164,8 @@ export type DecryptedMessage = {
   file?: StoredFile;
   /** A location sent once. `plaintext` is empty for these. */
   location?: { latitude: number; longitude: number; accuracyMeters?: number };
+  /** A sticker id ("seixo1/ola"). `plaintext` keeps its emoji, for the list preview. */
+  sticker?: string;
   /**
    * Who sent it, in a group. Undefined in a one-to-one conversation, where
    * `isMine` already says everything there is to say.

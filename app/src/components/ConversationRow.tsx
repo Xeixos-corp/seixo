@@ -91,6 +91,8 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
       ? last.file.name
       : isLocation
       ? t('conversation.locationTitle')
+      : last.sticker
+      ? t('conversationList.stickerPreview', { emoji: last.plaintext })
       : !last.isMine && isObjectionable(last.plaintext)
       ? t('conversationList.hiddenPreview')
       : isVoice

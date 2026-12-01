@@ -210,3 +210,14 @@ export function SettingsIcon({ size, color }: IconProps) {
     </Svg>
   );
 }
+
+export function SmileIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round">
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2" />
+      <Line x1={9} y1={9.5} x2={9} y2={10} />
+      <Line x1={15} y1={9.5} x2={15} y2={10} />
+    </Svg>
+  );
+}

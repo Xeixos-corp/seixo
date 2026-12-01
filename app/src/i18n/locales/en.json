@@ -76,7 +76,8 @@
     "invitedBody": "If someone sent you an invite and you just installed Seixo, the invite was copied. Tap Paste and the conversation opens.",
     "startTitle": "Invite someone to get started",
     "startBody": "Seixo is for talking with the people you choose. Send an invite by WhatsApp or text message: when they tap the link, the conversation opens.",
-    "emptyTitle": "No conversations yet"
+    "emptyTitle": "No conversations yet",
+    "stickerPreview": "Sticker {{emoji}}"
   },
   "conversation": {
     "ttl": {
@@ -268,7 +269,10 @@
     "namePersonTitle": "Name this person",
     "namePersonBody": "The name stays on your phone only and shows in every conversation with {{id}}.",
     "namePersonSave": "Save",
-    "emptyTitle": "Say hello to {{name}}"
+    "emptyTitle": "Say hello to {{name}}",
+    "stickerButton": "Stickers",
+    "stickerSheetTitle": "Stickers",
+    "stickerLabel": "Sticker"
   },
   "blockedPeers": {
     "unblockButton": "Unblock",

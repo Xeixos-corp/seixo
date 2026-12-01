@@ -131,6 +131,12 @@ type Encoded = {
    */
   g?: EncodedLocation;
   /**
+   * A sticker, as "pack/name" (stickers/pack.tsx). Only the id travels; each
+   * phone draws the picture itself. `t` holds an emoji for builds without
+   * the pack.
+   */
+  m?: string;
+  /**
    * A voice-call signal: starting a call, answering it, ending it. Calls
    * travel as ordinary Seixo messages, encrypted like any other, so the server
    * sees a row in the conversation and cannot tell a call from a message --
@@ -247,6 +253,8 @@ export type MessagePayload = {
   file?: FilePayload;
   location?: LocationPayload;
   call?: CallSignal;
+  /** A sticker id, "seixo1/ola". */
+  sticker?: string;
 };
 
 /**
@@ -269,7 +277,8 @@ export function encodePayload(payload: MessagePayload): string {
     !payload.image &&
     !payload.file &&
     !payload.location &&
-    !payload.call
+    !payload.call &&
+    !payload.sticker
   ) {
     // Unchanged wire format for the overwhelmingly common case.
     return payload.text;
@@ -308,6 +317,8 @@ export function encodePayload(payload: MessagePayload): string {
       c: payload.location.accuracyMeters !== undefined ? Math.round(payload.location.accuracyMeters) : undefined,
     };
   }
+
+  if (payload.sticker) encoded.m = payload.sticker;
 
   if (payload.call) {
     encoded.v = {
@@ -355,6 +366,7 @@ export function decodePayload(raw: string): MessagePayload {
       file: decodeFile(parsed.f),
       location: decodeLocation(parsed.g),
       call: decodeCall(parsed.v),
+      sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {
     // Genuinely just a message that starts with a brace.

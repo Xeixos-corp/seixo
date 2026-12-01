@@ -152,6 +152,7 @@ export function ingestFetchedMessage(
       file,
       location,
       call,
+      sticker,
     } = decodePayload(raw);
 
     // The row's expires_at is only how long the *server* held it. When the
@@ -287,6 +288,7 @@ export function ingestFetchedMessage(
           }
         : undefined,
       location,
+      sticker,
     });
 
     // Fetched straight away rather than when the conversation is opened. The
