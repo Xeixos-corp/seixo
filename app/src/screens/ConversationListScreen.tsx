@@ -37,6 +37,7 @@ import { MyIdCard } from '../components/MyIdCard';
 import { PasteButton } from '../components/PasteButton';
 import { NotAnIdHelp } from '../components/NotAnIdHelp';
 import { SeixoNewsRow } from '../components/SeixoNewsRow';
+import { QrIcon, SettingsIcon } from '../components/icons';
 import { PebbleMascot } from '../components/PebbleMascot';
 import { useSeixoNewsStore } from '../store/seixoNewsStore';
 import { findPeerId, isPeerNotFoundError } from '../identity/peerId';
@@ -101,11 +102,24 @@ export function ConversationListScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <View style={styles.headerButtons}>
-          <Pressable onPress={() => navigation.navigate('ScanQr')} hitSlop={8}>
-            <Text style={{ color: colors.accent, fontSize: 14 }}>{t('conversationList.scanHeaderButton')}</Text>
+          {/* Icons rather than words (1.20.0 design): two words side by side
+              crowded the header, and both are icons everyone knows. The words
+              stay as their accessibility labels. */}
+          <Pressable
+            onPress={() => navigation.navigate('ScanQr')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('conversationList.scanHeaderButton')}
+          >
+            <QrIcon size={24} color={colors.textSecondary} />
           </Pressable>
-          <Pressable onPress={() => navigation.navigate('Settings')} hitSlop={8}>
-            <Text style={{ color: colors.accent, fontSize: 14 }}>{t('conversationList.settingsHeaderButton')}</Text>
+          <Pressable
+            onPress={() => navigation.navigate('Settings')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('conversationList.settingsHeaderButton')}
+          >
+            <SettingsIcon size={24} color={colors.textSecondary} />
           </Pressable>
         </View>
       ),
@@ -965,10 +979,11 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   header: {
-    fontSize: 24,
+    fontSize: 32,
     fontWeight: '700',
-    marginTop: 12,
-    marginBottom: 16,
+    letterSpacing: -0.5,
+    marginTop: 8,
+    marginBottom: 14,
   },
   newConversationRow: {
     flexDirection: 'row',

@@ -122,7 +122,7 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
       delayLongPress={350}
       style={({ pressed }) => [
         styles.row,
-        { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' },
+        { backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
       ]}
     >
       <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
@@ -172,12 +172,16 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
 }
 
 const styles = StyleSheet.create({
+  // A white rounded card on the cream background (1.20.0 design), like
+  // pebbles on sand, in place of a line under each row.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    marginBottom: 8,
   },
   avatar: {
     width: 46,

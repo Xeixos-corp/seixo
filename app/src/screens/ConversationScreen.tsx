@@ -63,10 +63,10 @@ import {
 } from '../../modules/audio-session-expo/src';
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
-import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon } from '../components/icons';
+import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon, MicIcon, SendIcon, PeopleIcon } from '../components/icons';
 import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
-import { avatarColorFor } from '../theme/avatarColors';
+import { avatarColorFor, initialsFor } from '../theme/avatarColors';
 import { showActionSheet } from '../components/actionSheet';
 import { PebbleMascot } from '../components/PebbleMascot';
 import { TextPromptModal } from '../components/TextPromptModal';
@@ -495,8 +495,27 @@ export function ConversationScreen({ route, navigation }: Props) {
   }, [isGroup, handleReport, handleLeaveGroup, handleBlock, t]);
 
   useEffect(() => {
+    // The person's colour and initial beside their name (1.20.0 design), as
+    // in the list, so the conversation is recognisable at a glance.
+    const headerAvatar = avatarColorFor(isGroup ? channelId : peerUserId, colorScheme === 'dark');
     navigation.setOptions({
       title: conversationName,
+      headerTitle: () => (
+        <View style={styles.headerTitle}>
+          <View style={[styles.headerAvatar, { backgroundColor: headerAvatar.background }]}>
+            {isGroup ? (
+              <PeopleIcon size={16} color={headerAvatar.foreground} />
+            ) : (
+              <Text style={[styles.headerInitials, { color: headerAvatar.foreground }]}>
+                {initialsFor(conversationName, Boolean(conversation?.nickname?.trim()))}
+              </Text>
+            )}
+          </View>
+          <Text style={[styles.headerName, { color: colors.textPrimary }]} numberOfLines={1}>
+            {conversationName}
+          </Text>
+        </View>
+      ),
       headerRight: () => (
         <View style={styles.headerButtons}>
           {/* Calls are one to one. */}
@@ -539,6 +558,11 @@ export function ConversationScreen({ route, navigation }: Props) {
     isGroup,
     t,
     conversationName,
+    channelId,
+    peerUserId,
+    colorScheme,
+    colors.textPrimary,
+    conversation?.nickname,
   ]);
 
   // Drives the per-message countdown labels. Coarse on purpose (10s): the
@@ -2273,7 +2297,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                 styles.messageBubble,
                 item.isMine === true
                   ? [styles.messageBubbleMine, { backgroundColor: colors.accent }]
-                  : { backgroundColor: colors.surfaceAlt },
+                  : [styles.messageBubbleTheirs, { backgroundColor: colors.surface }],
               ]}
             >
               {/* In a group, who wrote it: above the first of a run of messages
@@ -2535,7 +2559,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           </View>
         ) : null}
 
-        <View style={[styles.inputBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.inputBar, { backgroundColor: colors.surface }]}>
           {/* Hidden while recording, when it could only interrupt, and while
               editing, when a picture cannot replace the text being edited. */}
           {!recording && !editingId ? (
@@ -2594,17 +2618,21 @@ export function ConversationScreen({ route, navigation }: Props) {
             <Pressable
               onPress={() => (recording ? void stopRecording(true) : void startRecording())}
               style={({ pressed }) => [
-                styles.sendButton,
+                recording ? styles.recordingButton : styles.roundButton,
                 { backgroundColor: recording ? colors.danger : pressed ? colors.accentPressed : colors.accent },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={recording ? undefined : t('conversation.recordButton')}
             >
-              <Text style={{ color: colors.onAccent, fontWeight: '600' }}>
-                {recording
-                  ? t('conversation.stopRecording', {
-                      elapsed: `${Math.floor(recordedSeconds / 60)}:${String(recordedSeconds % 60).padStart(2, '0')}`,
-                    })
-                  : t('conversation.recordButton')}
-              </Text>
+              {recording ? (
+                <Text style={{ color: colors.onAccent, fontWeight: '600' }}>
+                  {t('conversation.stopRecording', {
+                    elapsed: `${Math.floor(recordedSeconds / 60)}:${String(recordedSeconds % 60).padStart(2, '0')}`,
+                  })}
+                </Text>
+              ) : (
+                <MicIcon size={20} color={colors.onAccent} />
+              )}
             </Pressable>
           ) : null}
 
@@ -2622,7 +2650,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               // shortest timer: an alert with only a cancel button reads like
               // a bug.
               if (shorter.length === 0) return;
-              Alert.alert(t('conversation.oneOffTtlTitle'), t('conversation.oneOffTtlHint'), [
+              showMenu(t('conversation.oneOffTtlTitle'), t('conversation.oneOffTtlHint'), [
                 ...shorter.map((option) => ({
                   text: t(`conversation.ttl.${option.key}`),
                   onPress: () => setOneOffTtlSeconds(option.seconds),
@@ -2632,13 +2660,15 @@ export function ConversationScreen({ route, navigation }: Props) {
             }}
             delayLongPress={350}
             style={({ pressed }) => [
-              styles.sendButton,
+              styles.roundButton,
               { backgroundColor: pressed ? colors.accentPressed : colors.accent },
               (sending || !inputText.trim()) && styles.sendButtonDisabled,
               !inputText.trim() && styles.hidden,
             ]}
+            accessibilityRole="button"
+            accessibilityLabel={t('conversation.sendButton')}
           >
-            <Text style={{ color: colors.onAccent, fontWeight: '600' }}>{t('conversation.sendButton')}</Text>
+            <SendIcon size={20} color={colors.onAccent} />
           </Pressable>
         </View>
         <Modal
@@ -2875,6 +2905,21 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  headerTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 220,
+  },
+  headerAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerInitials: { fontSize: 13, fontWeight: '600' },
+  headerName: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3131,12 +3176,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 3,
   },
+  // Rounder bubbles with one tighter corner on the speaker's side (1.20.0
+  // design); the other person's in white on the cream background.
   messageBubble: {
-    borderRadius: 12,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
     alignSelf: 'flex-start',
     maxWidth: '80%',
+  },
+  messageBubbleTheirs: {
+    borderBottomLeftRadius: 6,
   },
   // Own messages sit on the right in the accent colour, the convention every
   // messenger uses. Before this, every bubble was identical and left-aligned,
@@ -3144,6 +3194,8 @@ const styles = StyleSheet.create({
   // what.
   messageBubbleMine: {
     alignSelf: 'flex-end',
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 6,
   },
   messageExpiryMine: {
     opacity: 0.8,
@@ -3159,15 +3211,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingBottom: 9,
   },
+  // Floating and round (1.20.0 design), the field and its buttons in one
+  // pill rather than a box with a frame.
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
-    margin: 12,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    marginTop: 6,
+    borderRadius: 24,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
   },
   input: {
     flex: 1,
@@ -3179,6 +3235,21 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 10,
+  },
+  // The record and send buttons when they carry only an icon.
+  roundButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // While recording: the elapsed time and "stop and send", as a pill.
+  recordingButton: {
+    borderRadius: 19,
+    paddingHorizontal: 14,
+    height: 38,
+    justifyContent: 'center',
   },
   sendButtonDisabled: {
     opacity: 0.6,
