@@ -36,7 +36,8 @@ import { isUntrustedIdentityError } from '../crypto';
 import { MyIdCard } from '../components/MyIdCard';
 import { PasteButton } from '../components/PasteButton';
 import { NotAnIdHelp } from '../components/NotAnIdHelp';
-import { AnnouncementCard } from '../components/AnnouncementCard';
+import { SeixoNewsRow } from '../components/SeixoNewsRow';
+import { useSeixoNewsStore } from '../store/seixoNewsStore';
 import { findPeerId, isPeerNotFoundError } from '../identity/peerId';
 import { createInvite, findInviteCode, redeemInvite, RedeemError, TooManyInvitesError } from '../transport/invites';
 import { usePendingInviteStore } from '../store/pendingInviteStore';
@@ -66,7 +67,7 @@ function normalizeForSearch(value: string): string {
 
 export function ConversationListScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // The first screen that is only reachable with an identity and after the
   // terms, so the notification prompt can wait until here.
   useRegisterPushToken();
@@ -453,6 +454,18 @@ export function ConversationListScreen({ navigation }: Props) {
   // for good. It is not offered anywhere else, by choice: once there are
   // real people here, it has done its job. Hidden too while the demo
   // conversation itself is in the list, which is the way back to it.
+  // The Seixo conversation's notices: read when the list opens and whenever
+  // the app comes back, as the card was, so a notice published today reaches
+  // someone who keeps the app open in the background.
+  const refreshSeixoNews = useSeixoNewsStore((state) => state.refresh);
+  useEffect(() => {
+    void refreshSeixoNews(i18n.language);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshSeixoNews(i18n.language);
+    });
+    return () => subscription.remove();
+  }, [refreshSeixoNews, i18n.language]);
+
   const showDemoCard = useMemo(
     () =>
       !conversations.some(
@@ -699,13 +712,11 @@ export function ConversationListScreen({ navigation }: Props) {
         />
       ) : null}
 
-      {/* Above the list rather than inside it, so it shows the same way
-          whether there are conversations or not; hidden while searching,
+      {/* The official Seixo conversation (it replaced the notice card on
+          2026-12-01): always first, for everyone, including someone who has
+          just arrived, who finds a welcome there. Hidden while searching,
           where it would only be in the way. */}
-      {/* Not for someone who has only just arrived: news about features of
-          an app they have not used yet is noise next to the cards that show
-          how to begin. It appears once there is someone real to talk to. */}
-      {!searchQuery && !showDemoCard ? <AnnouncementCard /> : null}
+      {!searchQuery ? <SeixoNewsRow onPress={() => navigation.navigate('SeixoNews')} /> : null}
 
       <FlatList
         data={matchingConversations}

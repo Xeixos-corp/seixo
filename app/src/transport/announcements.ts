@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 
@@ -11,10 +10,13 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
  * hosting log would hold "this account asked for the notices". Asked this way
  * it holds an IP and nothing else, and every phone gets the same answer.
  *
- * Which notices were dismissed is kept here, on the phone, and never sent.
+ * Which notices were read is kept on the phone (store/seixoNewsStore.ts) and
+ * never sent.
  */
 export type Announcement = {
   id: string;
+  /** When it was published (starts_at), for the date in the Seixo conversation. */
+  startsAt?: string;
   title: string;
   body: string;
   actionLabel?: string;
@@ -31,82 +33,8 @@ type Row = {
   [key: string]: string | null | undefined;
 };
 
-const DISMISSED_KEY = 'announcements.dismissed';
-
 /** Our published pages only, as the table's own constraint insists. */
 const ALLOWED_PREFIX = 'https://xeixos-corp.github.io/Seixo-Legal/';
-
-/**
- * The newest notice for this language and app version that has not been
- * dismissed on this phone, or null. Never throws: a notice is a nicety, and a
- * failure to read one must not show up as an error anywhere.
- */
-export async function fetchCurrentAnnouncement(
-  language: string,
-  appVersion: string,
-): Promise<Announcement | null> {
-  try {
-    // The app's own language, which is always one of the three; anything
-    // else would mean English, as in i18n/index.ts.
-    const lang = language === 'pt' || language === 'es' ? language : 'en';
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/announcements?select=*&order=starts_at.desc&limit=10`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          'Cache-Control': 'no-store',
-        },
-      },
-    );
-    if (!response.ok) return null;
-    const rows = (await response.json()) as Row[];
-    const dismissed = await readDismissed();
-
-    for (const row of rows) {
-      if (dismissed.has(row.id)) continue;
-      if (row.min_app_version && compareVersions(appVersion, row.min_app_version) < 0) continue;
-      // For the other platform only, or for older versions than this one
-      // (an "update to X" notice, once X is installed).
-      if (row.platform && row.platform !== Platform.OS) continue;
-      if (row.max_app_version && compareVersions(appVersion, row.max_app_version) > 0) continue;
-      const title = row[`title_${lang}`];
-      const body = row[`body_${lang}`];
-      if (!title || !body) continue;
-      const url = row[`action_url_${lang}`] ?? undefined;
-      const label = row[`action_label_${lang}`] ?? undefined;
-      const safeUrl = url && url.startsWith(ALLOWED_PREFIX) ? url : undefined;
-      return {
-        id: row.id,
-        title,
-        body,
-        actionLabel: safeUrl ? label : undefined,
-        actionUrl: safeUrl,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export async function dismissAnnouncement(id: string): Promise<void> {
-  const dismissed = await readDismissed();
-  dismissed.add(id);
-  // Kept bounded: a notice ends anyway, and its id is useless after that.
-  const kept = [...dismissed].slice(-50);
-  await AsyncStorage.setItem(DISMISSED_KEY, JSON.stringify(kept));
-}
-
-async function readDismissed(): Promise<Set<string>> {
-  try {
-    const raw = await AsyncStorage.getItem(DISMISSED_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
-}
 
 /** "1.16.0" against "1.15.2": negative, zero or positive, numerically. */
 export function compareVersions(a: string, b: string): number {
@@ -117,4 +45,56 @@ export function compareVersions(a: string, b: string): number {
     if (diff !== 0) return diff;
   }
   return 0;
+}
+
+/**
+ * Every notice for this language, platform and app version, oldest first:
+ * the messages of the official Seixo conversation (SeixoNewsScreen).
+ *
+ * The server's list is the whole truth. Nothing here is kept beyond the last
+ * answer, so a notice deleted, ended or corrected on the server is gone or
+ * corrected in everyone's conversation on the next read, without a new build
+ * (Bruno, 2026-12-01). What each phone has read stays on the phone
+ * (store/seixoNewsStore.ts) and is never sent. Null on failure, so the caller
+ * keeps what it had rather than showing an empty conversation.
+ */
+export async function fetchAnnouncementFeed(language: string, appVersion: string): Promise<Announcement[] | null> {
+  try {
+    const lang = language === 'pt' || language === 'es' ? language : 'en';
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/announcements?select=*&order=starts_at.asc&limit=100`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+    if (!response.ok) return null;
+    const rows = (await response.json()) as Row[];
+    const feed: Announcement[] = [];
+    for (const row of rows) {
+      if (row.min_app_version && compareVersions(appVersion, row.min_app_version) < 0) continue;
+      if (row.platform && row.platform !== Platform.OS) continue;
+      if (row.max_app_version && compareVersions(appVersion, row.max_app_version) > 0) continue;
+      const title = row[`title_${lang}`];
+      const body = row[`body_${lang}`];
+      if (!title || !body) continue;
+      const url = row[`action_url_${lang}`] ?? undefined;
+      const label = row[`action_label_${lang}`] ?? undefined;
+      const safeUrl = url && url.startsWith(ALLOWED_PREFIX) ? url : undefined;
+      feed.push({
+        id: row.id,
+        startsAt: row.starts_at,
+        title,
+        body,
+        actionLabel: safeUrl ? label : undefined,
+        actionUrl: safeUrl,
+      });
+    }
+    return feed;
+  } catch {
+    return null;
+  }
 }

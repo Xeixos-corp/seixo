@@ -1,0 +1,77 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useAppTheme } from '../theme/ThemeProvider';
+import { useSeixoNewsStore, unreadSeixoNews } from '../store/seixoNewsStore';
+import { BellOffIcon, VerifiedBadge } from './icons';
+
+/** The blue of a verification badge, the same in both themes: people know it. */
+export const VERIFIED_BLUE = '#378ADD';
+
+type Props = { onPress: () => void };
+
+/**
+ * The official Seixo conversation, pinned at the top of the list.
+ *
+ * Drawn by the app, not an account: it has no id, cannot be written to and
+ * cannot be imitated, which is what makes the badge mean something. Silent,
+ * so it says it is (the bell), and shows a dot rather than a count.
+ */
+export function SeixoNewsRow({ onPress }: Props) {
+  const { colors } = useAppTheme();
+  const { t } = useTranslation();
+  const items = useSeixoNewsStore((state) => state.items);
+  const readIds = useSeixoNewsStore((state) => state.readIds);
+  const unread = unreadSeixoNews(items, readIds) > 0;
+  const last = items[items.length - 1];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={t('seixoNews.badgeLabel')}
+    >
+      <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
+        <Text style={[styles.initial, { color: colors.onAccent }]}>S</Text>
+      </View>
+      <View style={styles.body}>
+        <View style={styles.topLine}>
+          <Text style={[styles.name, { color: colors.textPrimary }, unread ? styles.nameUnread : null]}>
+            {t('seixoNews.name')}
+          </Text>
+          <VerifiedBadge size={15} color={VERIFIED_BLUE} />
+          <BellOffIcon size={13} color={colors.textSecondary} />
+        </View>
+        <View style={styles.bottomLine}>
+          <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
+            {last ? last.title : t('seixoNews.preview')}
+          </Text>
+          {unread ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 18, fontWeight: '700' },
+  body: { flex: 1, minWidth: 0 },
+  topLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  name: { fontSize: 16 },
+  nameUnread: { fontWeight: '700' },
+  bottomLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  preview: { flex: 1, fontSize: 14 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+});

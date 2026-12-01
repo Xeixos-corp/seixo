@@ -566,10 +566,6 @@
     "memberBlocked": "You can't add this person: one of you has blocked the other.",
     "fromContacts": "Add from your contacts"
   },
-  "announcement": {
-    "tag": "New",
-    "dismiss": "Dismiss this notice"
-  },
   "invite": {
     "button": "Invite someone",
     "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. For iPhone and Android.\n{{link}}",
@@ -662,5 +658,13 @@
     "reportContent": "[Report of a voice call]",
     "blockConfirmTitle": "Block this person?",
     "blockConfirmBody": "The call ends, and this person can no longer call you or write to you. You can unblock them later in Settings."
+  },
+  "seixoNews": {
+    "name": "Seixo",
+    "preview": "News from Seixo",
+    "welcomeTitle": "Welcome to Seixo",
+    "welcomeBody": "Seixo's news lives here: what changes in the app and tips for using it. This conversation is read-only and never notifies you.",
+    "footer": "Only Seixo writes here. What you read in this conversation stays on your phone.",
+    "badgeLabel": "Official Seixo conversation"
   }
 }

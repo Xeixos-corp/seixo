@@ -167,3 +167,17 @@ export function MoreIcon({ size, color }: IconProps) {
     </Svg>
   );
 }
+
+/**
+ * The badge beside "Seixo" in its official conversation. Only ever drawn
+ * there: the conversation is the app's own, not an account, so no account
+ * can carry it (see SeixoNewsRow).
+ */
+export function VerifiedBadge({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={11} fill={color} />
+      <Path d="M7 12.5l3.2 3.2L17 9" stroke="#FFFFFF" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}

@@ -566,10 +566,6 @@
     "memberBlocked": "No se puede añadir a esta persona: uno de los dos ha bloqueado al otro.",
     "fromContacts": "Añadir de tus contactos"
   },
-  "announcement": {
-    "tag": "Novedad",
-    "dismiss": "Cerrar esta novedad"
-  },
   "invite": {
     "button": "Invitar a alguien",
     "shareMessage": "¿Hablamos por Seixo? Es privado de verdad: sin número de teléfono, cifrado, y los mensajes desaparecen. Para iPhone y Android.\n{{link}}",
@@ -662,5 +658,13 @@
     "reportContent": "[Denuncia de una llamada de voz]",
     "blockConfirmTitle": "¿Bloquear a esta persona?",
     "blockConfirmBody": "La llamada termina, y esta persona ya no puede llamarte ni escribirte. Puedes desbloquearla más tarde en Ajustes."
+  },
+  "seixoNews": {
+    "name": "Seixo",
+    "preview": "Novedades de Seixo",
+    "welcomeTitle": "Bienvenido a Seixo",
+    "welcomeBody": "Aquí están las novedades de Seixo: lo que cambia en la app y consejos para usarla. Esta conversación es solo de lectura y no envía notificaciones.",
+    "footer": "Solo Seixo escribe aquí. Lo que lees en esta conversación se queda en tu teléfono.",
+    "badgeLabel": "Conversación oficial de Seixo"
   }
 }

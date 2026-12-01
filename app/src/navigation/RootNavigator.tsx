@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 // Not in package.json on purpose: it is native-stack's own dependency, and
 // adding it separately made npm upgrade the whole navigation stack, iOS too.
 import { Header, HeaderBackButton, getHeaderTitle } from '@react-navigation/elements';
@@ -17,6 +17,9 @@ import { BlockedPeersScreen } from '../screens/BlockedPeersScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ScanQrScreen } from '../screens/ScanQrScreen';
 import { InvitesScreen } from '../screens/InvitesScreen';
+import { SeixoNewsScreen } from '../screens/SeixoNewsScreen';
+import { VerifiedBadge } from '../components/icons';
+import { VERIFIED_BLUE } from '../components/SeixoNewsRow';
 import { OpenSourceScreen } from '../screens/OpenSourceScreen';
 import { BackupScreen } from '../screens/BackupScreen';
 import { NotificationSoundScreen } from '../screens/NotificationSoundScreen';
@@ -56,6 +59,8 @@ export type RootStackParamList = {
   };
   ScanQr: undefined;
   Invites: undefined;
+  /** The official, read-only Seixo conversation (the notices). */
+  SeixoNews: undefined;
   OpenSource: undefined;
   Backup: undefined;
   RestoreBackup: undefined;
@@ -140,6 +145,20 @@ export function RootNavigator() {
         />
         <Stack.Screen name="ScanQr" component={ScanQrScreen} options={{ title: t('navigation.scanQr') }} />
         <Stack.Screen name="Invites" component={InvitesScreen} options={{ title: t('navigation.invites') }} />
+        <Stack.Screen
+          name="SeixoNews"
+          component={SeixoNewsScreen}
+          options={{
+            title: t('seixoNews.name'),
+            // The name with its badge, as in the list.
+            headerTitle: () => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>{t('seixoNews.name')}</Text>
+                <VerifiedBadge size={16} color={VERIFIED_BLUE} />
+              </View>
+            ),
+          }}
+        />
         <Stack.Screen name="OpenSource" component={OpenSourceScreen} options={{ title: t('navigation.openSource') }} />
         <Stack.Screen name="Backup" component={BackupScreen} options={{ title: t('navigation.backup') }} />
         <Stack.Screen
