@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,9 @@ export function SeixoNewsScreen() {
   const items = useSeixoNewsStore((state) => state.items);
   const refresh = useSeixoNewsStore((state) => state.refresh);
   const markAllRead = useSeixoNewsStore((state) => state.markAllRead);
+  // Opens at the newest, like any conversation: the latest notice is the
+  // last one, and the older ones are a scroll up (Bruno, 2026-12-01).
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     void refresh(i18n.language).then(markAllRead);
@@ -40,7 +43,11 @@ export function SeixoNewsScreen() {
   let lastDay = '';
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+      >
         {bubble('welcome', t('seixoNews.welcomeTitle'), t('seixoNews.welcomeBody'))}
         {items.map((item) => {
           const thisDay = item.startsAt ? day(item.startsAt) : '';
