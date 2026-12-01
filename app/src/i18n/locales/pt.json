@@ -572,7 +572,6 @@
   },
   "invite": {
     "button": "Convidar alguém",
-    "listLink": "Ver os teus convites",
     "shareMessage": "Vamos falar pelo Seixo? É privado a sério: sem número de telefone, cifrado, e as mensagens desaparecem. Para iPhone e Android.\n{{link}}",
     "acceptTitle": "Começar uma conversa?",
     "acceptBody": "Alguém convidou-te para falar no Seixo. Ao aceitar, a conversa abre-se dos dois lados e o convite deixa de servir.",
@@ -603,7 +602,8 @@
       "loadFailed": "Não foi possível ler os convites. Tocar para tentar outra vez.",
       "cancelFailed": "Não foi possível cancelar o convite.",
       "notAnInvite": "Isto não parece um convite. Toca outra vez no link que te enviaram."
-    }
+    },
+    "cancelHint": "Enviaste para o sítio errado? Podes cancelar o convite em Definições → Os teus convites."
   },
   "openSource": {
     "lead": "O Seixo é software livre. Qualquer pessoa pode ler o código, verificar o que a app faz e usá-lo nos termos da licença.",

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { hapticSelection } from '../ui/haptics';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { safetyNumber, forgetPeerIdentity } from '../crypto';
@@ -52,6 +53,7 @@ export function SafetyNumberCard({
 
   const handleCopyId = async () => {
     await Clipboard.setStringAsync(peerUserId);
+    hapticSelection();
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

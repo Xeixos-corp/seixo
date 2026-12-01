@@ -572,7 +572,6 @@
   },
   "invite": {
     "button": "Invite someone",
-    "listLink": "See your invites",
     "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. For iPhone and Android.\n{{link}}",
     "acceptTitle": "Start a conversation?",
     "acceptBody": "Someone invited you to talk on Seixo. If you accept, the conversation opens on both sides and the invite stops working.",
@@ -603,7 +602,8 @@
       "loadFailed": "Couldn't load your invites. Tap to try again.",
       "cancelFailed": "Couldn't cancel the invite.",
       "notAnInvite": "This doesn't look like an invite. Tap the link you were sent again."
-    }
+    },
+    "cancelHint": "Sent it to the wrong place? You can cancel the invite in Settings → Your invites."
   },
   "openSource": {
     "lead": "Seixo is free software. Anyone can read the code, check what the app does and use it under the terms of the licence.",

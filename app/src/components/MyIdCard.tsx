@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { hapticSelection } from '../ui/haptics';
 import QRCode from 'react-native-qrcode-svg';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
@@ -61,6 +62,7 @@ export function MyIdCard() {
   const handleCopy = async () => {
     if (!userId) return;
     await Clipboard.setStringAsync(userId);
+    hapticSelection();
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

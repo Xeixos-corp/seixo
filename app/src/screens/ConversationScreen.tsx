@@ -71,6 +71,7 @@ import { showActionSheet } from '../components/actionSheet';
 import { TextPromptModal } from '../components/TextPromptModal';
 import { showMenu } from '../components/MenuSheet';
 import { CALLS_SUPPORTED } from '../calls/support';
+import { hapticLight, hapticSelection, hapticStart, hapticSuccess, hapticWarning } from '../ui/haptics';
 import { callNoticeText } from '../calls/callNotice';
 import { FileMessage } from '../components/FileMessage';
 import { LocationMessage } from '../components/LocationMessage';
@@ -606,6 +607,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     async (text: string, confirmation: string) => {
       try {
         await Clipboard.setStringAsync(text);
+        hapticSelection();
         setNotice(confirmation);
         setTimeout(() => setNotice(null), 2000);
       } catch (error) {
@@ -1314,6 +1316,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       await configureForRecording();
       await recorder.prepareToRecordAsync();
       recorder.record();
+      hapticStart();
       recordingStartedAt.current = Date.now();
       setRecordedSeconds(0);
       setRecording(true);
@@ -1347,6 +1350,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         const durationMs = Math.min(Date.now() - recordingStartedAt.current, MAX_VOICE_DURATION_MS);
         if (!uri) return;
         if (!send || durationMs < 700) {
+          hapticLight();
           // Too short to be anything but a mis-tap.
           await readRecordingAndDelete(uri);
           return;
@@ -1359,6 +1363,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         // leave the "replying to" bar behind.
         const replyTo = replyToIdRef.current ?? undefined;
         setReplyToId(null);
+        hapticSuccess();
         await sendVoiceMessage(base64, durationMs, undefined, replyTo);
       } catch (error) {
         console.error('[ConversationScreen] failed to finish recording', error);
@@ -1374,7 +1379,11 @@ export function ConversationScreen({ route, navigation }: Props) {
   // of someone's voice.
   useEffect(() => {
     if (!recording) return;
-    const timer = setTimeout(() => void stopRecording(true), MAX_VOICE_DURATION_MS);
+    const timer = setTimeout(() => {
+      // Sent without being asked to: worth a different tap.
+      hapticWarning();
+      void stopRecording(true);
+    }, MAX_VOICE_DURATION_MS);
     const tick = setInterval(
       () => setRecordedSeconds(Math.floor((Date.now() - recordingStartedAt.current) / 1000)),
       500,
@@ -1618,6 +1627,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       // Tapping the same emoji again takes the reaction back, which is what
       // every messenger does and what people expect without being told.
       const next = current === emoji ? '' : emoji;
+      hapticSelection();
 
       useMessagesStore.getState().applyReaction(channelId, messageId, 'mine', next);
 

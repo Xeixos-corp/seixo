@@ -204,6 +204,7 @@ export function ConversationListScreen({ navigation }: Props) {
     try {
       const { link } = await createInvite();
       await Share.share({ message: t('invite.shareMessage', { link }) });
+      setInviteCreated(true);
     } catch (error) {
       setErrorMessage(error instanceof TooManyInvitesError ? t('invite.error.tooMany') : t('invite.error.createFailed'));
       if (!(error instanceof TooManyInvitesError)) console.error('[ConversationList] could not create an invite', error);
@@ -226,6 +227,8 @@ export function ConversationListScreen({ navigation }: Props) {
   // permanent, obvious way in — placed next to the add-someone field, which
   // is the part of the screen already about exchanging ids.
   const [showMyId, setShowMyId] = useState(false);
+  // Set once an invite has been shared, to say where it can be cancelled.
+  const [inviteCreated, setInviteCreated] = useState(false);
 
   const removeConversation = useConversationsStore((state) => state.removeConversation);
   const clearChannel = useMessagesStore((state) => state.clearChannel);
@@ -637,9 +640,15 @@ export function ConversationListScreen({ navigation }: Props) {
           <Text style={[styles.inviteButtonText, { color: colors.onAccent }]}>{t('invite.button')}</Text>
         )}
       </Pressable>
-      <Pressable onPress={() => navigation.navigate('Invites')} hitSlop={6} style={styles.inviteListLink}>
-        <Text style={{ color: colors.accent, fontSize: 13 }}>{t('invite.listLink')}</Text>
-      </Pressable>
+      {/* The list of invites lives in Settings now (Bruno, 2026-12-01): a
+          link here under the button was noise for everyone. Right after an
+          invite is made is the one moment someone may need it, to cancel a
+          link sent to the wrong place, so that is when it is pointed to. */}
+      {inviteCreated ? (
+        <Pressable onPress={() => navigation.navigate('Invites')} hitSlop={6} style={styles.inviteListLink}>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center' }}>{t('invite.cancelHint')}</Text>
+        </Pressable>
+      ) : null}
       {notAnId ? <NotAnIdHelp onScanQr={() => navigation.navigate('ScanQr')} /> : null}
       {/* Side by side and equally weighted: these are two ways of starting
           something, not a main action and a footnote. Stacked as plain text
