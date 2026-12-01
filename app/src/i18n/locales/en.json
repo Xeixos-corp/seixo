@@ -75,7 +75,8 @@
     "invitedTitle": "Were you invited?",
     "invitedBody": "If someone sent you an invite and you just installed Seixo, the invite was copied. Tap Paste and the conversation opens.",
     "startTitle": "Invite someone to get started",
-    "startBody": "Seixo is for talking with the people you choose. Send an invite by WhatsApp or text message: when they tap the link, the conversation opens."
+    "startBody": "Seixo is for talking with the people you choose. Send an invite by WhatsApp or text message: when they tap the link, the conversation opens.",
+    "emptyTitle": "No conversations yet"
   },
   "conversation": {
     "ttl": {
@@ -85,7 +86,7 @@
       "1day": "1 day",
       "1week": "1 week"
     },
-    "emptyState": "No messages in this conversation yet.",
+    "emptyState": "Messages here are end-to-end encrypted. Only the two of you can read them.",
     "inputPlaceholder": "Write a message…",
     "sendButton": "Send",
     "reportButton": "Report",
@@ -266,7 +267,8 @@
     "leaveGroupMenuItem": "Leave group",
     "namePersonTitle": "Name this person",
     "namePersonBody": "The name stays on your phone only and shows in every conversation with {{id}}.",
-    "namePersonSave": "Save"
+    "namePersonSave": "Save",
+    "emptyTitle": "Say hello to {{name}}"
   },
   "blockedPeers": {
     "unblockButton": "Unblock",

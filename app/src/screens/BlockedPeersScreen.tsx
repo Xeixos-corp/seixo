@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PebbleMascot } from '../components/PebbleMascot';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +60,7 @@ export function BlockedPeersScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
+            <PebbleMascot mood="calm" size={96} accent={colors.accent} />
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               {t('blockedPeers.emptyState')}
             </Text>
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
   empty: {
     marginTop: 48,
     alignItems: 'center',
+    gap: 12,
     paddingHorizontal: 24,
   },
   emptyText: {

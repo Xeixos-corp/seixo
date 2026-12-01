@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { PebbleMascot } from '../components/PebbleMascot';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -74,7 +75,10 @@ export function InvitesScreen() {
         ) : invites === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : invites.length === 0 ? (
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('invite.listEmpty')}</Text>
+          <View style={{ alignItems: 'center', paddingTop: 24 }}>
+            <PebbleMascot mood="letter" size={96} accent={colors.accent} />
+            <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('invite.listEmpty')}</Text>
+          </View>
         ) : (
           invites.map((invite) => {
             const s = status(invite);

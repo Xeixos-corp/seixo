@@ -37,6 +37,7 @@ import { MyIdCard } from '../components/MyIdCard';
 import { PasteButton } from '../components/PasteButton';
 import { NotAnIdHelp } from '../components/NotAnIdHelp';
 import { SeixoNewsRow } from '../components/SeixoNewsRow';
+import { PebbleMascot } from '../components/PebbleMascot';
 import { useSeixoNewsStore } from '../store/seixoNewsStore';
 import { findPeerId, isPeerNotFoundError } from '../identity/peerId';
 import { createInvite, findInviteCode, redeemInvite, RedeemError, TooManyInvitesError } from '../transport/invites';
@@ -754,6 +755,12 @@ export function ConversationListScreen({ navigation }: Props) {
             </View>
           ) : (
           <View style={styles.empty}>
+            {/* The mascot greets someone who has just arrived, above the cards
+                that show how to begin. */}
+            <View style={styles.emptyGreeting}>
+              <PebbleMascot mood="wave" size={110} accent={colors.accent} />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('conversationList.emptyTitle')}</Text>
+            </View>
             {firstStepCards}
             {demoCard}
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -830,6 +837,16 @@ export function ConversationListScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  emptyGreeting: {
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   inviteButton: {
     borderRadius: 12,
     paddingVertical: 12,

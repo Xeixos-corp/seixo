@@ -68,6 +68,7 @@ import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor } from '../theme/avatarColors';
 import { showActionSheet } from '../components/actionSheet';
+import { PebbleMascot } from '../components/PebbleMascot';
 import { TextPromptModal } from '../components/TextPromptModal';
 import { showMenu } from '../components/MenuSheet';
 import { CALLS_SUPPORTED } from '../calls/support';
@@ -2194,7 +2195,13 @@ export function ConversationScreen({ route, navigation }: Props) {
             rendering exactly one of the two means the list can safely take
             `flex: 1` without competing with the placeholder for height. */}
         {orderedMessages.length === 0 ? (
-          <View style={styles.messages}>
+          <View style={[styles.messages, styles.emptyConversation]}>
+            <PebbleMascot mood="lock" size={110} accent={colors.accent} />
+            {!isGroup && conversationName ? (
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                {t('conversation.emptyTitle', { name: conversationName })}
+              </Text>
+            ) : null}
             <Text style={[styles.placeholder, { color: colors.textSecondary }]}>
               {t('conversation.emptyState')}
             </Text>
@@ -3107,6 +3114,17 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 7,
+  },
+  emptyConversation: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 10,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   senderName: {
     fontSize: 12,
