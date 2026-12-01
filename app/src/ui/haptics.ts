@@ -1,4 +1,16 @@
-import * as Haptics from 'expo-haptics';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+type HapticsModule = typeof import('expo-haptics');
+
+// Loaded only if this build has the native side: expo-haptics looks its
+// native module up as soon as it is imported, and on a build made before it
+// was added that would throw and take the conversation screen down with it.
+let haptics: HapticsModule | null | undefined;
+function load(): HapticsModule | null {
+  if (haptics !== undefined) return haptics;
+  haptics = requireOptionalNativeModule('ExpoHaptics') ? (require('expo-haptics') as HapticsModule) : null;
+  return haptics;
+}
 
 /**
  * Short taps felt in the finger, to confirm an action without looking:
@@ -8,9 +20,10 @@ import * as Haptics from 'expo-haptics';
  * Never throws. A build made before expo-haptics was added has no native
  * side for it, and a missing tap must not break the action it confirms.
  */
-function attempt(run: () => Promise<void>): void {
+function attempt(run: (h: HapticsModule) => Promise<void>): void {
   try {
-    run().catch(() => undefined);
+    const h = load();
+    if (h) run(h).catch(() => undefined);
   } catch {
     // No native module in this build.
   }
@@ -18,25 +31,25 @@ function attempt(run: () => Promise<void>): void {
 
 /** Something started: recording began. */
 export function hapticStart(): void {
-  attempt(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+  attempt((h) => h.impactAsync(h.ImpactFeedbackStyle.Medium));
 }
 
 /** Done and sent: a voice message left. */
 export function hapticSuccess(): void {
-  attempt(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+  attempt((h) => h.notificationAsync(h.NotificationFeedbackType.Success));
 }
 
 /** Something ended without result: a recording thrown away. */
 export function hapticLight(): void {
-  attempt(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+  attempt((h) => h.impactAsync(h.ImpactFeedbackStyle.Light));
 }
 
 /** Attention: the recording reached its limit and is being sent by itself. */
 export function hapticWarning(): void {
-  attempt(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+  attempt((h) => h.notificationAsync(h.NotificationFeedbackType.Warning));
 }
 
 /** A small choice made: a reaction, a copy. */
 export function hapticSelection(): void {
-  attempt(() => Haptics.selectionAsync());
+  attempt((h) => h.selectionAsync());
 }
