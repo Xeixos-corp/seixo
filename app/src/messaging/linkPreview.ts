@@ -46,7 +46,10 @@ function decodeEntities(value: string): string {
     .replace(/&#39;|&#x27;|&apos;/g, "'")
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    // Instagram writes accents and emoji in hexadecimal: &#xed; is í.
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -93,17 +96,23 @@ async function smallImage(imageUrl: string): Promise<string | undefined> {
       if (__DEV__) console.warn('[linkPreview] image download', download.status, imageUrl);
       return undefined;
     }
-    const resized = await manipulateAsync(download.uri, [{ resize: { width: 320 } }], {
-      compress: 0.6,
-      format: SaveFormat.JPEG,
-      base64: true,
-    });
-    await FileSystem.deleteAsync(resized.uri, { idempotent: true });
-    if (!resized.base64 || resized.base64.length > MAX_IMAGE_BASE64) {
-      if (__DEV__) console.warn('[linkPreview] image too large', resized.base64?.length);
-      return undefined;
+    // Square and tall pictures (Instagram) come out larger than wide ones at
+    // the same width, so each step is smaller until one fits.
+    for (const [width, compress] of [
+      [320, 0.6],
+      [260, 0.5],
+      [200, 0.45],
+    ]) {
+      const resized = await manipulateAsync(download.uri, [{ resize: { width } }], {
+        compress,
+        format: SaveFormat.JPEG,
+        base64: true,
+      });
+      await FileSystem.deleteAsync(resized.uri, { idempotent: true });
+      if (resized.base64 && resized.base64.length <= MAX_IMAGE_BASE64) return resized.base64;
+      if (__DEV__) console.warn('[linkPreview] image too large', width, resized.base64?.length);
     }
-    return resized.base64;
+    return undefined;
   } catch (error) {
     if (__DEV__) console.warn('[linkPreview] image failed', imageUrl, error);
     return undefined;
@@ -169,6 +178,10 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview | null>
     }
     const imageBase64 = imageUrl?.startsWith('https://') ? await smallImage(imageUrl) : undefined;
     if (__DEV__) console.log('[linkPreview]', url, { title, imageUrl, image: imageBase64?.length ?? 0 });
+    // A sign-in wall answers with only its own name ("Facebook"): a card
+    // saying just that tells the reader nothing the link does not.
+    const host = new URL(response.url || url).hostname.replace(/^(www|m)\./, '').split('.')[0];
+    if (!imageBase64 && !description && title.trim().toLowerCase() === host.toLowerCase()) return null;
 
     return {
       url,
