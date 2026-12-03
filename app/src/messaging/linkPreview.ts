@@ -26,7 +26,9 @@ export type LinkPreview = {
 
 const URL_PATTERN = /https:\/\/[^\s<>"']+/i;
 const FETCH_TIMEOUT_MS = 7000;
-const MAX_HTML_CHARS = 400_000;
+// Large pages put their tags late: YouTube's og:title sits past 690 000
+// characters (tested 2026-12-03).
+const MAX_HTML_CHARS = 2_000_000;
 /** Small enough to ride inside the message comfortably. */
 const MAX_IMAGE_BASE64 = 60_000;
 
@@ -53,12 +55,14 @@ function decodeEntities(value: string): string {
 function meta(html: string, key: string): string | undefined {
   const escaped = key.replace(/[.:]/g, '\\$&');
   const patterns = [
-    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["']`, 'i'),
-    new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["']`, 'i'),
+    // The value ends at the same quote it opened with, so a title like
+    // "Rick's" is not cut at its apostrophe.
+    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]*content=(["'])([\\s\\S]*?)\\1`, 'i'),
+    new RegExp(`<meta[^>]+content=(["'])([\\s\\S]*?)\\1[^>]*(?:property|name)=["']${escaped}["']`, 'i'),
   ];
   for (const pattern of patterns) {
     const found = pattern.exec(html);
-    if (found?.[1]) return decodeEntities(found[1]);
+    if (found?.[2]) return decodeEntities(found[2]);
   }
   return undefined;
 }
@@ -82,19 +86,26 @@ async function fetchWithTimeout(url: string): Promise<Response> {
 }
 
 async function smallImage(imageUrl: string): Promise<string | undefined> {
-  const target = `${FileSystem.cacheDirectory}link-preview-${Date.now()}`;
+  const target = `${FileSystem.cacheDirectory}link-preview-${Date.now()}.img`;
   try {
     const download = await FileSystem.downloadAsync(imageUrl, target);
-    if (download.status !== 200) return undefined;
+    if (download.status !== 200) {
+      if (__DEV__) console.warn('[linkPreview] image download', download.status, imageUrl);
+      return undefined;
+    }
     const resized = await manipulateAsync(download.uri, [{ resize: { width: 320 } }], {
       compress: 0.6,
       format: SaveFormat.JPEG,
       base64: true,
     });
     await FileSystem.deleteAsync(resized.uri, { idempotent: true });
-    if (!resized.base64 || resized.base64.length > MAX_IMAGE_BASE64) return undefined;
+    if (!resized.base64 || resized.base64.length > MAX_IMAGE_BASE64) {
+      if (__DEV__) console.warn('[linkPreview] image too large', resized.base64?.length);
+      return undefined;
+    }
     return resized.base64;
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[linkPreview] image failed', imageUrl, error);
     return undefined;
   } finally {
     await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => undefined);
@@ -105,7 +116,10 @@ async function smallImage(imageUrl: string): Promise<string | undefined> {
 export async function fetchLinkPreview(url: string): Promise<LinkPreview | null> {
   try {
     const response = await fetchWithTimeout(url);
-    if (!response.ok) return null;
+    if (!response.ok) {
+      if (__DEV__) console.warn('[linkPreview] page', response.status, url);
+      return null;
+    }
     const type = response.headers.get('content-type') ?? '';
     if (!type.includes('text/html')) return null;
     const html = (await response.text()).slice(0, MAX_HTML_CHARS);
@@ -114,7 +128,10 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview | null>
       meta(html, 'og:title') ??
       meta(html, 'twitter:title') ??
       (/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ? decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)![1]) : undefined);
-    if (!title) return null;
+    if (!title) {
+      if (__DEV__) console.warn('[linkPreview] no title', url, html.length);
+      return null;
+    }
 
     const description = meta(html, 'og:description') ?? meta(html, 'description');
     const site = meta(html, 'og:site_name') ?? new URL(response.url || url).hostname.replace(/^www\./, '');
@@ -127,6 +144,7 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview | null>
       }
     }
     const imageBase64 = imageUrl?.startsWith('https://') ? await smallImage(imageUrl) : undefined;
+    if (__DEV__) console.log('[linkPreview]', url, { title, imageUrl, image: imageBase64?.length ?? 0 });
 
     return {
       url,
@@ -135,7 +153,8 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview | null>
       site: site?.slice(0, 80),
       imageBase64,
     };
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[linkPreview] failed', url, error);
     return null;
   }
 }
