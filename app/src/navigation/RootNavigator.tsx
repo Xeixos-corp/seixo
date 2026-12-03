@@ -43,6 +43,8 @@ export type RootStackParamList = {
     peerUserId: string;
     initialDraft?: string;
     initialImage?: SharedImage;
+    /** Messages to send here as forwarded, on arrival (messaging/forward.ts). */
+    forwarded?: import('../messaging/forward').ForwardItem[];
   };
   BlockedPeers: undefined;
   Settings: undefined;

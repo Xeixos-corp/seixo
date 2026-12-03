@@ -75,12 +75,15 @@ import {
   PeopleIcon,
   SmileIcon,
   ReplyIcon,
+  ForwardIcon,
+  SelectIcon,
   CopyIcon,
   PencilIcon,
   ServerIcon,
   FlagIcon,
 } from '../components/icons';
 import { MessageMenu, type MessageMenuAnchor, type MessageMenuItem } from '../components/MessageMenu';
+import { forwardItemFor, type ForwardItem } from '../messaging/forward';
 import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor, initialsFor } from '../theme/avatarColors';
@@ -209,7 +212,7 @@ function formatSentAt(createdAt: string): string {
 }
 
 export function ConversationScreen({ route, navigation }: Props) {
-  const { channelId, peerUserId, initialDraft, initialImage } = route.params;
+  const { channelId, peerUserId, initialDraft, initialImage, forwarded: forwardedParam } = route.params;
   const { colors, colorScheme } = useAppTheme();
   const keyboardSpacer = useKeyboardSpacer();
   const { t } = useTranslation();
@@ -892,6 +895,8 @@ export function ConversationScreen({ route, navigation }: Props) {
       retryOfLocalId?: string,
       /** The message this one answers, as for text. */
       replyTo?: string,
+      /** Sent on from another conversation (messaging/forward.ts). */
+      forwarded?: boolean,
     ) => {
       const localId = retryOfLocalId ?? `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       if (retryOfLocalId) {
@@ -903,6 +908,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
           plaintext: '',
           isMine: true,
+          forwarded,
           replyToId: replyTo,
           status: 'sending',
           audioBase64,
@@ -913,6 +919,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       try {
         const { id, createdAt, expiresAt } = await transmit(
           encodePayload({
+            forwarded,
             text: '',
             replyToId: replyTo,
             audioBase64,
@@ -931,6 +938,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt: new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString(),
           plaintext: '',
           isMine: true,
+          forwarded,
           replyToId: replyTo,
           status: 'sent',
           audioBase64,
@@ -961,7 +969,7 @@ export function ConversationScreen({ route, navigation }: Props) {
    * a failed upload is shown on the picture itself rather than hidden.
    */
   const sendPickedImage = useCallback(
-    async (picked: { uri: string; width: number; height: number }) => {
+    async (picked: { uri: string; width: number; height: number }, forwarded?: boolean) => {
       setSendError(null);
 
       let prepared: Awaited<ReturnType<typeof prepareImage>>;
@@ -995,6 +1003,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
         plaintext: '',
         isMine: true,
+        forwarded,
         status: 'sending',
         image: { ...shown, state: 'uploading' },
       });
@@ -1003,6 +1012,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       try {
         const { id, createdAt } = await transmit(
           encodePayload({
+            forwarded,
             // Only for builds that predate images, which would otherwise show
             // an empty bubble. Newer ones draw the picture and ignore this.
             text: t('conversation.imageFallback'),
@@ -1026,6 +1036,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt,
           plaintext: '',
           isMine: true,
+          forwarded,
           status: 'sent',
           image: { ...shown, state: 'uploading' },
         });
@@ -1072,7 +1083,7 @@ export function ConversationScreen({ route, navigation }: Props) {
    * version.
    */
   const sendPickedFile = useCallback(
-    async (picked: PickedFile) => {
+    async (picked: PickedFile, forwarded?: boolean) => {
       setSendError(null);
 
       let sealed: Awaited<ReturnType<typeof sealImage>>;
@@ -1095,6 +1106,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
         plaintext: '',
         isMine: true,
+        forwarded,
         status: 'sending',
         file: { ...shown, state: 'uploading' },
       });
@@ -1103,6 +1115,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       try {
         const { id, createdAt } = await transmit(
           encodePayload({
+            forwarded,
             // Only for builds that predate files, which would otherwise show
             // an empty bubble. Newer ones draw the file and ignore this.
             text: t('conversation.fileFallback', { name: picked.name }),
@@ -1125,6 +1138,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt,
           plaintext: '',
           isMine: true,
+          forwarded,
           status: 'sent',
           file: { ...shown, state: 'uploading' },
         });
@@ -1203,7 +1217,7 @@ export function ConversationScreen({ route, navigation }: Props) {
    * emoji in the text is what a build without the sticker pack shows.
    */
   const sendSticker = useCallback(
-    async (stickerId: string) => {
+    async (stickerId: string, forwarded?: boolean) => {
       setShowStickers(false);
       setSendError(null);
       const emoji = stickerEmoji(stickerId);
@@ -1214,12 +1228,13 @@ export function ConversationScreen({ route, navigation }: Props) {
         expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
         plaintext: emoji,
         isMine: true,
+        forwarded,
         status: 'sending',
         sticker: stickerId,
       });
       hapticSelection();
       try {
-        const { id, createdAt } = await transmit(encodePayload({ text: emoji, sticker: stickerId }));
+        const { id, createdAt } = await transmit(encodePayload({ forwarded, text: emoji, sticker: stickerId }));
         const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
         replaceMessage(channelId, localId, {
           id,
@@ -1227,6 +1242,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt,
           plaintext: emoji,
           isMine: true,
+          forwarded,
           status: 'sent',
           sticker: stickerId,
         });
@@ -1237,6 +1253,51 @@ export function ConversationScreen({ route, navigation }: Props) {
       }
     },
     [channelId, transmit, ttlSeconds, addMessage, replaceMessage, setMessageStatus, scheduleExpiry],
+  );
+
+  /** Sends a place, once it is agreed to, or when forwarded. */
+  const sendLocationNow = useCallback(
+    async (location: { latitude: number; longitude: number; accuracyMeters?: number }, forwarded?: boolean) => {
+      const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      addMessage(channelId, {
+        id: localId,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
+        plaintext: '',
+        isMine: true,
+        forwarded,
+        status: 'sending',
+        location,
+      });
+      try {
+        const { id, createdAt } = await transmit(
+          encodePayload({
+            forwarded,
+            // Only for builds that predate locations.
+            text: t('conversation.locationFallback', {
+              coordinates: plainCoordinates(location.latitude, location.longitude),
+            }),
+            location,
+          }),
+        );
+        const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
+        replaceMessage(channelId, localId, {
+          id,
+          createdAt,
+          expiresAt,
+          plaintext: '',
+          isMine: true,
+          forwarded,
+          status: 'sent',
+          location,
+        });
+        scheduleExpiry(id, expiresAt);
+      } catch (error) {
+        console.error('[ConversationScreen] failed to send location', error);
+        setMessageStatus(channelId, localId, 'failed');
+      }
+    },
+    [channelId, transmit, ttlSeconds, addMessage, replaceMessage, setMessageStatus, scheduleExpiry, t],
   );
 
   const sendLocation = useCallback(async () => {
@@ -1274,48 +1335,12 @@ export function ConversationScreen({ route, navigation }: Props) {
         {
           text: t('conversation.locationConfirmSend'),
           onPress: () => {
-            void (async () => {
-              const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-              addMessage(channelId, {
-                id: localId,
-                createdAt: new Date().toISOString(),
-                expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
-                plaintext: '',
-                isMine: true,
-                status: 'sending',
-                location,
-              });
-              try {
-                const { id, createdAt } = await transmit(
-                  encodePayload({
-                    // Only for builds that predate locations.
-                    text: t('conversation.locationFallback', {
-                      coordinates: plainCoordinates(location.latitude, location.longitude),
-                    }),
-                    location,
-                  }),
-                );
-                const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
-                replaceMessage(channelId, localId, {
-                  id,
-                  createdAt,
-                  expiresAt,
-                  plaintext: '',
-                  isMine: true,
-                  status: 'sent',
-                  location,
-                });
-                scheduleExpiry(id, expiresAt);
-              } catch (error) {
-                console.error('[ConversationScreen] failed to send location', error);
-                setMessageStatus(channelId, localId, 'failed');
-              }
-            })();
+            void sendLocationNow(location);
           },
         },
       ],
     );
-  }, [channelId, transmit, ttlSeconds, addMessage, replaceMessage, setMessageStatus, scheduleExpiry, t]);
+  }, [sendLocationNow, t]);
 
   /**
    * Lets the recipient choose where to look at a location: Apple Maps, or
@@ -1767,6 +1792,66 @@ export function ConversationScreen({ route, navigation }: Props) {
     [channelId, transmit, messages, t],
   );
 
+  /** Deletes one message here and on the other phones, without asking. */
+  const deleteMessageNow = useCallback(
+    async (messageId: string) => {
+      const target = messages.find((m) => m.id === messageId);
+      // Drop it locally first: this user asked for it gone and
+      // shouldn't watch it linger while the round trip happens.
+      dropMessage(messageId);
+      // A message that never reached the server has no row to delete,
+      // and its local id is not even a uuid -- asking Postgres to
+      // delete it would fail on the type, not on the lookup.
+      if (messageId.startsWith('local-')) return;
+      let failed = false;
+      try {
+        // Tell the other phones, encrypted, as a message of its
+        // own: deleting the row below only reaches phones that are
+        // connected right now, and one that was closed used to keep
+        // its copy. This waits on the server for as long as the
+        // message could still be on a phone -- its own remaining life
+        // -- and no longer: after that there is nothing left to
+        // delete. Silent, so nobody's phone buzzes for a deletion.
+        const remaining = target ? Math.ceil((Date.parse(target.expiresAt) - Date.now()) / 1000) : 0;
+        if (remaining > 0) {
+          const sent = await transmit(
+            encodePayload({
+              // Only for builds that predate this, which would
+              // otherwise show it as an empty message.
+              text: t('conversation.deletedFallback'),
+              deletesMessageId: messageId,
+            }),
+            { silent: true, lifetimeSeconds: Math.max(60, remaining) },
+          );
+          // Remembered so its echo from the server is recognised and
+          // not decrypted -- this phone cannot decrypt what it sent.
+          useMessagesStore.getState().addMessage(channelId, {
+            id: sent.id,
+            createdAt: sent.createdAt,
+            expiresAt: sent.expiresAt,
+            plaintext: '',
+            isMine: true,
+            isControl: true,
+            deletesId: messageId,
+          });
+        }
+      } catch (error) {
+        console.error('[ConversationScreen] failed to announce a deletion', messageId, error);
+        failed = true;
+      }
+      // Attempted either way: the server's copy should go even if the
+      // phones could not be told.
+      try {
+        await deleteMessage(messageId);
+      } catch (error) {
+        console.error('[ConversationScreen] failed to delete message', messageId, error);
+        failed = true;
+      }
+      if (failed) setLoadError(t('conversation.deleteFailed'));
+    },
+    [channelId, dropMessage, messages, transmit, t],
+  );
+
   const handleDeleteMessage = useCallback(
     (messageId: string) => {
       Alert.alert(
@@ -1777,66 +1862,12 @@ export function ConversationScreen({ route, navigation }: Props) {
           {
             text: t('conversation.deleteConfirm'),
             style: 'destructive',
-            onPress: async () => {
-              const target = messages.find((m) => m.id === messageId);
-              // Drop it locally first: this user asked for it gone and
-              // shouldn't watch it linger while the round trip happens.
-              dropMessage(messageId);
-              // A message that never reached the server has no row to delete,
-              // and its local id is not even a uuid -- asking Postgres to
-              // delete it would fail on the type, not on the lookup.
-              if (messageId.startsWith('local-')) return;
-              let failed = false;
-              try {
-                // Tell the other phones, encrypted, as a message of its
-                // own: deleting the row below only reaches phones that are
-                // connected right now, and one that was closed used to keep
-                // its copy. This waits on the server for as long as the
-                // message could still be on a phone -- its own remaining life
-                // -- and no longer: after that there is nothing left to
-                // delete. Silent, so nobody's phone buzzes for a deletion.
-                const remaining = target ? Math.ceil((Date.parse(target.expiresAt) - Date.now()) / 1000) : 0;
-                if (remaining > 0) {
-                  const sent = await transmit(
-                    encodePayload({
-                      // Only for builds that predate this, which would
-                      // otherwise show it as an empty message.
-                      text: t('conversation.deletedFallback'),
-                      deletesMessageId: messageId,
-                    }),
-                    { silent: true, lifetimeSeconds: Math.max(60, remaining) },
-                  );
-                  // Remembered so its echo from the server is recognised and
-                  // not decrypted -- this phone cannot decrypt what it sent.
-                  useMessagesStore.getState().addMessage(channelId, {
-                    id: sent.id,
-                    createdAt: sent.createdAt,
-                    expiresAt: sent.expiresAt,
-                    plaintext: '',
-                    isMine: true,
-                    isControl: true,
-                    deletesId: messageId,
-                  });
-                }
-              } catch (error) {
-                console.error('[ConversationScreen] failed to announce a deletion', messageId, error);
-                failed = true;
-              }
-              // Attempted either way: the server's copy should go even if the
-              // phones could not be told.
-              try {
-                await deleteMessage(messageId);
-              } catch (error) {
-                console.error('[ConversationScreen] failed to delete message', messageId, error);
-                failed = true;
-              }
-              if (failed) setLoadError(t('conversation.deleteFailed'));
-            },
+            onPress: () => void deleteMessageNow(messageId),
           },
         ],
       );
     },
-    [channelId, dropMessage, messages, transmit, t],
+    [deleteMessageNow, t],
   );
 
   // A screenshot taken while this conversation is on screen is announced to
@@ -1926,6 +1957,20 @@ export function ConversationScreen({ route, navigation }: Props) {
   // itself here so the menu can lift the message from where it is on screen.
   const bubbleRefs = useRef(new Map<string, View>());
   const [menuFor, setMenuFor] = useState<{ message: DecryptedMessage; anchor: MessageMenuAnchor } | null>(null);
+  // Messages waiting for the person to choose where to forward them.
+  const [forwardItems, setForwardItems] = useState<ForwardItem[] | null>(null);
+  // Selection mode: tapping a message marks it, and the bar at the bottom
+  // acts on all of them at once. Null when not selecting.
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((current) => {
+      if (!current) return current;
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next.size > 0 ? next : null;
+    });
+  }, []);
 
   const handleMessageActions = useCallback(
     (messageId: string) => {
@@ -1978,6 +2023,21 @@ export function ConversationScreen({ route, navigation }: Props) {
         onPress: () => closeMenuThen(() => setReplyToId(messageId)),
       },
     ];
+    const forwardable = forwardItemFor(message);
+    if (forwardable) {
+      items.push({
+        key: 'forward',
+        label: t('conversation.forward'),
+        icon: icon(ForwardIcon),
+        onPress: () => closeMenuThen(() => setForwardItems([forwardable])),
+      });
+    }
+    items.push({
+      key: 'select',
+      label: t('conversation.select'),
+      icon: icon(SelectIcon),
+      onPress: () => closeMenuThen(() => setSelectedIds(new Set([messageId]))),
+    });
     // Not offered for a voice message, whose text is empty: a menu item that
     // copies nothing is worse than no menu item.
     if (message.plaintext?.trim()) {
@@ -2155,6 +2215,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       replyTo: string | undefined,
       messageTtl: number,
       preview?: LinkPreview,
+      forwarded?: boolean,
     ) => {
       try {
         const { id, createdAt, expiresAt } = await transmit(
@@ -2162,6 +2223,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           // the conversation's, so the recipient's copy expires with the
           // sender's rather than outliving it.
           encodePayload({
+            forwarded,
             text,
             replyToId: replyTo,
             localTtlSeconds: messageTtl === ttlSeconds ? undefined : messageTtl,
@@ -2175,6 +2237,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           expiresAt,
           plaintext: text,
           isMine: true,
+          forwarded,
           replyToId: replyTo,
           linkPreview: preview,
           status: 'sent',
@@ -2299,6 +2362,127 @@ export function ConversationScreen({ route, navigation }: Props) {
       void deliver(message.id, message.plaintext, message.replyToId, ttlSeconds, message.linkPreview);
     },
     [channelId, deliver, sendVoiceMessage, ttlSeconds, setMessageStatus],
+  );
+
+  /**
+   * Sends one forwarded message here, through the same path as if it had
+   * been written here (messaging/forward.ts). A photo or file is copied out
+   * of the opened files first: the send consumes the file it is given.
+   */
+  const sendForwarded = useCallback(
+    async (item: ForwardItem) => {
+      switch (item.kind) {
+        case 'text': {
+          const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          addMessage(channelId, {
+            id: localId,
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
+            plaintext: item.text,
+            isMine: true,
+            forwarded: true,
+            linkPreview: item.linkPreview,
+            status: 'sending',
+          });
+          await deliver(localId, item.text, undefined, ttlSeconds, item.linkPreview, true);
+          return;
+        }
+        case 'sticker':
+          await sendSticker(item.sticker, true);
+          return;
+        case 'location':
+          await sendLocationNow(
+            { latitude: item.latitude, longitude: item.longitude, accuracyMeters: item.accuracyMeters },
+            true,
+          );
+          return;
+        case 'voice':
+          await sendVoiceMessage(item.audioBase64, item.durationMs, undefined, undefined, true);
+          return;
+        case 'image': {
+          const copy = `${FileSystem.cacheDirectory}forward-${Date.now()}.jpg`;
+          await FileSystem.copyAsync({ from: imageUri(item.fileName), to: copy });
+          await sendPickedImage({ uri: copy, width: item.width, height: item.height }, true);
+          return;
+        }
+        case 'file': {
+          const directory = `${FileSystem.cacheDirectory}forward-${Date.now()}/`;
+          await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+          const copy = directory + item.name.replace(/[/\\]/g, '_');
+          await FileSystem.copyAsync({ from: imageUri(item.fileName), to: copy });
+          await sendPickedFile({ uri: copy, name: item.name, size: item.size, mimeType: item.mimeType }, true);
+          return;
+        }
+      }
+    },
+    [channelId, ttlSeconds, addMessage, deliver, sendSticker, sendLocationNow, sendVoiceMessage, sendPickedImage, sendPickedFile],
+  );
+
+  // Arriving here with messages to forward: sent once, in order, and the
+  // parameter cleared so going back and forth does not send them again.
+  const forwardedHandled = useRef<ForwardItem[] | null>(null);
+  useEffect(() => {
+    if (!forwardedParam?.length || forwardedHandled.current === forwardedParam) return;
+    forwardedHandled.current = forwardedParam;
+    navigation.setParams({ forwarded: undefined });
+    void (async () => {
+      for (const item of forwardedParam) {
+        try {
+          await sendForwarded(item);
+        } catch (error) {
+          console.error('[ConversationScreen] failed to forward', item.kind, error);
+          setSendError(t('conversation.forwardFailed'));
+        }
+      }
+    })();
+  }, [forwardedParam, navigation, sendForwarded, t]);
+
+  const selectedMessages = useMemo(
+    () =>
+      selectedIds
+        ? messages
+            .filter((m) => selectedIds.has(m.id))
+            .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+        : [],
+    [messages, selectedIds],
+  );
+  const selectedForwardable = selectedMessages
+    .map(forwardItemFor)
+    .filter((item): item is ForwardItem => item !== null);
+
+  const copySelected = useCallback(() => {
+    const text = selectedMessages
+      .map((m) => m.plaintext.trim())
+      .filter(Boolean)
+      .join('\n\n');
+    setSelectedIds(null);
+    if (text) void copyToClipboard(text, t('conversation.messagesCopied'));
+  }, [selectedMessages, copyToClipboard, t]);
+
+  const deleteSelected = useCallback(() => {
+    const ids = selectedMessages.map((m) => m.id);
+    Alert.alert(
+      t('conversation.deleteSelectedTitle', { count: ids.length }),
+      t('conversation.deleteMessageBody'),
+      [
+        { text: t('conversation.cancel'), style: 'cancel' },
+        {
+          text: t('conversation.deleteConfirm'),
+          style: 'destructive',
+          onPress: () => {
+            setSelectedIds(null);
+            void (async () => {
+              for (const id of ids) await deleteMessageNow(id);
+            })();
+          },
+        },
+      ],
+    );
+  }, [selectedMessages, deleteMessageNow, t]);
+
+  const forwardTargets = useMemo(
+    () => allConversations.filter((c) => c.channelId !== channelId),
+    [allConversations, channelId],
   );
 
   return (
@@ -2449,6 +2633,13 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Text>
               </View>
             ) : (
+            <View
+              style={
+                selectedIds
+                  ? [styles.selectingRow, selectedIds.has(item.id) && { backgroundColor: colors.accent + '22' }]
+                  : null
+              }
+            >
             <Pressable
               ref={(node) => {
                 if (node) bubbleRefs.current.set(item.id, node as unknown as View);
@@ -2465,6 +2656,19 @@ export function ConversationScreen({ route, navigation }: Props) {
                 item.sticker && hasSticker(item.sticker) ? styles.stickerBubble : null,
               ]}
             >
+              {item.forwarded ? (
+                <View style={styles.forwardedLabel}>
+                  <ForwardIcon size={13} color={item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary} />
+                  <Text
+                    style={[
+                      styles.forwardedText,
+                      { color: item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary },
+                    ]}
+                  >
+                    {t('conversation.forwardedLabel')}
+                  </Text>
+                </View>
+              ) : null}
               {/* In a group, who wrote it: above the first of a run of messages
                   from the same person (the list is newest first, so the older
                   neighbour is the next item). Their name on this phone, or the
@@ -2666,6 +2870,27 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Pressable>
               ) : null}
             </Pressable>
+            {/* While selecting, a tap anywhere on the row marks it, rather
+                than opening the picture or the link under the finger. */}
+            {selectedIds ? (
+              <Pressable
+                style={[StyleSheet.absoluteFill, styles.selectOverlay]}
+                onPress={() => toggleSelected(item.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selectedIds.has(item.id) }}
+              >
+                <View
+                  style={[
+                    styles.selectCircle,
+                    { borderColor: colors.accent },
+                    selectedIds.has(item.id) && { backgroundColor: colors.accent },
+                  ]}
+                >
+                  {selectedIds.has(item.id) ? <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: '700' }}>✓</Text> : null}
+                </View>
+              </Pressable>
+            ) : null}
+            </View>
             )
           }
         />
@@ -2810,6 +3035,37 @@ export function ConversationScreen({ route, navigation }: Props) {
           </View>
         ) : null}
 
+        {selectedIds ? (
+          <View style={[styles.inputBar, styles.selectionBar, { backgroundColor: colors.surface }]}>
+            <Pressable onPress={() => setSelectedIds(null)} hitSlop={10} accessibilityRole="button">
+              <Text style={{ color: colors.accent, fontSize: 16 }}>{t('conversation.cancel')}</Text>
+            </Pressable>
+            <Text style={{ color: colors.textSecondary, fontSize: 15 }}>
+              {t('conversation.selectedCount', { count: selectedIds.size })}
+            </Text>
+            <View style={styles.selectionActions}>
+              <Pressable onPress={copySelected} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('conversation.copy')}>
+                <CopyIcon size={23} color={colors.textPrimary} />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  if (!selectedForwardable.length) return;
+                  setSelectedIds(null);
+                  setForwardItems(selectedForwardable);
+                }}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('conversation.forward')}
+                style={{ opacity: selectedForwardable.length ? 1 : 0.35 }}
+              >
+                <ForwardIcon size={23} color={colors.textPrimary} />
+              </Pressable>
+              <Pressable onPress={deleteSelected} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('conversation.deleteConfirm')}>
+                <TrashIcon size={23} color={colors.danger} />
+              </Pressable>
+            </View>
+          </View>
+        ) : (
         <View style={[styles.inputBar, { backgroundColor: colors.surface }]}>
           {/* Hidden while recording, when it could only interrupt, and while
               editing, when a picture cannot replace the text being edited. */}
@@ -2933,6 +3189,7 @@ export function ConversationScreen({ route, navigation }: Props) {
             <SendIcon size={20} color={colors.onAccent} />
           </Pressable>
         </View>
+        )}
         <Modal
           visible={showSafetyNumber}
           transparent
@@ -3202,6 +3459,56 @@ export function ConversationScreen({ route, navigation }: Props) {
           items={menuItems}
           onClose={() => setMenuFor(null)}
         />
+        {/* Where to forward: the other conversations. Choosing one opens it
+            and the messages are sent there, as new, marked forwarded. */}
+        <Modal visible={forwardItems !== null} transparent animationType="slide" onRequestClose={() => setForwardItems(null)}>
+          <Pressable style={styles.stickerBackdrop} onPress={() => setForwardItems(null)}>
+            <Pressable
+              style={[styles.stickerSheet, styles.forwardSheet, { backgroundColor: colors.surface, paddingBottom: 12 + insets.bottom }]}
+              onPress={(event) => event.stopPropagation()}
+            >
+              <Text style={[styles.membersTitle, { color: colors.textPrimary }]}>{t('conversation.forwardTitle')}</Text>
+              <ScrollView>
+                {forwardTargets.length === 0 ? (
+                  <Text style={{ color: colors.textSecondary, paddingVertical: 16 }}>{t('conversation.forwardNoTargets')}</Text>
+                ) : null}
+                {forwardTargets.map((target) => {
+                  const name = conversationDisplayName(target, t('conversationList.unnamedGroup'));
+                  const avatar = avatarColorFor(target.isGroup ? target.channelId : target.peerUserId, colorScheme === 'dark');
+                  return (
+                    <Pressable
+                      key={target.channelId}
+                      onPress={() => {
+                        const items = forwardItems ?? [];
+                        setForwardItems(null);
+                        navigation.replace('Conversation', {
+                          channelId: target.channelId,
+                          peerUserId: target.peerUserId,
+                          forwarded: items,
+                        });
+                      }}
+                      style={({ pressed }) => [styles.forwardRow, pressed && { backgroundColor: colors.surfaceAlt }]}
+                      accessibilityRole="button"
+                    >
+                      <View style={[styles.headerAvatar, styles.forwardAvatar, { backgroundColor: avatar.background }]}>
+                        {target.isGroup ? (
+                          <PeopleIcon size={18} color={avatar.foreground} />
+                        ) : (
+                          <Text style={[styles.headerInitials, { color: avatar.foreground }]}>
+                            {initialsFor(name, Boolean(target.nickname?.trim()))}
+                          </Text>
+                        )}
+                      </View>
+                      <Text numberOfLines={1} style={{ flex: 1, color: colors.textPrimary, fontSize: 16 }}>
+                        {name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </SafeAreaView>
     </View>
   );
@@ -3400,6 +3707,59 @@ const styles = StyleSheet.create({
   link: {
     textDecorationLine: 'underline',
     fontWeight: '600',
+  },
+  forwardedLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+  forwardedText: {
+    fontSize: 12,
+    fontStyle: 'italic',
+  },
+  // Room on the left for the selection circle, so it never covers a bubble.
+  selectingRow: {
+    borderRadius: 12,
+    paddingLeft: 34,
+  },
+  selectOverlay: {
+    justifyContent: 'center',
+    paddingLeft: 4,
+  },
+  selectCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectionBar: {
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    minHeight: 52,
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: 22,
+  },
+  forwardSheet: {
+    maxHeight: '70%',
+  },
+  forwardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+  },
+  forwardAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   linkCard: {
     marginTop: 8,

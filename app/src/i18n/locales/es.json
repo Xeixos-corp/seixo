@@ -274,7 +274,18 @@
     "stickerSheetTitle": "Stickers",
     "stickerLabel": "Sticker",
     "linkPreviewRemove": "Quitar la previsualización",
-    "linkPreviewLoading": "Preparando la previsualización…"
+    "linkPreviewLoading": "Preparando la previsualización…",
+    "forward": "Reenviar",
+    "select": "Seleccionar",
+    "forwardedLabel": "Reenviado",
+    "forwardTitle": "Reenviar a…",
+    "forwardNoTargets": "Aún no tienes otras conversaciones.",
+    "forwardFailed": "No se pudo reenviar uno de los mensajes.",
+    "messagesCopied": "Mensajes copiados",
+    "selectedCount_one": "{{count}} seleccionado",
+    "selectedCount_other": "{{count}} seleccionados",
+    "deleteSelectedTitle_one": "¿Borrar {{count}} mensaje?",
+    "deleteSelectedTitle_other": "¿Borrar {{count}} mensajes?"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

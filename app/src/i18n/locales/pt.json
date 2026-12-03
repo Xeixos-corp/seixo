@@ -274,7 +274,18 @@
     "stickerSheetTitle": "Stickers",
     "stickerLabel": "Sticker",
     "linkPreviewRemove": "Tirar a pré-visualização",
-    "linkPreviewLoading": "A preparar a pré-visualização…"
+    "linkPreviewLoading": "A preparar a pré-visualização…",
+    "forward": "Encaminhar",
+    "select": "Selecionar",
+    "forwardedLabel": "Encaminhada",
+    "forwardTitle": "Encaminhar para…",
+    "forwardNoTargets": "Ainda não tens outras conversas.",
+    "forwardFailed": "Não foi possível encaminhar uma das mensagens.",
+    "messagesCopied": "Mensagens copiadas",
+    "selectedCount_one": "{{count}} selecionada",
+    "selectedCount_other": "{{count}} selecionadas",
+    "deleteSelectedTitle_one": "Apagar {{count}} mensagem?",
+    "deleteSelectedTitle_other": "Apagar {{count}} mensagens?"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

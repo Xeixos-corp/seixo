@@ -274,7 +274,18 @@
     "stickerSheetTitle": "Stickers",
     "stickerLabel": "Sticker",
     "linkPreviewRemove": "Remove the preview",
-    "linkPreviewLoading": "Preparing the preview…"
+    "linkPreviewLoading": "Preparing the preview…",
+    "forward": "Forward",
+    "select": "Select",
+    "forwardedLabel": "Forwarded",
+    "forwardTitle": "Forward to…",
+    "forwardNoTargets": "You have no other conversations yet.",
+    "forwardFailed": "One of the messages could not be forwarded.",
+    "messagesCopied": "Messages copied",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected",
+    "deleteSelectedTitle_one": "Delete {{count}} message?",
+    "deleteSelectedTitle_other": "Delete {{count}} messages?"
   },
   "blockedPeers": {
     "unblockButton": "Unblock",

@@ -154,6 +154,7 @@ export function ingestFetchedMessage(
       call,
       sticker,
       linkPreview,
+      forwarded,
     } = decodePayload(raw);
 
     // The row's expires_at is only how long the *server* held it. When the
@@ -291,6 +292,7 @@ export function ingestFetchedMessage(
       location,
       sticker,
       linkPreview,
+      forwarded,
     });
 
     // Fetched straight away rather than when the conversation is opened. The
