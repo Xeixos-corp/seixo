@@ -1,6 +1,6 @@
 # Seixo: Perguntas frequentes
 
-**Última atualização: 2 de dezembro de 2026**
+**Última atualização: 3 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -121,6 +121,18 @@ Sim, numa conversa a dois, entre iPhone e Android. Carrega no telefone no topo d
 
 Durante uma chamada, o botão **«⋯»** tem **«Denunciar»** e **«Bloquear»**. Bloquear termina a chamada, e essa pessoa deixa de te conseguir ligar ou escrever.
 
+## Posso ter um nome e uma fotografia de perfil?
+
+Sim, se quiseres. Em **Definições → Perfil** escolhes um nome, uma fotografia (tirada na hora ou da galeria) e quem os vê: **ninguém** (é o que está por omissão), **todos os teus contactos** ou **só alguns**. Contactos são as pessoas com quem tens uma conversa a dois.
+
+O perfil vai cifrado, dentro da conversa com cada pessoa que escolheste: o servidor não vê o nome nem a fotografia. Se tirares alguém da lista, o teu perfil desaparece do telemóvel dessa pessoa. Se ela já te tiver dado um nome no telemóvel dela, continua a ver esse. Quem ainda tem uma versão antiga da app não vê perfis.
+
+Se o perfil de alguém te incomodar, no botão **«⋯»** da conversa podes **escondê-lo** ou **denunciá-lo**.
+
+## O que é a pré-visualização de um link?
+
+Quando envias um link, aparece por cima da mensagem um cartão com o título e uma imagem da página. É **o teu telemóvel** que vai buscar isso, antes de enviar, e o cartão vai cifrado com a mensagem: quem recebe não contacta o site, e o servidor nunca vê o link. O site vê o teu pedido, como se tivesses aberto o link. Podes tirar o cartão com o **×** antes de enviar, ou desligar as pré-visualizações em **Definições → «Pré-visualizar links»**. Alguns sites (o Facebook, por exemplo) só mostram a página a quem tem sessão iniciada, e aí não há cartão.
+
 ## Há stickers?
 
 Sim. Numa conversa, carrega na carinha ao lado do clipe. Os stickers do Seixo são desenhados por nós e já vêm dentro da app: ao enviares um, **não viaja nenhuma imagem**, só um pequeno código cifrado como qualquer mensagem, e o telemóvel de quem recebe desenha o sticker. O servidor não fica a saber que foi um sticker. Quem tiver uma versão antiga da app recebe o emoji equivalente.
@@ -172,7 +184,7 @@ O que ele **vê**, e que dizemos por inteiro na [política de privacidade](index
 - Das fotografias e dos ficheiros: um objecto cifrado por cada um, com o tamanho arredondado, e **quando foi descarregado**. O nome e o tipo de um ficheiro nunca lá chegam. Isto último é quase um aviso de leitura, e não o conseguimos impedir, mas existe só enquanto o ficheiro existir, no máximo um dia.
 - O teu endereço IP. Aqui há uma distinção que vale a pena: na nossa base de dados o IP é apagado a cada minuto, mas os registos de entrada do alojamento, que não controlamos, guardam o IP, a cidade e o código postal aproximados, o teu fornecedor de internet, o que foi pedido (nunca o conteúdo) e, na maioria dos casos, o identificador da tua conta. Ficam guardados segundo as regras do fornecedor. A app não esconde o teu IP; se isso te importa, usa uma VPN.
 
-Os nomes que dás aos contactos e os nomes dos grupos nunca chegam ao servidor em texto legível.
+Os nomes que dás aos contactos, os nomes dos grupos e o teu perfil (se o criares) nunca chegam ao servidor em texto legível.
 E não tens de acreditar só no que aqui escrevemos. Em qualquer mensagem, mantém o dedo e escolhe **«O que o servidor viu»**: a app lê essa mensagem no servidor nesse momento e mostra-te exactamente o que lá está. Em Definições, **«O que o servidor sabe»** faz o mesmo para a tua conta inteira, e no fim tem um botão que te mostra o endereço IP com que o alojamento te vê nesse momento. Com uma VPN, vês o endereço da VPN.
 
 As **novidades** aparecem na conversa **«Seixo»**, com o selo azul, no topo da lista de conversas. Vêm de uma lista pública, igual para toda a gente. A app vai buscá-la sem dizer quem és, e o que já leste fica só no teu telemóvel. Essa conversa não é uma conta: ninguém consegue imitá-la nem escrever-te a partir dela.

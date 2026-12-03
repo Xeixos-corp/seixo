@@ -1,6 +1,6 @@
 # Seixo: Termos de utilização
 
-**Última atualização: 29 de novembro de 2026**
+**Última atualização: 3 de dezembro de 2026**
 
 > Fonte de revisão. A versão publicada (também em inglês e espanhol) vive no
 > repositório público `Xeixos-corp/Seixo-Legal`, ao lado da política de
@@ -40,6 +40,8 @@ Não podes usar a Seixo para:
 - Partilhar conteúdo que não tens direito a partilhar.
 - Enviar software malicioso, ou tentar atacar, sobrecarregar ou aceder sem autorização ao serviço ou às contas de outras pessoas.
 
+Estas regras valem também para o nome e a fotografia do teu perfil, se o criares.
+
 **Não há tolerância para conteúdo impróprio ou ofensivo, nem para quem abusa de outras pessoas.**
 
 ## 5. Como fazemos cumprir estas regras
@@ -48,7 +50,7 @@ As mensagens são cifradas ponta-a-ponta: **ninguém as consegue ler além das p
 
 - **Filtro**: no teu telemóvel, as mensagens recebidas com linguagem ofensiva aparecem ocultadas, e as fotografias recebidas aparecem desfocadas, até tocares nelas.
 - **Bloquear**: podes bloquear qualquer pessoa, a qualquer momento. Deixa de te poder contactar.
-- **Denunciar**: podes denunciar uma mensagem (mantém o dedo sobre ela) ou uma pessoa. A denúncia chega-nos de imediato, com a mensagem que escolheste mostrar (o texto, a fotografia ou a mensagem de voz; de um ficheiro, só o nome), e o identificador de quem a enviou.
+- **Denunciar**: podes denunciar uma mensagem (mantém o dedo sobre ela), uma pessoa ou o perfil que ela te mostra. A denúncia chega-nos de imediato, com a mensagem que escolheste mostrar (o texto, a fotografia ou a mensagem de voz; de um ficheiro, só o nome), e o identificador de quem a enviou.
 - **Analisamos cada denúncia em menos de 24 horas.** Quando confirmamos uma violação destes termos, **expulsamos a conta**: deixa de poder enviar mensagens, sai de todas as conversas, e o que enviou e ainda está no servidor é apagado.
 - **Suspensão automática**: se três pessoas diferentes denunciarem a mesma conta, ela fica suspensa até analisarmos o caso.
 - Se uma autoridade competente nos pedir dados, só podemos entregar o pouco que o servidor guarda e que está descrito na política de privacidade. Nunca o conteúdo das mensagens, que não temos: exceto o conteúdo de mensagens que alguém nos tenha denunciado nos últimos 90 dias.
