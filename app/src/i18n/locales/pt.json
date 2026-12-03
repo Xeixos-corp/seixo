@@ -718,6 +718,7 @@
     "audienceSome": "Só alguns",
     "audienceFooter": "Contactos são as pessoas com quem tens uma conversa a dois. Nos grupos, quem não é teu contacto não vê o teu perfil. Se tirares alguém, a fotografia e o nome desaparecem do telemóvel dessa pessoa.",
     "someTitle": "Quem vê",
-    "someEmpty": "Ainda não tens conversas a dois."
+    "someEmpty": "Ainda não tens conversas a dois.",
+    "photoView": "Ver fotografia"
   }
 }

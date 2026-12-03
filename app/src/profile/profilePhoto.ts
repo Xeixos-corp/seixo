@@ -2,8 +2,13 @@ import * as FileSystem from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { pickImage, type PickResult } from '../messaging/attachments';
 
-/** Small enough to travel inside a message and to keep for every contact. */
-const SIDE = 256;
+/**
+ * Sharp when opened large on a phone (Bruno, 2026-12-03: tap to see it big),
+ * still small enough to travel inside a message and keep for every contact.
+ */
+const SIDE = 512;
+/** Base64 characters; payload.ts refuses a profile photo above 160 000. */
+const MAX_BASE64 = 120_000;
 
 export type ProfilePhotoResult =
   | { kind: 'picked'; photoBase64: string }
@@ -37,10 +42,18 @@ export async function pickProfilePhoto(source: 'camera' | 'library'): Promise<Pr
         : []),
       { resize: { width: SIDE, height: SIDE } },
     ];
-    const result = await manipulateAsync(picked.uri, actions, { compress: 0.7, format: SaveFormat.JPEG, base64: true });
-    await FileSystem.deleteAsync(result.uri, { idempotent: true });
+    // A busy picture compresses less: each try is lighter until one fits.
+    let photoBase64: string | undefined;
+    for (const compress of [0.7, 0.55, 0.4]) {
+      const result = await manipulateAsync(picked.uri, actions, { compress, format: SaveFormat.JPEG, base64: true });
+      await FileSystem.deleteAsync(result.uri, { idempotent: true });
+      if (result.base64 && result.base64.length <= MAX_BASE64) {
+        photoBase64 = result.base64;
+        break;
+      }
+    }
     await FileSystem.deleteAsync(picked.uri, { idempotent: true }).catch(() => undefined);
-    return result.base64 ? { kind: 'picked', photoBase64: result.base64 } : { kind: 'failed' };
+    return photoBase64 ? { kind: 'picked', photoBase64 } : { kind: 'failed' };
   } catch {
     return { kind: 'failed' };
   }

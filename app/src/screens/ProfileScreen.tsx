@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -59,8 +60,10 @@ export function ProfileScreen() {
     });
   };
 
+  const [viewing, setViewing] = useState(false);
   const photoMenu = () =>
     showMenu(t('profile.photoTitle'), undefined, [
+      ...(photoBase64 ? [{ text: t('profile.photoView'), onPress: () => setViewing(true) }] : []),
       { text: t('conversation.attachCamera'), onPress: () => choosePhoto('camera') },
       { text: t('conversation.attachLibrary'), onPress: () => choosePhoto('library') },
       ...(photoBase64
@@ -137,6 +140,11 @@ export function ProfileScreen() {
           </SettingsGroup>
         ) : null}
       </ScrollView>
+      <ProfilePhotoViewer
+        photoBase64={viewing ? photoBase64 : undefined}
+        name={name.trim() || undefined}
+        onClose={() => setViewing(false)}
+      />
     </SafeAreaView>
   );
 }

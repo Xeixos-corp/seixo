@@ -718,6 +718,7 @@
     "audienceSome": "Only some",
     "audienceFooter": "Contacts are the people you have a one-to-one conversation with. In groups, people who are not your contacts do not see your profile. If you remove someone, the photo and name disappear from their phone.",
     "someTitle": "Who sees it",
-    "someEmpty": "You have no one-to-one conversations yet."
+    "someEmpty": "You have no one-to-one conversations yet.",
+    "photoView": "View photo"
   }
 }

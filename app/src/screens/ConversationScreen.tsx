@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { usePeerProfilesStore, useVisibleProfile } from '../store/peerProfilesStore';
 import {
   Alert,
@@ -437,6 +438,8 @@ export function ConversationScreen({ route, navigation }: Props) {
   const peerProfile = useVisibleProfile(isGroup ? undefined : peerUserId);
   const receivedProfile = usePeerProfilesStore((state) => (isGroup ? undefined : state.profiles[peerUserId]));
   const profileHidden = usePeerProfilesStore((state) => state.hidden.includes(peerUserId));
+  // Their photo opened large, from a tap on it in the header.
+  const [showPeerPhoto, setShowPeerPhoto] = useState(false);
 
   /**
    * Reports a name or photo someone chose to show. The photo goes with the
@@ -588,7 +591,14 @@ export function ConversationScreen({ route, navigation }: Props) {
         <View style={styles.headerTitle}>
           <View style={[styles.headerAvatar, { backgroundColor: headerAvatar.background }]}>
             {headerPhoto ? (
-              <Image source={{ uri: `data:image/jpeg;base64,${headerPhoto}` }} style={styles.headerPhoto} />
+              <Pressable
+                onPress={() => setShowPeerPhoto(true)}
+                hitSlop={8}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={conversationName}
+              >
+                <Image source={{ uri: `data:image/jpeg;base64,${headerPhoto}` }} style={styles.headerPhoto} />
+              </Pressable>
             ) : isGroup ? (
               <PeopleIcon size={16} color={headerAvatar.foreground} />
             ) : (
@@ -3521,6 +3531,11 @@ export function ConversationScreen({ route, navigation }: Props) {
           }
           items={menuItems}
           onClose={() => setMenuFor(null)}
+        />
+        <ProfilePhotoViewer
+          photoBase64={showPeerPhoto ? peerProfile?.photoBase64 : undefined}
+          name={conversationName}
+          onClose={() => setShowPeerPhoto(false)}
         />
         {/* Where to forward: the other conversations. Choosing one opens it
             and the messages are sent there, as new, marked forwarded. */}

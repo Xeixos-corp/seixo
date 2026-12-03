@@ -535,7 +535,8 @@ function decodeLinkPreview(raw: unknown): LinkPreview | undefined {
 
 /**
  * A profile is accepted only within the sizes the sender's app makes: a name
- * of at most 40 characters and a photo of at most 80 000 base64 characters.
+ * of at most 40 characters and a photo of at most 160 000 base64 characters
+ * (a 512 px JPEG, profile/profilePhoto.ts, with room to spare).
  */
 function decodeProfile(raw: unknown): ProfilePayload | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -544,7 +545,7 @@ function decodeProfile(raw: unknown): ProfilePayload | undefined {
   if (typeof p.u !== 'string' || Number.isNaN(Date.parse(p.u))) return undefined;
   const name = typeof p.n === 'string' ? p.n.replace(/\s+/g, ' ').trim().slice(0, 40) : undefined;
   const photoBase64 =
-    typeof p.i === 'string' && p.i.length <= 80_000 && /^[A-Za-z0-9+/=]+$/.test(p.i) ? p.i : undefined;
+    typeof p.i === 'string' && p.i.length <= 160_000 && /^[A-Za-z0-9+/=]+$/.test(p.i) ? p.i : undefined;
   if (!name && !photoBase64) return { removed: true };
   return { name: name || undefined, photoBase64, updatedAt: p.u };
 }
