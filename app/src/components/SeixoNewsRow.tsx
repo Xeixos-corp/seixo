@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useSeixoNewsStore, unreadSeixoNews } from '../store/seixoNewsStore';
@@ -8,8 +8,9 @@ import { BellOffIcon, VerifiedBadge } from './icons';
 /** The blue of a verification badge, the same in both themes: people know it. */
 export const VERIFIED_BLUE = '#378ADD';
 
-/** The app icon's pebble, cropped for a round avatar. */
-export const SEIXO_AVATAR = require('../../assets/seixo-avatar.png');
+import { SeixoAvatar } from './SeixoAvatar';
+
+export { SEIXO_AVATAR } from './SeixoAvatar';
 
 type Props = { onPress: () => void };
 
@@ -31,6 +32,9 @@ export function SeixoNewsRow({ onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
+      // Development builds only: a long press marks every notice unread
+      // again, so the ring can be seen without publishing one.
+      onLongPress={__DEV__ ? () => useSeixoNewsStore.setState({ readIds: [] }) : undefined}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
@@ -38,8 +42,9 @@ export function SeixoNewsRow({ onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={t('seixoNews.badgeLabel')}
     >
-      {/* The app's own logo, so the conversation is recognisably Seixo's. */}
-      <Image source={SEIXO_AVATAR} style={styles.avatar} accessibilityIgnoresInvertColors />
+      {/* The app's own logo, so the conversation is recognisably Seixo's,
+          with its ring and glint so it stands out from people's. */}
+      <SeixoAvatar size={44} unread={unread} />
       <View style={styles.body}>
         <View style={styles.topLine}>
           <Text style={[styles.name, { color: colors.textPrimary }, unread ? styles.nameUnread : null]}>
@@ -66,12 +71,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 11,
+    // 8 rather than 11: the avatar with room for its ring is 52, not 46, and
+    // the card keeps the height of the others.
+    paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 18,
     marginBottom: 8,
   },
-  avatar: { width: 46, height: 46, borderRadius: 23 },
   body: { flex: 1, minWidth: 0 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { fontSize: 16 },
