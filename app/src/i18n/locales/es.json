@@ -272,7 +272,9 @@
     "emptyTitle": "Saluda a {{name}}",
     "stickerButton": "Stickers",
     "stickerSheetTitle": "Stickers",
-    "stickerLabel": "Sticker"
+    "stickerLabel": "Sticker",
+    "linkPreviewRemove": "Quitar la previsualización",
+    "linkPreviewLoading": "Preparando la previsualización…"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",
@@ -324,7 +326,9 @@
     "hideFromRecordingHint": "Cuando está activado, una grabación de pantalla, o la duplicación en otra pantalla, muestra Seixo en negro. Las capturas de pantalla no se ven afectadas: en una conversación, se avisa a todos.",
     "invitesRow": "Tus invitaciones",
     "invitesRowHint": "Ver, volver a compartir o cancelar las invitaciones que creaste.",
-    "openSource": "Código abierto y licencias"
+    "openSource": "Código abierto y licencias",
+    "linkPreviewsLabel": "Previsualizar enlaces",
+    "linkPreviewsHint": "Al enviar un enlace, tu teléfono busca el título y una imagen y los envía cifrados con el mensaje. El sitio ve tu petición, como si abrieras el enlace; quien lo recibe no contacta con el sitio."
   },
   "screenshotWarning": {
     "title": "Captura de pantalla",

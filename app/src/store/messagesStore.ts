@@ -166,6 +166,8 @@ export type DecryptedMessage = {
   location?: { latitude: number; longitude: number; accuracyMeters?: number };
   /** A sticker id ("seixo1/ola"). `plaintext` keeps its emoji, for the list preview. */
   sticker?: string;
+  /** A link preview that came inside the message (made by the sender). */
+  linkPreview?: import('../messaging/linkPreview').LinkPreview;
   /**
    * Who sent it, in a group. Undefined in a one-to-one conversation, where
    * `isMine` already says everything there is to say.

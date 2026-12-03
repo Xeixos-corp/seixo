@@ -272,7 +272,9 @@
     "emptyTitle": "Diz olá a {{name}}",
     "stickerButton": "Stickers",
     "stickerSheetTitle": "Stickers",
-    "stickerLabel": "Sticker"
+    "stickerLabel": "Sticker",
+    "linkPreviewRemove": "Tirar a pré-visualização",
+    "linkPreviewLoading": "A preparar a pré-visualização…"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",
@@ -324,7 +326,9 @@
     "hideFromRecordingHint": "Quando está ligado, uma gravação do ecrã, ou o espelhamento para outro ecrã, mostra o Seixo a preto. As capturas de ecrã não são afectadas: numa conversa, são avisadas a todos.",
     "invitesRow": "Os teus convites",
     "invitesRowHint": "Ver, voltar a partilhar ou cancelar os convites que criaste.",
-    "openSource": "Código aberto e licenças"
+    "openSource": "Código aberto e licenças",
+    "linkPreviewsLabel": "Pré-visualizar links",
+    "linkPreviewsHint": "Ao enviar um link, o teu telemóvel vai buscar o título e uma imagem e envia-os cifrados com a mensagem. O site vê o teu pedido, como se abrisses o link; quem recebe não contacta o site."
   },
   "screenshotWarning": {
     "title": "Captura de ecrã",

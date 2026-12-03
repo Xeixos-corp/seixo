@@ -272,7 +272,9 @@
     "emptyTitle": "Say hello to {{name}}",
     "stickerButton": "Stickers",
     "stickerSheetTitle": "Stickers",
-    "stickerLabel": "Sticker"
+    "stickerLabel": "Sticker",
+    "linkPreviewRemove": "Remove the preview",
+    "linkPreviewLoading": "Preparing the preview…"
   },
   "blockedPeers": {
     "unblockButton": "Unblock",
@@ -324,7 +326,9 @@
     "hideFromRecordingHint": "When on, a screen recording, or mirroring to another screen, shows Seixo as black. Screenshots are not affected: in a conversation, everyone is told about them.",
     "invitesRow": "Your invites",
     "invitesRowHint": "See, share again or cancel the invites you made.",
-    "openSource": "Open source and licences"
+    "openSource": "Open source and licences",
+    "linkPreviewsLabel": "Preview links",
+    "linkPreviewsHint": "When you send a link, your phone fetches its title and an image and sends them encrypted with the message. The site sees your request, as if you opened the link; the recipient never contacts the site."
   },
   "screenshotWarning": {
     "title": "Screenshot",

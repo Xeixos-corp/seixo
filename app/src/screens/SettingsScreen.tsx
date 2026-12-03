@@ -46,6 +46,8 @@ export function SettingsScreen({ navigation }: Props) {
   const showMessagePreviews = usePrivacyPreferencesStore((state) => state.showMessagePreviews);
   const setShowMessagePreviews = usePrivacyPreferencesStore((state) => state.setShowMessagePreviews);
   const hideFromScreenRecording = usePrivacyPreferencesStore((state) => state.hideFromScreenRecording);
+  const linkPreviews = usePrivacyPreferencesStore((state) => state.linkPreviews);
+  const setLinkPreviews = usePrivacyPreferencesStore((state) => state.setLinkPreviews);
   const setHideFromScreenRecording = usePrivacyPreferencesStore((state) => state.setHideFromScreenRecording);
   const sound = useNotificationSoundStore((state) => state.sound);
   const blockedCount = useBlockedPeersStore((state) => state.blockedPeerIds.length);
@@ -117,6 +119,11 @@ export function SettingsScreen({ navigation }: Props) {
             label={t('settings.hideFromRecordingLabel')}
             hint={t('settings.hideFromRecordingHint')}
             toggle={{ value: hideFromScreenRecording, onValueChange: setHideFromScreenRecording }}
+          />
+          <SettingsRow
+            label={t('settings.linkPreviewsLabel')}
+            hint={t('settings.linkPreviewsHint')}
+            toggle={{ value: linkPreviews, onValueChange: setLinkPreviews }}
           />
           {/* Moved here from the conversation list's header, which had three
               buttons competing for the top bar -- and which made a liar of

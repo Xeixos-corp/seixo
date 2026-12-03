@@ -28,6 +28,13 @@ type PrivacyPreferencesState = {
    */
   hideFromScreenRecording: boolean;
   setHideFromScreenRecording: (hide: boolean) => void;
+  /**
+   * Whether this phone makes a preview of a link it is about to send
+   * (messaging/linkPreview.ts). On by default, like other messengers; off for
+   * someone who never wants a site to see the fetch.
+   */
+  linkPreviews: boolean;
+  setLinkPreviews: (on: boolean) => void;
 };
 
 export const usePrivacyPreferencesStore = create<PrivacyPreferencesState>()(
@@ -37,6 +44,8 @@ export const usePrivacyPreferencesStore = create<PrivacyPreferencesState>()(
       setShowMessagePreviews: (show) => set({ showMessagePreviews: show }),
       hideFromScreenRecording: false,
       setHideFromScreenRecording: (hide) => set({ hideFromScreenRecording: hide }),
+      linkPreviews: true,
+      setLinkPreviews: (on) => set({ linkPreviews: on }),
     }),
     {
       name: 'privacy-preferences',

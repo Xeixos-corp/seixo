@@ -32,6 +32,8 @@ import { fetchMessages, sendMessage, deleteMessage } from '../transport/messages
 import { alreadyHaveMessage, ingestFetchedMessage } from '../messaging/ingest';
 import { encodePayload } from '../messaging/payload';
 import { splitLinks } from '../messaging/links';
+import { fetchLinkPreview, findFirstLink, type LinkPreview } from '../messaging/linkPreview';
+import { usePrivacyPreferencesStore } from '../store/privacyPreferencesStore';
 import { useSecurityWarningsStore } from '../store/securityWarningsStore';
 import { setActiveConversation } from '../messaging/activeConversation';
 import { SafetyNumberCard } from '../components/SafetyNumberCard';
@@ -651,6 +653,42 @@ export function ConversationScreen({ route, navigation }: Props) {
   const replyToIdRef = useRef<string | null>(null);
   replyToIdRef.current = replyToId;
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  // The preview of the first link in the draft, made on this phone before
+  // sending (messaging/linkPreview.ts says why only here). A link whose card
+  // the person removed stays removed for this draft.
+  const linkPreviewsOn = usePrivacyPreferencesStore((state) => state.linkPreviews);
+  const [linkPreview, setLinkPreview] = useState<LinkPreview | null>(null);
+  const [linkPreviewLoading, setLinkPreviewLoading] = useState(false);
+  const [dismissedLinkUrl, setDismissedLinkUrl] = useState<string | null>(null);
+  const draftLink = linkPreviewsOn && !editingId ? findFirstLink(inputText) : null;
+  useEffect(() => {
+    if (!draftLink || draftLink === dismissedLinkUrl) {
+      setLinkPreview(null);
+      setLinkPreviewLoading(false);
+      return;
+    }
+    if (linkPreview?.url === draftLink) return;
+    let current = true;
+    setLinkPreview(null);
+    // Waits for the typing to settle, so a link being typed letter by letter
+    // is not fetched at every letter.
+    const timer = setTimeout(() => {
+      setLinkPreviewLoading(true);
+      void fetchLinkPreview(draftLink).then((preview) => {
+        if (!current) return;
+        setLinkPreview(preview);
+        setLinkPreviewLoading(false);
+      });
+    }, 700);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      setLinkPreviewLoading(false);
+    };
+    // linkPreview is read only to skip a link already done.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftLink, dismissedLinkUrl]);
   const [showSafetyNumber, setShowSafetyNumber] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   // Feedback for actions taken inside the members sheet. It needs its own
@@ -2051,7 +2089,13 @@ export function ConversationScreen({ route, navigation }: Props) {
    * there, still readable, and can be retried.
    */
   const deliver = useCallback(
-    async (localId: string, text: string, replyTo: string | undefined, messageTtl: number) => {
+    async (
+      localId: string,
+      text: string,
+      replyTo: string | undefined,
+      messageTtl: number,
+      preview?: LinkPreview,
+    ) => {
       try {
         const { id, createdAt, expiresAt } = await transmit(
           // The lifetime rides inside the encryption whenever it differs from
@@ -2061,6 +2105,7 @@ export function ConversationScreen({ route, navigation }: Props) {
             text,
             replyToId: replyTo,
             localTtlSeconds: messageTtl === ttlSeconds ? undefined : messageTtl,
+            linkPreview: preview,
           }),
           { serverTtlSeconds: messageTtl },
         );
@@ -2071,6 +2116,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           plaintext: text,
           isMine: true,
           replyToId: replyTo,
+          linkPreview: preview,
           status: 'sent',
         });
         scheduleExpiry(id, expiresAt);
@@ -2118,6 +2164,9 @@ export function ConversationScreen({ route, navigation }: Props) {
     const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const replyTo = replyToId ?? undefined;
     const messageTtl = oneOffTtlSeconds ?? ttlSeconds;
+    // Only a finished preview of a link still in the text goes with it; a
+    // send never waits for one.
+    const preview = linkPreview && text.includes(linkPreview.url) ? linkPreview : undefined;
 
     addMessage(channelId, {
       id: localId,
@@ -2128,9 +2177,12 @@ export function ConversationScreen({ route, navigation }: Props) {
       plaintext: text,
       isMine: true,
       replyToId: replyTo,
+      linkPreview: preview,
       status: 'sending',
     });
     setInputText('');
+    setLinkPreview(null);
+    setDismissedLinkUrl(null);
     setOneOffTtlSeconds(null);
     setReplyToId(null);
     setSending(false);
@@ -2138,7 +2190,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     // steals the focus, the keyboard should be where the user left it.
     inputRef.current?.focus();
 
-    await deliver(localId, text, replyTo, messageTtl);
+    await deliver(localId, text, replyTo, messageTtl, preview);
   };
 
   // Always confirms, and always shows the full address. A link in a message
@@ -2184,7 +2236,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       // be the thing that goes out if that ever changes.
       if (!message.plaintext.trim()) return;
       setMessageStatus(channelId, message.id, 'sending');
-      void deliver(message.id, message.plaintext, message.replyToId, ttlSeconds);
+      void deliver(message.id, message.plaintext, message.replyToId, ttlSeconds, message.linkPreview);
     },
     [channelId, deliver, sendVoiceMessage, ttlSeconds, setMessageStatus],
   );
@@ -2471,6 +2523,53 @@ export function ConversationScreen({ route, navigation }: Props) {
                 )}
               </Text>
               )}
+              {item.linkPreview && !(item.isMine !== true && !revealedIds.has(item.id) && isObjectionable(item.plaintext)) ? (
+                <Pressable
+                  onPress={() => handleOpenLink(item.linkPreview!.url)}
+                  onLongPress={() => handleMessageActions(item.id)}
+                  delayLongPress={350}
+                  accessibilityRole="link"
+                  style={[
+                    styles.linkCard,
+                    { backgroundColor: item.isMine === true ? 'rgba(255,255,255,0.16)' : colors.surfaceAlt },
+                  ]}
+                >
+                  {item.linkPreview.imageBase64 ? (
+                    <Image
+                      source={{ uri: `data:image/jpeg;base64,${item.linkPreview.imageBase64}` }}
+                      style={styles.linkCardImage}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+                  <View style={styles.linkCardText}>
+                    {item.linkPreview.site ? (
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.linkCardSite, { color: item.isMine === true ? colors.onAccent : colors.accent }]}
+                      >
+                        {item.linkPreview.site}
+                      </Text>
+                    ) : null}
+                    <Text
+                      numberOfLines={2}
+                      style={[styles.linkCardTitle, { color: item.isMine === true ? colors.onAccent : colors.textPrimary }]}
+                    >
+                      {item.linkPreview.title}
+                    </Text>
+                    {item.linkPreview.description ? (
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          styles.linkCardDescription,
+                          { color: item.isMine === true ? colors.onAccent : colors.textSecondary },
+                        ]}
+                      >
+                        {item.linkPreview.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+              ) : null}
               <Text
                 style={[
                   styles.messageExpiry,
@@ -2589,6 +2688,41 @@ export function ConversationScreen({ route, navigation }: Props) {
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={t('conversation.sharedImageDiscard')}
+            >
+              <Text style={{ color: colors.textSecondary, fontSize: 18 }}>×</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {draftLink && draftLink !== dismissedLinkUrl && (linkPreview || linkPreviewLoading) ? (
+          <View style={[styles.replyBar, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            {linkPreview?.imageBase64 ? (
+              <Image
+                source={{ uri: `data:image/jpeg;base64,${linkPreview.imageBase64}` }}
+                style={styles.sharedImageThumb}
+              />
+            ) : (
+              <View style={[styles.replyBarAccent, { backgroundColor: colors.accent }]} />
+            )}
+            <View style={styles.replyBarTextWrapper}>
+              {linkPreview ? (
+                <>
+                  <Text numberOfLines={1} style={[styles.replyBarLabel, { color: colors.accent }]}>
+                    {linkPreview.site ?? linkPreview.url}
+                  </Text>
+                  <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 13 }}>
+                    {linkPreview.title}
+                  </Text>
+                </>
+              ) : (
+                <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{t('conversation.linkPreviewLoading')}</Text>
+              )}
+            </View>
+            <Pressable
+              onPress={() => setDismissedLinkUrl(draftLink)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t('conversation.linkPreviewRemove')}
             >
               <Text style={{ color: colors.textSecondary, fontSize: 18 }}>×</Text>
             </Pressable>
@@ -3182,6 +3316,33 @@ const styles = StyleSheet.create({
   link: {
     textDecorationLine: 'underline',
     fontWeight: '600',
+  },
+  linkCard: {
+    marginTop: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+    minWidth: 220,
+  },
+  linkCardImage: {
+    width: '100%',
+    aspectRatio: 1.91,
+  },
+  linkCardText: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 2,
+  },
+  linkCardSite: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  linkCardTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  linkCardDescription: {
+    fontSize: 13,
+    opacity: 0.85,
   },
   retryText: {
     fontSize: 12,

@@ -1,3 +1,5 @@
+import type { LinkPreview } from './linkPreview';
+
 /**
  * What actually travels inside an encrypted message.
  *
@@ -137,6 +139,12 @@ type Encoded = {
    */
   m?: string;
   /**
+   * A link preview made on the sender's phone (messaging/linkPreview.ts):
+   * u url, t title, d description, s site, i small JPEG in base64. Carried
+   * here so the recipient never contacts the site.
+   */
+  w?: { u: string; t: string; d?: string; s?: string; i?: string };
+  /**
    * A voice-call signal: starting a call, answering it, ending it. Calls
    * travel as ordinary Seixo messages, encrypted like any other, so the server
    * sees a row in the conversation and cannot tell a call from a message --
@@ -255,6 +263,7 @@ export type MessagePayload = {
   call?: CallSignal;
   /** A sticker id, "seixo1/ola". */
   sticker?: string;
+  linkPreview?: LinkPreview;
 };
 
 /**
@@ -278,7 +287,8 @@ export function encodePayload(payload: MessagePayload): string {
     !payload.file &&
     !payload.location &&
     !payload.call &&
-    !payload.sticker
+    !payload.sticker &&
+    !payload.linkPreview
   ) {
     // Unchanged wire format for the overwhelmingly common case.
     return payload.text;
@@ -319,6 +329,15 @@ export function encodePayload(payload: MessagePayload): string {
   }
 
   if (payload.sticker) encoded.m = payload.sticker;
+  if (payload.linkPreview) {
+    encoded.w = {
+      u: payload.linkPreview.url,
+      t: payload.linkPreview.title,
+      d: payload.linkPreview.description,
+      s: payload.linkPreview.site,
+      i: payload.linkPreview.imageBase64,
+    };
+  }
 
   if (payload.call) {
     encoded.v = {
@@ -366,6 +385,7 @@ export function decodePayload(raw: string): MessagePayload {
       file: decodeFile(parsed.f),
       location: decodeLocation(parsed.g),
       call: decodeCall(parsed.v),
+      linkPreview: decodeLinkPreview(parsed.w),
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {
@@ -465,5 +485,24 @@ function decodeCall(raw: unknown): CallSignal | undefined {
     sdp: typeof call.s === 'string' ? call.s : undefined,
     durationSeconds:
       typeof call.d === 'number' && Number.isFinite(call.d) && call.d >= 0 ? Math.round(call.d) : undefined,
+  };
+}
+
+/**
+ * A link preview is accepted only for an https link with a title, within
+ * sizes the sender's phone would have produced. Anything else is dropped and
+ * the message shows as its plain text.
+ */
+function decodeLinkPreview(raw: unknown): LinkPreview | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const w = raw as Partial<NonNullable<Encoded['w']>>;
+  if (typeof w.u !== 'string' || !w.u.startsWith('https://') || w.u.length > 2048) return undefined;
+  if (typeof w.t !== 'string' || !w.t.trim()) return undefined;
+  return {
+    url: w.u,
+    title: w.t.slice(0, 200),
+    description: typeof w.d === 'string' ? w.d.slice(0, 300) : undefined,
+    site: typeof w.s === 'string' ? w.s.slice(0, 80) : undefined,
+    imageBase64: typeof w.i === 'string' && w.i.length <= 80_000 && /^[A-Za-z0-9+/=]+$/.test(w.i) ? w.i : undefined,
   };
 }
