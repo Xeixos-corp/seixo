@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useProfileStore } from '../store/profileStore';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -47,6 +48,7 @@ export function SettingsScreen({ navigation }: Props) {
   const setShowMessagePreviews = usePrivacyPreferencesStore((state) => state.setShowMessagePreviews);
   const hideFromScreenRecording = usePrivacyPreferencesStore((state) => state.hideFromScreenRecording);
   const linkPreviews = usePrivacyPreferencesStore((state) => state.linkPreviews);
+  const profileAudience = useProfileStore((state) => state.audience);
   const setLinkPreviews = usePrivacyPreferencesStore((state) => state.setLinkPreviews);
   const setHideFromScreenRecording = usePrivacyPreferencesStore((state) => state.setHideFromScreenRecording);
   const sound = useNotificationSoundStore((state) => state.sound);
@@ -86,6 +88,13 @@ export function SettingsScreen({ navigation }: Props) {
         </View>
 
         <SettingsGroup>
+          <SettingsRow
+            label={t('settings.profileRow')}
+            hint={t('settings.profileRowHint')}
+            value={t(`settings.profileAudience.${profileAudience}`)}
+            onPress={() => navigation.navigate('Profile')}
+            opensScreen
+          />
           <SettingsRow
             label={t('settings.invitesRow')}
             hint={t('settings.invitesRowHint')}

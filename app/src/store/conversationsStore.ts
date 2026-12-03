@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { visibleProfile } from './peerProfilesStore';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -132,6 +133,9 @@ export function conversationDisplayName(
   if (conversation.isGroup) {
     return unnamedGroupLabel ?? '—';
   }
+  // The name they gave themselves (1.21.0), when they chose to show it here.
+  const ownName = visibleProfile(conversation.peerUserId)?.name;
+  if (ownName) return ownName;
   return `${conversation.peerUserId.slice(0, 8)}…`;
 }
 

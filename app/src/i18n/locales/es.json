@@ -13,7 +13,8 @@
     "notificationSound": "Sonido de las notificaciones",
     "serverFootprint": "Lo que sabe el servidor",
     "messageServerView": "Lo que vio el servidor",
-    "appLockSettings": "Bloqueo de la app"
+    "appLockSettings": "Bloqueo de la app",
+    "profile": "Perfil"
   },
   "onboarding": {
     "title": "Mensajería privada",
@@ -285,7 +286,13 @@
     "selectedCount_one": "{{count}} seleccionado",
     "selectedCount_other": "{{count}} seleccionados",
     "deleteSelectedTitle_one": "¿Borrar {{count}} mensaje?",
-    "deleteSelectedTitle_other": "¿Borrar {{count}} mensajes?"
+    "deleteSelectedTitle_other": "¿Borrar {{count}} mensajes?",
+    "profileHide": "Ocultar perfil",
+    "profileShow": "Mostrar perfil",
+    "profileReport": "Denunciar perfil",
+    "profileReportTitle": "¿Denunciar este perfil?",
+    "profileReportBody": "El nombre y la foto que muestra esta persona se envían a Seixo para su revisión. El perfil queda oculto en tu teléfono.",
+    "reportProfileContent": "Perfil denunciado. Nombre: \"{{name}}\""
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",
@@ -339,7 +346,14 @@
     "invitesRowHint": "Ver, volver a compartir o cancelar las invitaciones que creaste.",
     "openSource": "Código abierto y licencias",
     "linkPreviewsLabel": "Previsualizar enlaces",
-    "linkPreviewsHint": "Al enviar un enlace, tu teléfono busca el título y una imagen y los envía cifrados con el mensaje. El sitio ve tu petición, como si abrieras el enlace; quien lo recibe no contacta con el sitio."
+    "linkPreviewsHint": "Al enviar un enlace, tu teléfono busca el título y una imagen y los envía cifrados con el mensaje. El sitio ve tu petición, como si abrieras el enlace; quien lo recibe no contacta con el sitio.",
+    "profileRow": "Perfil",
+    "profileRowHint": "Nombre y foto, opcionales. Solo los ve quien elijas.",
+    "profileAudience": {
+      "nobody": "Nadie lo ve",
+      "contacts": "Contactos",
+      "some": "Algunos"
+    }
   },
   "screenshotWarning": {
     "title": "Captura de pantalla",
@@ -687,5 +701,23 @@
     "welcomeBody": "Aquí están las novedades de Seixo: lo que cambia en la app y consejos para usarla. Esta conversación es solo de lectura y no envía notificaciones.",
     "footer": "Solo Seixo escribe aquí. Lo que lees en esta conversación se queda en tu teléfono.",
     "badgeLabel": "Conversación oficial de Seixo"
+  },
+  "profile": {
+    "intro": "Tu perfil es opcional. Viaja cifrado, solo a las personas que elijas, dentro de vuestras conversaciones. El servidor nunca ve tu nombre ni tu foto.",
+    "photoTitle": "Foto de perfil",
+    "photoAdd": "Añadir foto",
+    "photoChange": "Cambiar foto",
+    "photoRemove": "Quitar foto",
+    "photoFailed": "No se pudo preparar la foto.",
+    "nameTitle": "Nombre",
+    "namePlaceholder": "Tu nombre (opcional)",
+    "nameFooter": "Si alguien ya te ha puesto un nombre en su teléfono, seguirá viendo ese.",
+    "audienceTitle": "Quién ve tu perfil",
+    "audienceNobody": "Nadie",
+    "audienceContacts": "Todos mis contactos",
+    "audienceSome": "Solo algunos",
+    "audienceFooter": "Tus contactos son las personas con las que tienes una conversación a dos. En los grupos, quien no es tu contacto no ve tu perfil. Si quitas a alguien, la foto y el nombre desaparecen de su teléfono.",
+    "someTitle": "Quién lo ve",
+    "someEmpty": "Aún no tienes conversaciones a dos."
   }
 }

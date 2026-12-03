@@ -1,4 +1,5 @@
 import { decryptMessage, isUntrustedIdentityError } from '../crypto';
+import { usePeerProfilesStore } from '../store/peerProfilesStore';
 import { fetchImageInBackground, fetchFileInBackground } from './attachments';
 import { useMessagesStore } from '../store/messagesStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
@@ -155,6 +156,7 @@ export function ingestFetchedMessage(
       sticker,
       linkPreview,
       forwarded,
+      profile,
     } = decodePayload(raw);
 
     // The row's expires_at is only how long the *server* held it. When the
@@ -170,6 +172,17 @@ export function ingestFetchedMessage(
       // and writes the line about the call itself when it is over. Calls are
       // one to one; a signal arriving in a group is ignored.
       if (!isGroupMessage(fetched.ciphertext)) handleCallSignal(channelId, sender, call, fetched.createdAt);
+      rememberControlMessage(channelId, fetched);
+      return;
+    }
+
+    if (profile) {
+      // Accepted only in a one-to-one conversation, from the person it is
+      // with: a profile is what someone shows of themselves, so nobody else
+      // can set it for them, and a group is not where it is given.
+      if (!isGroupMessage(fetched.ciphertext)) {
+        usePeerProfilesStore.getState().apply(sender, 'removed' in profile ? null : profile);
+      }
       rememberControlMessage(channelId, fetched);
       return;
     }

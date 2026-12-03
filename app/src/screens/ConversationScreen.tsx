@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePeerProfilesStore, useVisibleProfile } from '../store/peerProfilesStore';
 import {
   Alert,
   Animated,
@@ -432,6 +433,53 @@ export function ConversationScreen({ route, navigation }: Props) {
     navigation.navigate('ConversationList');
   }, [peerUserId, addBlockedPeer, navigation]);
 
+  // The other person's profile, as they chose to show it here (1.21.0).
+  const peerProfile = useVisibleProfile(isGroup ? undefined : peerUserId);
+  const receivedProfile = usePeerProfilesStore((state) => (isGroup ? undefined : state.profiles[peerUserId]));
+  const profileHidden = usePeerProfilesStore((state) => state.hidden.includes(peerUserId));
+
+  /**
+   * Reports a name or photo someone chose to show. The photo goes with the
+   * report as evidence, as a reported photo message does; until then it was
+   * only ever on the phones. Hidden here straight away, whatever happens.
+   */
+  const handleReportProfile = useCallback(() => {
+    const profile = usePeerProfilesStore.getState().profiles[peerUserId];
+    if (!profile) return;
+    const submit = async (alsoBlock: boolean) => {
+      usePeerProfilesStore.getState().setHidden(peerUserId, true);
+      let photoFile: string | null = null;
+      try {
+        if (profile.photoBase64) {
+          photoFile = `${FileSystem.cacheDirectory}report-profile-${Date.now()}.jpg`;
+          await FileSystem.writeAsStringAsync(photoFile, profile.photoBase64, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        }
+        await sendReport({
+          channelId,
+          reportedUserId: peerUserId,
+          content: t('conversation.reportProfileContent', { name: profile.name ?? '' }),
+          evidence: photoFile ? { kind: 'photo', uri: photoFile, contentType: 'image/jpeg' } : undefined,
+        });
+        if (alsoBlock) await blockPeerNow();
+        Alert.alert(t('conversation.reportSentTitle'), t('conversation.reportSentBody'));
+      } catch (error) {
+        console.error('[ConversationScreen] failed to report a profile', error);
+        setSendError(
+          error instanceof ReportLimitError ? t('conversation.reportLimit') : t('conversation.reportFailed'),
+        );
+      } finally {
+        if (photoFile) void FileSystem.deleteAsync(photoFile, { idempotent: true });
+      }
+    };
+    Alert.alert(t('conversation.profileReportTitle'), t('conversation.profileReportBody'), [
+      { text: t('conversation.cancel'), style: 'cancel' },
+      { text: t('conversation.reportConfirm'), onPress: () => void submit(false) },
+      { text: t('conversation.reportAndBlock'), style: 'destructive', onPress: () => void submit(true) },
+    ]);
+  }, [channelId, peerUserId, blockPeerNow, t]);
+
   const handleReport = useCallback(() => {
     // A group has no single person to report from the header; the report
     // belongs on the message, which names its sender.
@@ -512,26 +560,40 @@ export function ConversationScreen({ route, navigation }: Props) {
         ]
       : [
           { label: t('conversation.verifyMenuItem'), run: () => setShowSafetyNumber(true) },
+          // Someone's own name and photo: the person can stop seeing them,
+          // or report them, like a message.
+          ...(receivedProfile
+            ? [
+                {
+                  label: profileHidden ? t('conversation.profileShow') : t('conversation.profileHide'),
+                  run: () => usePeerProfilesStore.getState().setHidden(peerUserId, !profileHidden),
+                },
+                { label: t('conversation.profileReport'), run: handleReportProfile },
+              ]
+            : []),
           { label: t('conversation.reportButton'), run: handleReport },
           { label: t('conversation.blockButton'), run: handleBlock, destructive: true },
         ];
     showActionSheet(items, t('conversation.cancel'));
-  }, [isGroup, handleReport, handleLeaveGroup, handleBlock, t]);
+  }, [isGroup, handleReport, handleLeaveGroup, handleBlock, receivedProfile, profileHidden, peerUserId, handleReportProfile, t]);
 
   useEffect(() => {
     // The person's colour and initial beside their name (1.20.0 design), as
     // in the list, so the conversation is recognisable at a glance.
     const headerAvatar = avatarColorFor(isGroup ? channelId : peerUserId, colorScheme === 'dark');
+    const headerPhoto = !isGroup ? peerProfile?.photoBase64 : undefined;
     navigation.setOptions({
       title: conversationName,
       headerTitle: () => (
         <View style={styles.headerTitle}>
           <View style={[styles.headerAvatar, { backgroundColor: headerAvatar.background }]}>
-            {isGroup ? (
+            {headerPhoto ? (
+              <Image source={{ uri: `data:image/jpeg;base64,${headerPhoto}` }} style={styles.headerPhoto} />
+            ) : isGroup ? (
               <PeopleIcon size={16} color={headerAvatar.foreground} />
             ) : (
               <Text style={[styles.headerInitials, { color: headerAvatar.foreground }]}>
-                {initialsFor(conversationName, Boolean(conversation?.nickname?.trim()))}
+                {initialsFor(conversationName, Boolean(conversation?.nickname?.trim()) || Boolean(peerProfile?.name))}
               </Text>
             )}
           </View>
@@ -587,6 +649,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     colorScheme,
     colors.textPrimary,
     conversation?.nickname,
+    peerProfile,
   ]);
 
   // Drives the per-message countdown labels. Coarse on purpose (10s): the
@@ -3530,7 +3593,9 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  headerPhoto: { width: 30, height: 30 },
   headerInitials: { fontSize: 13, fontWeight: '600' },
   headerName: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
   headerButtons: {

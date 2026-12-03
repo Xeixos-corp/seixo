@@ -13,7 +13,8 @@
     "notificationSound": "Notification sound",
     "serverFootprint": "What the server knows",
     "messageServerView": "What the server saw",
-    "appLockSettings": "App lock"
+    "appLockSettings": "App lock",
+    "profile": "Profile"
   },
   "onboarding": {
     "title": "Private messaging",
@@ -285,7 +286,13 @@
     "selectedCount_one": "{{count}} selected",
     "selectedCount_other": "{{count}} selected",
     "deleteSelectedTitle_one": "Delete {{count}} message?",
-    "deleteSelectedTitle_other": "Delete {{count}} messages?"
+    "deleteSelectedTitle_other": "Delete {{count}} messages?",
+    "profileHide": "Hide profile",
+    "profileShow": "Show profile",
+    "profileReport": "Report profile",
+    "profileReportTitle": "Report this profile?",
+    "profileReportBody": "The name and photo this person shows are sent to Seixo for review. The profile is hidden on your phone.",
+    "reportProfileContent": "Profile reported. Name: \"{{name}}\""
   },
   "blockedPeers": {
     "unblockButton": "Unblock",
@@ -339,7 +346,14 @@
     "invitesRowHint": "See, share again or cancel the invites you made.",
     "openSource": "Open source and licences",
     "linkPreviewsLabel": "Preview links",
-    "linkPreviewsHint": "When you send a link, your phone fetches its title and an image and sends them encrypted with the message. The site sees your request, as if you opened the link; the recipient never contacts the site."
+    "linkPreviewsHint": "When you send a link, your phone fetches its title and an image and sends them encrypted with the message. The site sees your request, as if you opened the link; the recipient never contacts the site.",
+    "profileRow": "Profile",
+    "profileRowHint": "An optional name and photo. Only the people you choose see them.",
+    "profileAudience": {
+      "nobody": "Nobody sees it",
+      "contacts": "Contacts",
+      "some": "Some"
+    }
   },
   "screenshotWarning": {
     "title": "Screenshot",
@@ -687,5 +701,23 @@
     "welcomeBody": "Seixo's news lives here: what changes in the app and tips for using it. This conversation is read-only and never notifies you.",
     "footer": "Only Seixo writes here. What you read in this conversation stays on your phone.",
     "badgeLabel": "Official Seixo conversation"
+  },
+  "profile": {
+    "intro": "Your profile is optional. It travels encrypted, only to the people you choose, inside your conversations. The server never sees your name or your photo.",
+    "photoTitle": "Profile photo",
+    "photoAdd": "Add a photo",
+    "photoChange": "Change photo",
+    "photoRemove": "Remove photo",
+    "photoFailed": "The photo could not be prepared.",
+    "nameTitle": "Name",
+    "namePlaceholder": "Your name (optional)",
+    "nameFooter": "If someone has already given you a name on their phone, they keep seeing that one.",
+    "audienceTitle": "Who sees your profile",
+    "audienceNobody": "Nobody",
+    "audienceContacts": "All my contacts",
+    "audienceSome": "Only some",
+    "audienceFooter": "Contacts are the people you have a one-to-one conversation with. In groups, people who are not your contacts do not see your profile. If you remove someone, the photo and name disappear from their phone.",
+    "someTitle": "Who sees it",
+    "someEmpty": "You have no one-to-one conversations yet."
   }
 }

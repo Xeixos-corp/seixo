@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { Image, Platform, Text, View } from 'react-native';
 // Not in package.json on purpose: it is native-stack's own dependency, and
 // adding it separately made npm upgrade the whole navigation stack, iOS too.
@@ -48,6 +49,7 @@ export type RootStackParamList = {
   };
   BlockedPeers: undefined;
   Settings: undefined;
+  Profile: undefined;
   NotificationSound: undefined;
   ServerFootprint: undefined;
   AppLockSettings: undefined;
@@ -125,6 +127,7 @@ export function RootNavigator() {
           options={{ title: t('navigation.blockedPeers') }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('navigation.settings') }} />
+        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('navigation.profile') }} />
         <Stack.Screen
           name="NotificationSound"
           component={NotificationSoundScreen}

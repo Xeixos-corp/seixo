@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { visibleProfile } from './peerProfilesStore';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useConversationsStore, peerNickname, type Conversation } from './conversationsStore';
@@ -44,7 +45,7 @@ export function personName(
   names: Record<string, string>,
   peerUserId: string,
 ): string | undefined {
-  return peerNickname(conversations, peerUserId) ?? names[peerUserId];
+  return peerNickname(conversations, peerUserId) ?? names[peerUserId] ?? visibleProfile(peerUserId)?.name;
 }
 
 /**

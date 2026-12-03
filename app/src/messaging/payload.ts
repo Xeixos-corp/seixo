@@ -150,6 +150,13 @@ type Encoded = {
    */
   o?: 1;
   /**
+   * The sender's optional profile (1.21.0): `n` a name, `i` a small square
+   * JPEG in base64, `u` when it was last changed. `{ x: 1 }` takes it back.
+   * Sent silently, only to the people the sender chose, and only inside
+   * this encryption: the server never sees a name or a face.
+   */
+  q?: { n?: string; i?: string; u: string } | { x: 1 };
+  /**
    * A voice-call signal: starting a call, answering it, ending it. Calls
    * travel as ordinary Seixo messages, encrypted like any other, so the server
    * sees a row in the conversation and cannot tell a call from a message --
@@ -270,7 +277,10 @@ export type MessagePayload = {
   sticker?: string;
   linkPreview?: LinkPreview;
   forwarded?: boolean;
+  profile?: ProfilePayload;
 };
+
+export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: string } | { removed: true };
 
 /**
  * Payload sizes are rounded up to a multiple of this before encryption, so
@@ -294,7 +304,8 @@ export function encodePayload(payload: MessagePayload): string {
     !payload.location &&
     !payload.call &&
     !payload.sticker &&
-    !payload.linkPreview
+    !payload.linkPreview &&
+    !payload.profile
   ) {
     // Unchanged wire format for the overwhelmingly common case.
     return payload.text;
@@ -336,6 +347,12 @@ export function encodePayload(payload: MessagePayload): string {
 
   if (payload.sticker) encoded.m = payload.sticker;
   if (payload.forwarded) encoded.o = 1;
+  if (payload.profile) {
+    encoded.q =
+      'removed' in payload.profile
+        ? { x: 1 }
+        : { n: payload.profile.name, i: payload.profile.photoBase64, u: payload.profile.updatedAt };
+  }
   if (payload.linkPreview) {
     encoded.w = {
       u: payload.linkPreview.url,
@@ -394,6 +411,7 @@ export function decodePayload(raw: string): MessagePayload {
       call: decodeCall(parsed.v),
       linkPreview: decodeLinkPreview(parsed.w),
       forwarded: parsed.o === 1 ? true : undefined,
+      profile: decodeProfile(parsed.q),
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {
@@ -513,4 +531,20 @@ function decodeLinkPreview(raw: unknown): LinkPreview | undefined {
     site: typeof w.s === 'string' ? w.s.slice(0, 80) : undefined,
     imageBase64: typeof w.i === 'string' && w.i.length <= 80_000 && /^[A-Za-z0-9+/=]+$/.test(w.i) ? w.i : undefined,
   };
+}
+
+/**
+ * A profile is accepted only within the sizes the sender's app makes: a name
+ * of at most 40 characters and a photo of at most 80 000 base64 characters.
+ */
+function decodeProfile(raw: unknown): ProfilePayload | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const p = raw as { n?: unknown; i?: unknown; u?: unknown; x?: unknown };
+  if (p.x === 1) return { removed: true };
+  if (typeof p.u !== 'string' || Number.isNaN(Date.parse(p.u))) return undefined;
+  const name = typeof p.n === 'string' ? p.n.replace(/\s+/g, ' ').trim().slice(0, 40) : undefined;
+  const photoBase64 =
+    typeof p.i === 'string' && p.i.length <= 80_000 && /^[A-Za-z0-9+/=]+$/.test(p.i) ? p.i : undefined;
+  if (!name && !photoBase64) return { removed: true };
+  return { name: name || undefined, photoBase64, updatedAt: p.u };
 }

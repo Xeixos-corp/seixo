@@ -8,6 +8,7 @@ import { resumeIdentityIfRegistered } from './src/identity/registerIdentity';
 import { useScreenshotProtection } from './src/hooks/useScreenshotProtection';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { useMessageSync } from './src/messaging/useMessageSync';
+import { useProfileSync } from './src/profile/profileSync';
 import { AppLockGate } from './src/components/AppLockGate';
 import { TermsGate } from './src/components/TermsGate';
 import { SplashOverlay } from './src/components/SplashOverlay';
@@ -42,6 +43,8 @@ export default function App() {
   usePushRegistration();
   // Keeps the number on the app icon equal to the unread messages here.
   useAppBadge();
+  // Gives this phone's optional profile to the people chosen, and only them.
+  useProfileSync();
 
   const [splashVisible, setSplashVisible] = useState(true);
 

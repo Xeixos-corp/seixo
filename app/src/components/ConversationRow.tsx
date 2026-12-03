@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useVisibleProfile } from '../store/peerProfilesStore';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BellOffIcon, FileIcon, ImageIcon, MapPinIcon, MicIcon, PeopleIcon } from './icons';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
@@ -55,8 +56,9 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
   const { t, i18n } = useTranslation();
   const showPreviews = usePrivacyPreferencesStore((state) => state.showMessagePreviews);
 
+  const profile = useVisibleProfile(conversation.isGroup ? undefined : conversation.peerUserId);
   const name = conversationDisplayName(conversation, t('conversationList.unnamedGroup'));
-  const hasName = Boolean(conversation.nickname?.trim()) || Boolean(conversation.isGroup);
+  const hasName = Boolean(conversation.nickname?.trim()) || Boolean(conversation.isGroup) || Boolean(profile?.name);
   const avatar = avatarColorFor(
     conversation.isGroup ? conversation.channelId : conversation.peerUserId,
     colorScheme === 'dark',
@@ -128,7 +130,13 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
       ]}
     >
       <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
-        {conversation.isGroup ? (
+        {profile?.photoBase64 ? (
+          <Image
+            source={{ uri: `data:image/jpeg;base64,${profile.photoBase64}` }}
+            style={styles.avatarPhoto}
+            accessibilityIgnoresInvertColors
+          />
+        ) : conversation.isGroup ? (
           <PeopleIcon size={22} color={avatar.foreground} />
         ) : (
           <Text style={[styles.initials, { color: avatar.foreground }]}>{initialsFor(name, hasName)}</Text>
@@ -191,7 +199,9 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  avatarPhoto: { width: 46, height: 46 },
   initials: { fontSize: 16, fontWeight: '600' },
   body: { flex: 1, minWidth: 0 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },

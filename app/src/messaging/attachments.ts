@@ -67,10 +67,15 @@ export type PickResult =
  * after a refusal that was not just given -- the same rule the microphone
  * follows.
  */
-export async function pickImage(source: 'camera' | 'library'): Promise<PickResult> {
+export async function pickImage(
+  source: 'camera' | 'library',
+  /** A profile photo: the system's own square crop, before anything else. */
+  square = false,
+): Promise<PickResult> {
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
-    allowsEditing: false,
+    allowsEditing: square,
+    ...(square ? { aspect: [1, 1] as [number, number] } : {}),
     // Full quality in; the re-encode below decides what goes out.
     quality: 1,
     // Asked not to, and re-encoded below regardless. This alone is not trusted.
