@@ -221,3 +221,71 @@ export function SmileIcon({ size, color }: IconProps) {
     </Svg>
   );
 }
+
+/* The long-press message menu (1.21.0): one icon per row, Telegram-like. */
+
+export function ReplyIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M9 7L4 12l5 5" />
+      <Path d="M4 12h10a6 6 0 0 1 6 6v1" />
+    </Svg>
+  );
+}
+
+export function ForwardIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M15 7l5 5-5 5" />
+      <Path d="M20 12H10a6 6 0 0 0-6 6v1" />
+    </Svg>
+  );
+}
+
+export function CopyIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={8} y={8} width={12} height={12} rx={2.5} />
+      <Path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+    </Svg>
+  );
+}
+
+export function PencilIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />
+      <Path d="M13.5 7l3 3" />
+    </Svg>
+  );
+}
+
+export function SelectIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={8.5} />
+      <Path d="M8.2 12.3l2.6 2.6 5-5.4" />
+    </Svg>
+  );
+}
+
+/** What the server holds: a stack of drives. */
+export function ServerIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={4} y={4.5} width={16} height={6.5} rx={2} />
+      <Rect x={4} y={13} width={16} height={6.5} rx={2} />
+      <Line x1={7.5} y1={7.75} x2={8} y2={7.75} />
+      <Line x1={7.5} y1={16.25} x2={8} y2={16.25} />
+    </Svg>
+  );
+}
+
+export function FlagIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M5 21V4" />
+      <Path d="M5 4h11l-2 4 2 4H5" />
+    </Svg>
+  );
+}

@@ -65,7 +65,22 @@ import {
 } from '../../modules/audio-session-expo/src';
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
-import { MoreIcon, PaperclipIcon, PhoneIcon, TrashIcon, MicIcon, SendIcon, PeopleIcon, SmileIcon } from '../components/icons';
+import {
+  MoreIcon,
+  PaperclipIcon,
+  PhoneIcon,
+  TrashIcon,
+  MicIcon,
+  SendIcon,
+  PeopleIcon,
+  SmileIcon,
+  ReplyIcon,
+  CopyIcon,
+  PencilIcon,
+  ServerIcon,
+  FlagIcon,
+} from '../components/icons';
+import { MessageMenu, type MessageMenuAnchor, type MessageMenuItem } from '../components/MessageMenu';
 import { startCall, useCallStore } from '../calls/callManager';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor, initialsFor } from '../theme/avatarColors';
@@ -1907,100 +1922,145 @@ export function ConversationScreen({ route, navigation }: Props) {
   // Long-press used to delete outright. Now that there are two things you can
   // do to a message it opens a menu instead -- deleting is destructive and
   // should not sit one tap away from replying.
+  // The long-press menu (components/MessageMenu.tsx). Each bubble registers
+  // itself here so the menu can lift the message from where it is on screen.
+  const bubbleRefs = useRef(new Map<string, View>());
+  const [menuFor, setMenuFor] = useState<{ message: DecryptedMessage; anchor: MessageMenuAnchor } | null>(null);
+
   const handleMessageActions = useCallback(
     (messageId: string) => {
-      // A message that never reached the server has no row to delete, and
-      // nothing to reply to yet -- dropping it locally is the only sensible
-      // action, and deleteMessage() below already tolerates that.
       const message = messages.find((m) => m.id === messageId);
-      // Editing is offered only for your own messages that actually reached
-      // the server. Editing one that never arrived is just typing it again,
-      // and there is nothing on the other side to correct.
-      // Not offered for voice: there is no way to edit a recording, and the
-      // edit path would replace it with empty text.
-      const canEdit =
-        message?.isMine === true &&
-        !messageId.startsWith('local-') &&
-        !message.audioBase64 &&
-        // Nor for images or files: there is no text to change, and an edit
-        // would replace them with an empty message.
-        !message.image &&
-        !message.file &&
-        !message.location &&
-        // A sticker has no text of its own to change.
-        !message.sticker;
-
-      showMenu(t('conversation.messageActionsTitle'), undefined, [
-        {
-          text: t('conversation.react'),
-          onPress: () =>
-            showMenu(t('conversation.reactTitle'), undefined, [
-              ...REACTION_EMOJIS.map((emoji) => ({
-                text: emoji,
-                onPress: () => void handleReact(messageId, emoji),
-              })),
-              { text: t('conversation.cancel'), style: 'cancel' as const },
-            ]),
-        },
-        { text: t('conversation.reply'), onPress: () => setReplyToId(messageId) },
-        // Not offered for a voice message, whose text is empty -- a menu item
-        // that copies nothing is worse than no menu item.
-        ...(message?.plaintext?.trim()
-          ? [
-              {
-                text: t('conversation.copy'),
-                onPress: () =>
-                  void copyToClipboard(message.plaintext, t('conversation.messageCopied')),
-              },
-            ]
-          : []),
-        ...(canEdit
-          ? [
-              {
-                text: t('conversation.edit'),
-                onPress: () => {
-                  setEditingId(messageId);
-                  setReplyToId(null);
-                  setInputText(message?.plaintext ?? '');
-                  inputRef.current?.focus();
-                },
-              },
-            ]
-          : []),
-        // Only for a message that reached the server; a local one has
-        // nothing there to show.
-        ...(message && !messageId.startsWith('local-')
-          ? [
-              {
-                text: t('conversation.serverView'),
-                onPress: () =>
-                  navigation.navigate('MessageServerView', {
-                    messageId,
-                    isMine: message.isMine === true,
-                    sentAt: message.createdAt,
-                    attachment: message.file ? 'file' : message.image ? 'photo' : undefined,
-                  }),
-              },
-            ]
-          : []),
-        ...(message && message.isMine !== true && !message.notice && !messageId.startsWith('local-')
-          ? [
-              {
-                text: t('conversation.reportMessage'),
-                onPress: () => handleReportMessage(message),
-              },
-            ]
-          : []),
-        {
-          text: t('conversation.deleteConfirm'),
-          style: 'destructive',
-          onPress: () => handleDeleteMessage(messageId),
-        },
-        { text: t('conversation.cancel'), style: 'cancel' },
-      ]);
+      if (!message) return;
+      hapticLight();
+      const node = bubbleRefs.current.get(messageId);
+      if (!node) {
+        setMenuFor({ message, anchor: { x: 16, y: 200, width: 0, height: 0 } });
+        return;
+      }
+      node.measureInWindow((x, y, width, height) => {
+        setMenuFor({ message, anchor: { x, y, width, height } });
+      });
     },
-    [copyToClipboard, handleDeleteMessage, handleReact, handleReportMessage, messages, navigation, t],
+    [messages],
   );
+
+  const closeMenuThen = useCallback((run: () => void) => {
+    setMenuFor(null);
+    // After the menu's own fade: on iOS an alert or another sheet asked for
+    // while a modal is still closing is silently dropped.
+    setTimeout(run, 260);
+  }, []);
+
+  const menuItems = useMemo((): MessageMenuItem[] => {
+    if (!menuFor) return [];
+    const message = menuFor.message;
+    const messageId = message.id;
+    const isLocal = messageId.startsWith('local-');
+    // Editing is offered only for your own messages that actually reached
+    // the server. Editing one that never arrived is just typing it again,
+    // and there is nothing on the other side to correct. Not for voice,
+    // images, files, places or stickers: there is no text of their own to
+    // change, and an edit would replace them with an empty message.
+    const canEdit =
+      message.isMine === true &&
+      !isLocal &&
+      !message.audioBase64 &&
+      !message.image &&
+      !message.file &&
+      !message.location &&
+      !message.sticker;
+    const icon = (Icon: typeof ReplyIcon) => (color: string) => <Icon size={20} color={color} />;
+    const items: MessageMenuItem[] = [
+      {
+        key: 'reply',
+        label: t('conversation.reply'),
+        icon: icon(ReplyIcon),
+        onPress: () => closeMenuThen(() => setReplyToId(messageId)),
+      },
+    ];
+    // Not offered for a voice message, whose text is empty: a menu item that
+    // copies nothing is worse than no menu item.
+    if (message.plaintext?.trim()) {
+      items.push({
+        key: 'copy',
+        label: t('conversation.copy'),
+        icon: icon(CopyIcon),
+        onPress: () =>
+          closeMenuThen(() => void copyToClipboard(message.plaintext, t('conversation.messageCopied'))),
+      });
+    }
+    if (canEdit) {
+      items.push({
+        key: 'edit',
+        label: t('conversation.edit'),
+        icon: icon(PencilIcon),
+        onPress: () =>
+          closeMenuThen(() => {
+            setEditingId(messageId);
+            setReplyToId(null);
+            setInputText(message.plaintext ?? '');
+            inputRef.current?.focus();
+          }),
+      });
+    }
+    // Only for a message that reached the server; a local one has nothing
+    // there to show.
+    if (!isLocal) {
+      items.push({
+        key: 'server',
+        label: t('conversation.serverView'),
+        icon: icon(ServerIcon),
+        onPress: () =>
+          closeMenuThen(() =>
+            navigation.navigate('MessageServerView', {
+              messageId,
+              isMine: message.isMine === true,
+              sentAt: message.createdAt,
+              attachment: message.file ? 'file' : message.image ? 'photo' : undefined,
+            }),
+          ),
+      });
+    }
+    if (message.isMine !== true && !message.notice && !isLocal) {
+      items.push({
+        key: 'report',
+        label: t('conversation.reportMessage'),
+        icon: icon(FlagIcon),
+        onPress: () => closeMenuThen(() => handleReportMessage(message)),
+      });
+    }
+    items.push({
+      key: 'delete',
+      label: t('conversation.deleteConfirm'),
+      icon: icon(TrashIcon),
+      destructive: true,
+      onPress: () => closeMenuThen(() => handleDeleteMessage(messageId)),
+    });
+    return items;
+  }, [menuFor, closeMenuThen, copyToClipboard, handleDeleteMessage, handleReportMessage, navigation, t]);
+
+  // The message as it looked, lifted above the frosted screen. A copy rather
+  // than the real bubble: drawn again here, so the long text, a photo or a
+  // voice message become their one-line description.
+  const menuPreview = menuFor ? (
+    menuFor.message.sticker && hasSticker(menuFor.message.sticker) ? (
+      <StickerView id={menuFor.message.sticker} size={120} />
+    ) : (
+      <View
+        style={[
+          styles.messageBubble,
+          { maxWidth: '100%' },
+          menuFor.message.isMine === true
+            ? [styles.messageBubbleMine, { backgroundColor: colors.accent }]
+            : [styles.messageBubbleTheirs, { backgroundColor: colors.surface }],
+        ]}
+      >
+        <Text style={{ color: menuFor.message.isMine === true ? colors.onAccent : colors.textPrimary, fontSize: 16 }}>
+          {quotePreview(menuFor.message, t)}
+        </Text>
+      </View>
+    )
+  ) : null;
 
   // Lets an arriving notification know it has nothing to announce while this
   // conversation is being read. Cleared on the way out, so leaving the screen
@@ -2390,6 +2450,10 @@ export function ConversationScreen({ route, navigation }: Props) {
               </View>
             ) : (
             <Pressable
+              ref={(node) => {
+                if (node) bubbleRefs.current.set(item.id, node as unknown as View);
+                else bubbleRefs.current.delete(item.id);
+              }}
               onLongPress={() => handleMessageActions(item.id)}
               delayLongPress={350}
               style={[
@@ -3118,6 +3182,26 @@ export function ConversationScreen({ route, navigation }: Props) {
           </Pressable>
         </Modal>
         <Animated.View style={{ height: keyboardSpacer }} />
+        <MessageMenu
+          anchor={menuFor?.anchor ?? null}
+          isMine={menuFor?.message.isMine === true}
+          preview={menuPreview}
+          reactions={
+            menuFor && !menuFor.message.id.startsWith('local-')
+              ? {
+                  emojis: REACTION_EMOJIS,
+                  current: menuFor.message.reactions?.mine,
+                  onReact: (emoji) => {
+                    const id = menuFor.message.id;
+                    setMenuFor(null);
+                    void handleReact(id, emoji);
+                  },
+                }
+              : undefined
+          }
+          items={menuItems}
+          onClose={() => setMenuFor(null)}
+        />
       </SafeAreaView>
     </View>
   );
