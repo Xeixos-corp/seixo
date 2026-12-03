@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useSeixoNewsStore, unreadSeixoNews } from '../store/seixoNewsStore';
@@ -7,6 +7,9 @@ import { BellOffIcon, VerifiedBadge } from './icons';
 
 /** The blue of a verification badge, the same in both themes: people know it. */
 export const VERIFIED_BLUE = '#378ADD';
+
+/** The app icon's pebble, cropped for a round avatar. */
+export const SEIXO_AVATAR = require('../../assets/seixo-avatar.png');
 
 type Props = { onPress: () => void };
 
@@ -35,9 +38,8 @@ export function SeixoNewsRow({ onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={t('seixoNews.badgeLabel')}
     >
-      <View style={[styles.avatar, { backgroundColor: colors.accent }]}>
-        <Text style={[styles.initial, { color: colors.onAccent }]}>S</Text>
-      </View>
+      {/* The app's own logo, so the conversation is recognisably Seixo's. */}
+      <Image source={SEIXO_AVATAR} style={styles.avatar} accessibilityIgnoresInvertColors />
       <View style={styles.body}>
         <View style={styles.topLine}>
           <Text style={[styles.name, { color: colors.textPrimary }, unread ? styles.nameUnread : null]}>
@@ -69,8 +71,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginBottom: 8,
   },
-  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 18, fontWeight: '700' },
+  avatar: { width: 46, height: 46, borderRadius: 23 },
   body: { flex: 1, minWidth: 0 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { fontSize: 16 },
