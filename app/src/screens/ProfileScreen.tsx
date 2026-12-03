@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +27,12 @@ export function ProfileScreen() {
   const setPhoto = useProfileStore((state) => state.setPhoto);
   const setAudience = useProfileStore((state) => state.setAudience);
   const toggleAllowed = useProfileStore((state) => state.toggleAllowed);
-  const contacts = useConversationsStore((state) =>
-    state.conversations.filter((c) => !c.isGroup && c.peerUserId && c.peerUserId !== DEMO_ACCOUNT_ID),
+  // Filtered outside the selector: a selector that returns a new array every
+  // time makes the screen redraw without end.
+  const conversations = useConversationsStore((state) => state.conversations);
+  const contacts = useMemo(
+    () => conversations.filter((c) => !c.isGroup && c.peerUserId && c.peerUserId !== DEMO_ACCOUNT_ID),
+    [conversations],
   );
 
   // Saved when typing ends, so one change is one update for the others.
