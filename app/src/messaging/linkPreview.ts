@@ -112,10 +112,34 @@ async function smallImage(imageUrl: string): Promise<string | undefined> {
   }
 }
 
+/**
+ * The address actually fetched for a link. A YouTube Short sent the iPhone to
+ * the cookie-consent page while ordinary video links did not (Bruno,
+ * 2026-12-03), so a Short is read as the same video's watch page. Only the
+ * fetch changes: the preview keeps the link as it was written.
+ */
+function addressToFetch(url: string): string {
+  const short = /^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([A-Za-z0-9_-]{6,20})/i.exec(url);
+  return short ? `https://www.youtube.com/watch?v=${short[1]}` : url;
+}
+
+/** A consent or cookie wall, which says nothing about the link itself. */
+function isConsentPage(finalUrl: string): boolean {
+  try {
+    return /^consent\./i.test(new URL(finalUrl).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** A preview for this link, or null when the page offers nothing usable. Never throws. */
 export async function fetchLinkPreview(url: string): Promise<LinkPreview | null> {
   try {
-    const response = await fetchWithTimeout(url);
+    const response = await fetchWithTimeout(addressToFetch(url));
+    if (isConsentPage(response.url)) {
+      if (__DEV__) console.warn('[linkPreview] consent page', url);
+      return null;
+    }
     if (!response.ok) {
       if (__DEV__) console.warn('[linkPreview] page', response.status, url);
       return null;
