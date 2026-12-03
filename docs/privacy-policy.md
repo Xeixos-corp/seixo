@@ -152,7 +152,8 @@ Existe uma conta automática de demonstração, para que a app possa ser experim
 
 - **É nossa, e o servidor faz de telemóvel dela.** Por isso, ao contrário de qualquer outra conversa, **o que escreves à conta de demonstração é decifrado pelo nosso servidor**: ele é a outra ponta da conversa. Lê cada mensagem só para responder, com mensagens de exemplo sempre iguais (uma delas com linguagem ofensiva, para mostrar o filtro), e não guarda nem regista o que leu.
 - **Chamadas à conta de demonstração:** ela atende e devolve-te a tua própria voz, para experimentares uma chamada só com um telemóvel. Para isso, o som passa pelo servidor de chamadas da Cloudflare (SFU), que o decifra para o enviar de volta: **nesta chamada, e só nesta, a voz não vai cifrada de ponta a ponta**. Nada é gravado.
-- **O que guarda:** as chaves da própria conta e, de cada pessoa que lhe escreve, o ID, a sessão cifrada com ela, se já recebeu as mensagens de exemplo e quantas respostas recebeu nesse dia.
+- **O que guarda:** as chaves da própria conta e, de cada pessoa que lhe escreve, o ID, a sessão cifrada com ela, se já recebeu as mensagens de exemplo e o perfil da conta, e quantas respostas recebeu nesse dia.
+- **Tem um perfil próprio**, «Seixo Demo», com uma fotografia de exemplo, que envia a quem lhe escreve, para se ver como aparece um perfil recebido. O teu perfil nunca lhe é enviado.
 - **Nenhuma outra conversa** passa por este código.
 
 ## Os teus direitos
