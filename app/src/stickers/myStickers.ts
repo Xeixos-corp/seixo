@@ -94,3 +94,9 @@ export async function deleteMySticker(sticker: MySticker): Promise<void> {
   useMyStickersStore.getState().remove(sticker.id);
   await FileSystem.deleteAsync(DIR + sticker.fileName, { idempotent: true });
 }
+
+/** Everything made or added here: deleting the account or a panic wipe leaves none behind. */
+export async function deleteAllMyStickers(): Promise<void> {
+  useMyStickersStore.setState({ stickers: [] });
+  await FileSystem.deleteAsync(DIR, { idempotent: true });
+}

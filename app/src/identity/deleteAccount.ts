@@ -1,4 +1,5 @@
 import { requestAccountDeletion } from '../transport/account';
+import { deleteAllMyStickers } from '../stickers/myStickers';
 import { useProfileStore } from '../store/profileStore';
 import { usePeerProfilesStore } from '../store/peerProfilesStore';
 import { supabase } from '../transport/supabaseClient';
@@ -53,6 +54,7 @@ export async function deleteAccountAndAllLocalData(): Promise<void> {
   // The profile belonged to the account; the ones received were shown to it.
   useProfileStore.setState({ name: '', photoBase64: undefined, audience: 'nobody', allowedPeerIds: [], sentByPeer: {} });
   usePeerProfilesStore.setState({ profiles: {}, hidden: [] });
+  void deleteAllMyStickers();
   // The server-side row is already gone (push_tokens cascades from
   // identities, see supabase/migrations/0011_push_tokens_cascade.sql); this
   // just makes sure the next identity on this device registers a fresh token

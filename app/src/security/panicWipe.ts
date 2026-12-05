@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { deleteAllMyStickers } from '../stickers/myStickers';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
@@ -108,6 +109,7 @@ export async function panicWipe(): Promise<void> {
     useAppLockStore.setState({ enabled: false, method: 'device', unlocked: true }),
   );
   await attempt('storage', () => AsyncStorage.clear());
+  await attempt('my stickers', () => deleteAllMyStickers());
 
   // Files: decrypted pictures, recordings, backups written for sharing --
   // all of it lives in the cache directory -- and anything the share
