@@ -25,6 +25,9 @@ type Props = {
   onLongPress: () => void;
 };
 
+/** A sticker someone made is shown smaller and on no background. */
+const STICKER_SIDE = 150;
+
 /**
  * One picture in a conversation.
  *
@@ -48,7 +51,9 @@ export function ImageMessage({ channelId, messageId, image, tint, onLongPress, c
     if (pending && image.keyBase64) fetchImageInBackground(channelId, messageId, image.keyBase64);
   }, [pending, channelId, messageId, image.keyBase64]);
 
-  const scale = Math.min(1, MAX_WIDTH / image.width, MAX_HEIGHT / image.height);
+  const scale = image.sticker
+    ? Math.min(STICKER_SIDE / image.width, STICKER_SIDE / image.height)
+    : Math.min(1, MAX_WIDTH / image.width, MAX_HEIGHT / image.height);
   const size = { width: Math.round(image.width * scale), height: Math.round(image.height * scale) };
 
   const unavailable = image.state === 'unavailable' || broken;
@@ -75,12 +80,12 @@ export function ImageMessage({ channelId, messageId, image, tint, onLongPress, c
         accessibilityRole="image"
         accessibilityLabel={t('conversation.imageLabel')}
       >
-        <View style={[styles.frame, size]}>
+        <View style={[styles.frame, size, image.sticker && styles.stickerFrame]}>
           {showFull ? (
             <Image
               source={{ uri: imageUri(image.fileName as string) }}
               style={size}
-              resizeMode="cover"
+              resizeMode={image.sticker ? 'contain' : 'cover'}
               blurRadius={revealed ? 0 : 30}
               // A file the cache was cleared of, or one that failed to decode.
               onError={() => setBroken(true)}
@@ -143,6 +148,7 @@ function FullScreenImage({ uri, visible, onClose }: { uri: string; visible: bool
 }
 
 const styles = StyleSheet.create({
+  stickerFrame: { backgroundColor: 'transparent' },
   frame: {
     borderRadius: 10,
     overflow: 'hidden',

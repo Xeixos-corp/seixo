@@ -90,7 +90,9 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
       : isImage
       ? last.image?.animated
         ? 'GIF'
-        : t('conversationList.imagePreview')
+        : last.image?.sticker
+          ? t('conversation.stickerLabel')
+          : t('conversationList.imagePreview')
       : last.file
       ? last.file.name
       : isLocation

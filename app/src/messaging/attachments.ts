@@ -187,6 +187,8 @@ export type PreparedImage = {
   previewBase64?: string;
   /** A GIF, kept animated (1.22.0). */
   animated?: boolean;
+  /** A sticker someone made: a PNG, already cleaned when it was made. */
+  sticker?: boolean;
 };
 
 /**
@@ -326,7 +328,7 @@ export async function sealImage(uri: string) {
  * Keeps the sender's own copy, as a file in the same place received pictures
  * go, so it is shown and cleaned up exactly like any other.
  */
-export async function keepOwnCopy(uri: string, extension: '.jpg' | '.gif' = '.jpg'): Promise<string> {
+export async function keepOwnCopy(uri: string, extension: '.jpg' | '.gif' | '.png' = '.jpg'): Promise<string> {
   await FileSystem.makeDirectoryAsync(OPENED_DIR, { intermediates: true });
   const fileName = `${randomName()}${extension}`;
   await FileSystem.moveAsync({ from: uri, to: OPENED_DIR + fileName });

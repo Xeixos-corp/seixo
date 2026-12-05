@@ -15,6 +15,8 @@ export type StoredImage = {
   previewBase64?: string;
   /** A GIF (1.22.0): shown animated, labelled GIF in the list. */
   animated?: boolean;
+  /** A sticker someone made (1.22.0): no bubble, and can be added to one's own. */
+  sticker?: boolean;
   /** Name of the decrypted picture in the attachments cache, once there. */
   fileName?: string;
   /**

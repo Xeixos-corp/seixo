@@ -307,6 +307,7 @@ export function ingestFetchedMessage(
             height: image.height,
             previewBase64: image.previewBase64,
             animated: image.animated,
+            sticker: image.sticker,
           }
         : undefined,
       file: file

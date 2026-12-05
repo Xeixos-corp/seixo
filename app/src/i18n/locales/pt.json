@@ -302,7 +302,14 @@
     "groupPhotoReportTitle": "Denunciar a fotografia do grupo?",
     "groupPhotoReportBody": "A fotografia é enviada ao Seixo para análise, e a conta de quem criou o grupo é a denunciada. Deixa de a ver no teu telemóvel.",
     "reportGroupPhotoContent": "Fotografia de grupo denunciada.",
-    "gifTooLarge": "Este GIF é demasiado grande (máximo 8 MB)."
+    "gifTooLarge": "Este GIF é demasiado grande (máximo 8 MB).",
+    "myStickers": "Os meus stickers",
+    "stickerCreate": "Criar sticker a partir de uma fotografia",
+    "stickerAddToMine": "Adicionar aos meus stickers",
+    "stickerAdded": "Adicionado aos teus stickers.",
+    "stickerFailed": "Não foi possível preparar o sticker.",
+    "stickerRemoveTitle": "Apagar este sticker dos teus?",
+    "stickerRemove": "Apagar"
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

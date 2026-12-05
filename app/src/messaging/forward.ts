@@ -15,7 +15,7 @@ export type ForwardItem =
   | { kind: 'sticker'; sticker: string }
   | { kind: 'location'; latitude: number; longitude: number; accuracyMeters?: number }
   | { kind: 'voice'; audioBase64: string; durationMs: number }
-  | { kind: 'image'; fileName: string; width: number; height: number; animated?: boolean }
+  | { kind: 'image'; fileName: string; width: number; height: number; animated?: boolean; sticker?: boolean }
   | { kind: 'file'; fileName: string; name: string; size: number; mimeType?: string };
 
 /**
@@ -38,6 +38,7 @@ export function forwardItemFor(message: DecryptedMessage): ForwardItem | null {
           width: message.image.width,
           height: message.image.height,
           animated: message.image.animated,
+          sticker: message.image.sticker,
         }
       : null;
   }

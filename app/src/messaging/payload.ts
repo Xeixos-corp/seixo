@@ -213,6 +213,8 @@ type EncodedImage = {
   b?: string;
   /** A GIF, animated (1.22.0). Older builds show its first frame. */
   a?: 1;
+  /** A sticker someone made (1.22.0): drawn without a bubble. Older builds show a photo. */
+  t?: 1;
 };
 
 export type ImagePayload = {
@@ -221,6 +223,7 @@ export type ImagePayload = {
   height: number;
   previewBase64?: string;
   animated?: boolean;
+  sticker?: boolean;
 };
 
 export type FilePayload = {
@@ -337,6 +340,7 @@ export function encodePayload(payload: MessagePayload): string {
       h: payload.image.height,
       b: payload.image.previewBase64,
       a: payload.image.animated ? 1 : undefined,
+      t: payload.image.sticker ? 1 : undefined,
     };
   }
 
@@ -459,6 +463,7 @@ function decodeImage(raw: unknown): ImagePayload | undefined {
     height: image.h,
     previewBase64: typeof image.b === 'string' ? image.b : undefined,
     animated: image.a === 1 ? true : undefined,
+    sticker: image.t === 1 ? true : undefined,
   };
 }
 

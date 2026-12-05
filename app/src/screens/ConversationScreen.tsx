@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createStickerFromLibrary, deleteMySticker, makeSticker, myStickerUri, useMyStickersStore, type MySticker } from '../stickers/myStickers';
 import { pickProfilePhoto } from '../profile/profilePhoto';
 import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { usePeerProfilesStore, useVisibleProfile } from '../store/peerProfilesStore';
@@ -1083,7 +1084,12 @@ export function ConversationScreen({ route, navigation }: Props) {
    * a failed upload is shown on the picture itself rather than hidden.
    */
   const sendPickedImage = useCallback(
-    async (picked: { uri: string; width: number; height: number }, forwarded?: boolean) => {
+    async (
+      picked: { uri: string; width: number; height: number },
+      forwarded?: boolean,
+      /** One of "my stickers": a PNG already cleaned when it was made. */
+      asSticker?: boolean,
+    ) => {
       setSendError(null);
 
       let prepared: Awaited<ReturnType<typeof prepareImage>>;
@@ -1091,10 +1097,14 @@ export function ConversationScreen({ route, navigation }: Props) {
       let fileName: string;
       try {
         // A GIF is cleaned rather than redrawn, so it stays animated.
-        prepared = picked.uri.toLowerCase().endsWith('.gif') ? await prepareGif(picked) : await prepareImage(picked);
+        prepared = asSticker
+          ? { uri: picked.uri, width: picked.width, height: picked.height, sticker: true }
+          : picked.uri.toLowerCase().endsWith('.gif')
+            ? await prepareGif(picked)
+            : await prepareImage(picked);
         // Sealed before the copy is kept: keeping it moves the file.
         sealed = await sealImage(prepared.uri);
-        fileName = await keepOwnCopy(prepared.uri, prepared.animated ? '.gif' : '.jpg');
+        fileName = await keepOwnCopy(prepared.uri, prepared.sticker ? '.png' : prepared.animated ? '.gif' : '.jpg');
       } catch (error) {
         console.error('[ConversationScreen] could not prepare the image', error);
         setSendError(
@@ -1112,6 +1122,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         height: prepared.height,
         previewBase64: prepared.previewBase64,
         animated: prepared.animated,
+        sticker: prepared.sticker,
         fileName,
       };
       const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -1140,6 +1151,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               height: prepared.height,
               previewBase64: prepared.previewBase64,
               animated: prepared.animated,
+              sticker: prepared.sticker,
             },
             // The lifetime on the phones rides inside the encryption; the
             // server's copy is capped at a day whatever was chosen.
@@ -1373,6 +1385,35 @@ export function ConversationScreen({ route, navigation }: Props) {
     },
     [channelId, transmit, ttlSeconds, addMessage, replaceMessage, setMessageStatus, scheduleExpiry],
   );
+
+  // Stickers people made themselves (stickers/myStickers.ts).
+  const myStickers = useMyStickersStore((state) => state.stickers);
+  const sendMySticker = useCallback(
+    async (mine: MySticker) => {
+      setShowStickers(false);
+      hapticSelection();
+      // A copy: the send consumes the file it is given, and the sticker stays.
+      const copy = `${FileSystem.cacheDirectory}sticker-${Date.now()}.png`;
+      try {
+        await FileSystem.copyAsync({ from: myStickerUri(mine.fileName), to: copy });
+        await sendPickedImage({ uri: copy, width: mine.width, height: mine.height }, false, true);
+      } catch (error) {
+        console.error('[ConversationScreen] failed to send my sticker', error);
+        setSendError(t('conversation.stickerFailed'));
+      }
+    },
+    [sendPickedImage, t],
+  );
+  const createMySticker = useCallback(() => {
+    void createStickerFromLibrary()
+      .then((made) => {
+        if (made !== 'cancelled') hapticSuccess();
+      })
+      .catch((error) => {
+        console.warn('[ConversationScreen] could not make a sticker', error);
+        Alert.alert(t('conversation.stickerFailed'));
+      });
+  }, [t]);
 
   /** Sends a place, once it is agreed to, or when forwarded. */
   const sendLocationNow = useCallback(
@@ -2195,6 +2236,23 @@ export function ConversationScreen({ route, navigation }: Props) {
         onPress: () => closeMenuThen(() => setReplyToId(messageId)),
       },
     ];
+    if (message.image?.sticker && message.image.fileName) {
+      const image = message.image;
+      items.push({
+        key: 'add-sticker',
+        label: t('conversation.stickerAddToMine'),
+        icon: icon(SmileIcon),
+        onPress: () =>
+          closeMenuThen(() => {
+            makeSticker(imageUri(image.fileName as string), image.width, image.height)
+              .then(() => Alert.alert(t('conversation.stickerAdded')))
+              .catch((error) => {
+                console.warn('[ConversationScreen] could not add the sticker', error);
+                Alert.alert(t('conversation.stickerFailed'));
+              });
+          }),
+      });
+    }
     const forwardable = forwardItemFor(message);
     if (forwardable) {
       items.push({
@@ -2572,9 +2630,9 @@ export function ConversationScreen({ route, navigation }: Props) {
           await sendVoiceMessage(item.audioBase64, item.durationMs, undefined, undefined, true);
           return;
         case 'image': {
-          const copy = `${FileSystem.cacheDirectory}forward-${Date.now()}${item.animated ? '.gif' : '.jpg'}`;
+          const copy = `${FileSystem.cacheDirectory}forward-${Date.now()}${item.sticker ? '.png' : item.animated ? '.gif' : '.jpg'}`;
           await FileSystem.copyAsync({ from: imageUri(item.fileName), to: copy });
-          await sendPickedImage({ uri: copy, width: item.width, height: item.height }, true);
+          await sendPickedImage({ uri: copy, width: item.width, height: item.height }, true, item.sticker);
           return;
         }
         case 'file': {
@@ -2825,16 +2883,16 @@ export function ConversationScreen({ route, navigation }: Props) {
                   ? [styles.messageBubbleMine, { backgroundColor: colors.accent }]
                   : [styles.messageBubbleTheirs, { backgroundColor: colors.surface }],
                 // A sticker stands on its own, with no bubble behind it.
-                item.sticker && hasSticker(item.sticker) ? styles.stickerBubble : null,
+                (item.sticker && hasSticker(item.sticker)) || item.image?.sticker ? styles.stickerBubble : null,
               ]}
             >
               {item.forwarded ? (
                 <View style={styles.forwardedLabel}>
-                  <ForwardIcon size={13} color={item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary} />
+                  <ForwardIcon size={13} color={item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary} />
                   <Text
                     style={[
                       styles.forwardedText,
-                      { color: item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary },
+                      { color: item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary },
                     ]}
                   >
                     {t('conversation.forwardedLabel')}
@@ -3013,7 +3071,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               <Text
                 style={[
                   styles.messageExpiry,
-                  { color: item.isMine === true && !item.sticker ? colors.onAccent : colors.textSecondary },
+                  { color: item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary },
                   item.isMine === true && styles.messageExpiryMine,
                 ]}
               >
@@ -3396,6 +3454,34 @@ export function ConversationScreen({ route, navigation }: Props) {
               style={[styles.stickerSheet, { backgroundColor: colors.surface, paddingBottom: 12 + insets.bottom }]}
               onPress={() => undefined}
             >
+              <Text style={[styles.membersTitle, { color: colors.textPrimary }]}>{t('conversation.myStickers')}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.myStickerRow}>
+                <Pressable
+                  onPress={createMySticker}
+                  style={[styles.myStickerCell, styles.myStickerAdd, { borderColor: colors.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('conversation.stickerCreate')}
+                >
+                  <Text style={{ color: colors.accent, fontSize: 30 }}>+</Text>
+                </Pressable>
+                {myStickers.map((mine) => (
+                  <Pressable
+                    key={mine.id}
+                    onPress={() => void sendMySticker(mine)}
+                    onLongPress={() =>
+                      Alert.alert(t('conversation.stickerRemoveTitle'), undefined, [
+                        { text: t('conversation.cancel'), style: 'cancel' },
+                        { text: t('conversation.stickerRemove'), style: 'destructive', onPress: () => void deleteMySticker(mine) },
+                      ])
+                    }
+                    style={({ pressed }) => [styles.myStickerCell, pressed && { backgroundColor: colors.surfaceAlt }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('conversation.stickerLabel')}
+                  >
+                    <Image source={{ uri: myStickerUri(mine.fileName) }} style={styles.myStickerImage} resizeMode="contain" />
+                  </Pressable>
+                ))}
+              </ScrollView>
               <Text style={[styles.membersTitle, { color: colors.textPrimary }]}>{t('conversation.stickerSheetTitle')}</Text>
               <View style={styles.stickerGrid}>
                 {STICKERS.map((sticker) => (
@@ -4115,6 +4201,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 6,
   },
+  myStickerRow: { gap: 8, paddingBottom: 10 },
+  myStickerCell: { width: 72, height: 72, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  myStickerAdd: { borderWidth: 1.5, borderStyle: 'dashed' },
+  myStickerImage: { width: 64, height: 64 },
   stickerCell: {
     width: '24%',
     aspectRatio: 1,
