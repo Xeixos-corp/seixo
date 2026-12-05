@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { emojiOnlyCount, jumboEmojiSize } from '../messaging/emojiOnly';
 import { createStickerFromLibrary, deleteMySticker, makeSticker, myStickerUri, useMyStickersStore, type MySticker } from '../stickers/myStickers';
 import { pickProfilePhoto } from '../profile/profilePhoto';
 import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
@@ -174,6 +175,17 @@ function quotePreview(message: DecryptedMessage | undefined, t: TFunction): stri
 }
 
 const NO_MESSAGES: DecryptedMessage[] = [];
+
+/**
+ * The size to draw a message made only of 1 to 3 emoji, without a bubble, or
+ * null for an ordinary bubble (messaging/emojiOnly.ts). A reply keeps its
+ * bubble: the quoted message is drawn inside it.
+ */
+function jumboSize(item: DecryptedMessage): number | null {
+  if (item.audioBase64 || item.image || item.file || item.location || item.sticker) return null;
+  if (item.replyToId || item.linkPreview || item.notice || item.forwarded) return null;
+  return jumboEmojiSize(emojiOnlyCount(item.plaintext));
+}
 
 const TTL_OPTIONS: Array<{ key: string; seconds: number }> = [
   { key: '30s', seconds: 30 },
@@ -2883,16 +2895,18 @@ export function ConversationScreen({ route, navigation }: Props) {
                   ? [styles.messageBubbleMine, { backgroundColor: colors.accent }]
                   : [styles.messageBubbleTheirs, { backgroundColor: colors.surface }],
                 // A sticker stands on its own, with no bubble behind it.
-                (item.sticker && hasSticker(item.sticker)) || item.image?.sticker ? styles.stickerBubble : null,
+                (item.sticker && hasSticker(item.sticker)) || item.image?.sticker || jumboSize(item) !== null
+                  ? styles.stickerBubble
+                  : null,
               ]}
             >
               {item.forwarded ? (
                 <View style={styles.forwardedLabel}>
-                  <ForwardIcon size={13} color={item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary} />
+                  <ForwardIcon size={13} color={item.isMine === true && !item.sticker && !item.image?.sticker && jumboSize(item) === null ? colors.onAccent : colors.textSecondary} />
                   <Text
                     style={[
                       styles.forwardedText,
-                      { color: item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary },
+                      { color: item.isMine === true && !item.sticker && !item.image?.sticker && jumboSize(item) === null ? colors.onAccent : colors.textSecondary },
                     ]}
                   >
                     {t('conversation.forwardedLabel')}
@@ -3005,7 +3019,16 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Text>
               </Pressable>
               ) : (
-              <Text style={[styles.messageText, { color: item.isMine === true ? colors.onAccent : colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.messageText,
+                  { color: item.isMine === true ? colors.onAccent : colors.textPrimary },
+                  jumboSize(item) !== null && {
+                    fontSize: jumboSize(item) as number,
+                    lineHeight: Math.round((jumboSize(item) as number) * 1.2),
+                  },
+                ]}
+              >
                 {splitLinks(item.plaintext).map((segment, index) =>
                   segment.url ? (
                     <Text
@@ -3071,7 +3094,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               <Text
                 style={[
                   styles.messageExpiry,
-                  { color: item.isMine === true && !item.sticker && !item.image?.sticker ? colors.onAccent : colors.textSecondary },
+                  { color: item.isMine === true && !item.sticker && !item.image?.sticker && jumboSize(item) === null ? colors.onAccent : colors.textSecondary },
                   item.isMine === true && styles.messageExpiryMine,
                 ]}
               >
