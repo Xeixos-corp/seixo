@@ -3800,6 +3800,8 @@ const styles = StyleSheet.create({
   securityWarning: {
     marginHorizontal: 16,
     marginTop: 8,
+    // It sat flush on the timer band below (Bruno, 2026-12-05).
+    marginBottom: 8,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 10,
     paddingHorizontal: 12,
