@@ -197,6 +197,30 @@ final class CallCoordinator: NSObject, PKPushRegistryDelegate, CXProviderDelegat
     completion: @escaping () -> Void
   ) {
     let callId = (payload.dictionaryPayload["c"] as? String) ?? ""
+
+    // The caller gave up before this phone answered (1.22.0). With the phone
+    // locked, the app may never get to read the caller's encrypted "end", so
+    // the server sends this second push and the ringing stops here. The
+    // server sends it only to phones whose app says it understands it
+    // (src/calls/callPush.ts): an older app would take it for a new call.
+    if payload.dictionaryPayload["end"] != nil {
+      if active[callId] != nil {
+        end(callId: callId, reason: "remote")
+        send("onRemoteEnd", ["callId": callId])
+        completion()
+        return
+      }
+      // Nothing ringing for it (the call push never arrived, or the call is
+      // already over). iOS still requires every VoIP push to report a call,
+      // so one is reported and ended at once.
+      let stray = Self.uuid(for: callId) ?? UUID()
+      provider.reportNewIncomingCall(with: stray, update: neutralUpdate(name: nil)) { _ in
+        self.provider.reportCall(with: stray, endedAt: Date(), reason: .remoteEnded)
+        completion()
+      }
+      return
+    }
+
     // Required by iOS even when the push is unusable: report something, then
     // end it at once, rather than not report and be penalised.
     let uuid = Self.uuid(for: callId) ?? UUID()

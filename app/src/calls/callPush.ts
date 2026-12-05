@@ -45,6 +45,11 @@ export async function upsertVoipToken(userId: string, token: string): Promise<vo
       // token to the sandbox got "BadDeviceToken" (2026-11-22). The column
       // stays for a build ever signed for development.
       sandbox: false,
+      // This app understands the "stopped ringing" push (1.22.0), stated
+      // for this very token: if the same account later registers a token
+      // from an older app, the two no longer match and the server does not
+      // send it there, where it would ring as a new call (migration 0046).
+      cancel_ok_for: Platform.OS === 'ios' ? token : null,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },

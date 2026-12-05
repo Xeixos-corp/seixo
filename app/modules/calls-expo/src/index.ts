@@ -67,6 +67,8 @@ export type CallKitEvent =
   | { type: 'incoming'; callId: string }
   | { type: 'answer'; callId: string }
   | { type: 'end'; callId: string }
+  /** The caller gave up and the server's "stopped" push ended the ringing (1.22.0). */
+  | { type: 'remoteEnd'; callId: string }
   | { type: 'mute'; callId: string; muted: boolean }
   | { type: 'reset' }
   | { type: 'audioActivated' }
@@ -80,6 +82,7 @@ export function onCallKitEvent(listener: (event: CallKitEvent) => void): () => v
     ['onIncomingCall', (b) => ({ type: 'incoming', callId: String(b.callId ?? '') })],
     ['onAnswer', (b) => ({ type: 'answer', callId: String(b.callId ?? '') })],
     ['onEnd', (b) => ({ type: 'end', callId: String(b.callId ?? '') })],
+    ['onRemoteEnd', (b) => ({ type: 'remoteEnd', callId: String(b.callId ?? '') })],
     ['onMute', (b) => ({ type: 'mute', callId: String(b.callId ?? ''), muted: b.muted === true })],
     ['onReset', () => ({ type: 'reset' })],
     ['onAudioActivated', () => ({ type: 'audioActivated' })],

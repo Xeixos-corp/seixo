@@ -6,7 +6,7 @@ public class CallsExpoModule: Module {
     Name("CallsExpo")
 
     Events(
-      "onVoipToken", "onIncomingCall", "onAnswer", "onEnd", "onMute",
+      "onVoipToken", "onIncomingCall", "onAnswer", "onEnd", "onRemoteEnd", "onMute",
       "onReset", "onAudioActivated", "onAudioDeactivated"
     )
 

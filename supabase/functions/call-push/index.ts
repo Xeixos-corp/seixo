@@ -195,16 +195,19 @@ Deno.serve(async (req: Request) => {
     channel: channelId,
   });
   if (targetError) return json(500, { error: "lookup failed" });
-  const target = (targets ?? [])[0] as { token: string; topic: string; sandbox: boolean } | undefined;
+  const target = (targets ?? [])[0] as
+    | { token: string; topic: string; sandbox: boolean; cancel_ok: boolean }
+    | undefined;
   // Not a member, not a two-person conversation, blocked, or the other phone
   // has no VoIP token: all look the same from outside, on purpose.
   if (!target) return json(200, { sent: false });
 
   const cancel = body.cancel === true;
   if (target.topic === "android") return await sendFcm(admin, target.token, callId, cancel);
-  // An iPhone woken by the first push reads the caller's encrypted "end"
-  // itself; nothing to send.
-  if (cancel) return json(200, { sent: false });
+  // An iPhone stops ringing from a second push only if its app understands
+  // it (1.22.0, migration 0046): an older app would ring again, taking it
+  // for a new call, so those are left to the caller's encrypted "end".
+  if (cancel && !target.cancel_ok) return json(200, { sent: false });
 
   if (!Deno.env.get("APNS_KEY_P8") || !Deno.env.get("APNS_KEY_ID") || !Deno.env.get("APNS_TEAM_ID")) {
     return json(503, { error: "calls push not configured" });
@@ -222,7 +225,10 @@ Deno.serve(async (req: Request) => {
       // ringing on the caller's side; better never than late.
       "apns-expiration": String(Math.floor(Date.now() / 1000) + 40),
     },
-    body: JSON.stringify({ c: callId }),
+    // `end`: the caller gave up; the app ends the ringing call
+    // (modules/calls-expo/ios/CallCoordinator.swift). Still only the call's
+    // random id, nothing else.
+    body: JSON.stringify(cancel ? { c: callId, end: 1 } : { c: callId }),
   });
 
   if (response.status === 200) return json(200, { sent: true });

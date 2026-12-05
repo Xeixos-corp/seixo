@@ -789,6 +789,13 @@ export function startCallKitBridge(onVoipToken: (token: string) => void): void {
         if (state.callId === event.callId) hangUp();
         else finishedCalls.add(event.callId);
         return;
+      case 'remoteEnd':
+        // CallKit has already stopped ringing. A call the app had picked up
+        // ends here as missed, with nothing sent back: the caller is gone.
+        // One the app never saw is left to the caller's encrypted "end",
+        // which logs it as missed when it is read.
+        if (state.callId === event.callId) finish('missed');
+        return;
       case 'mute':
         if (state.callId === event.callId && state.muted !== event.muted) applyMute(event.muted);
         return;
