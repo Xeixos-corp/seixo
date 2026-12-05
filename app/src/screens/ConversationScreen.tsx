@@ -121,6 +121,8 @@ import {
   pickFile,
   pickImage,
   prepareImage,
+  prepareGif,
+  GifTooLargeError,
   sealImage,
   uploadSealed,
   type PickedFile,
@@ -1088,16 +1090,19 @@ export function ConversationScreen({ route, navigation }: Props) {
       let sealed: Awaited<ReturnType<typeof sealImage>>;
       let fileName: string;
       try {
-        prepared = await prepareImage(picked);
+        // A GIF is cleaned rather than redrawn, so it stays animated.
+        prepared = picked.uri.toLowerCase().endsWith('.gif') ? await prepareGif(picked) : await prepareImage(picked);
         // Sealed before the copy is kept: keeping it moves the file.
         sealed = await sealImage(prepared.uri);
-        fileName = await keepOwnCopy(prepared.uri);
+        fileName = await keepOwnCopy(prepared.uri, prepared.animated ? '.gif' : '.jpg');
       } catch (error) {
         console.error('[ConversationScreen] could not prepare the image', error);
         setSendError(
           error instanceof ImageMetadataError
             ? t('conversation.imageMetadataRefused')
-            : t('conversation.imagePrepareFailed'),
+            : error instanceof GifTooLargeError
+              ? t('conversation.gifTooLarge')
+              : t('conversation.imagePrepareFailed'),
         );
         return;
       }
@@ -1106,6 +1111,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         width: prepared.width,
         height: prepared.height,
         previewBase64: prepared.previewBase64,
+        animated: prepared.animated,
         fileName,
       };
       const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -1133,6 +1139,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               width: prepared.width,
               height: prepared.height,
               previewBase64: prepared.previewBase64,
+              animated: prepared.animated,
             },
             // The lifetime on the phones rides inside the encryption; the
             // server's copy is capped at a day whatever was chosen.
@@ -2565,7 +2572,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           await sendVoiceMessage(item.audioBase64, item.durationMs, undefined, undefined, true);
           return;
         case 'image': {
-          const copy = `${FileSystem.cacheDirectory}forward-${Date.now()}.jpg`;
+          const copy = `${FileSystem.cacheDirectory}forward-${Date.now()}${item.animated ? '.gif' : '.jpg'}`;
           await FileSystem.copyAsync({ from: imageUri(item.fileName), to: copy });
           await sendPickedImage({ uri: copy, width: item.width, height: item.height }, true);
           return;

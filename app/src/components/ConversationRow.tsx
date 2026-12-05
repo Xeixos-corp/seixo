@@ -88,7 +88,9 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
         ? t('conversation.screenshotNoticeMine')
         : t('conversationList.screenshotPreview')
       : isImage
-      ? t('conversationList.imagePreview')
+      ? last.image?.animated
+        ? 'GIF'
+        : t('conversationList.imagePreview')
       : last.file
       ? last.file.name
       : isLocation

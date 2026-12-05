@@ -13,6 +13,8 @@ export type StoredImage = {
   width: number;
   height: number;
   previewBase64?: string;
+  /** A GIF (1.22.0): shown animated, labelled GIF in the list. */
+  animated?: boolean;
   /** Name of the decrypted picture in the attachments cache, once there. */
   fileName?: string;
   /**

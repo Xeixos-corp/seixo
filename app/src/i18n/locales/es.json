@@ -301,7 +301,8 @@
     "groupPhotoReport": "Denunciar la foto del grupo",
     "groupPhotoReportTitle": "¿Denunciar la foto del grupo?",
     "groupPhotoReportBody": "La foto se envía a Seixo para su revisión, y la cuenta denunciada es la de quien creó el grupo. Dejas de verla en tu teléfono.",
-    "reportGroupPhotoContent": "Foto de grupo denunciada."
+    "reportGroupPhotoContent": "Foto de grupo denunciada.",
+    "gifTooLarge": "Este GIF es demasiado grande (máximo 8 MB)."
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

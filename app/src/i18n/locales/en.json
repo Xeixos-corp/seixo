@@ -301,7 +301,8 @@
     "groupPhotoReport": "Report the group photo",
     "groupPhotoReportTitle": "Report the group photo?",
     "groupPhotoReportBody": "The photo is sent to Seixo for review, and the account of whoever created the group is the one reported. You stop seeing it on your phone.",
-    "reportGroupPhotoContent": "Group photo reported."
+    "reportGroupPhotoContent": "Group photo reported.",
+    "gifTooLarge": "This GIF is too large (8 MB at most)."
   },
   "blockedPeers": {
     "unblockButton": "Unblock",

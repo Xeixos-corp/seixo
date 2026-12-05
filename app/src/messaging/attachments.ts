@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system';
+import { cleanGif, bytesToBase64 } from './gifMetadata';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
@@ -184,6 +185,8 @@ export type PreparedImage = {
   width: number;
   height: number;
   previewBase64?: string;
+  /** A GIF, kept animated (1.22.0). */
+  animated?: boolean;
 };
 
 /**
@@ -241,6 +244,44 @@ export async function prepareImage(picked: { uri: string; width: number; height:
   };
 }
 
+/** Larger GIFs are refused before anything is sealed: they are slow to send and to open. */
+export const MAX_GIF_BYTES = 8 * 1024 * 1024;
+
+export class GifTooLargeError extends Error {
+  constructor() {
+    super('GIF too large');
+    this.name = 'GifTooLargeError';
+  }
+}
+
+/**
+ * A GIF from the gallery, cleaned rather than redrawn so it stays animated
+ * (gifMetadata.ts says what is kept and what is dropped). The picker's copy
+ * is deleted either way, as for a photo.
+ */
+export async function prepareGif(picked: { uri: string }): Promise<PreparedImage> {
+  try {
+    const info = await FileSystem.getInfoAsync(picked.uri);
+    if (!info.exists) throw new Error('GIF not found');
+    if (info.size > MAX_GIF_BYTES) throw new GifTooLargeError();
+    const raw = await FileSystem.readAsStringAsync(picked.uri, { encoding: FileSystem.EncodingType.Base64 });
+    const clean = cleanGif(base64ToBytes(raw));
+    const uri = `${ROOT}gif-${randomName()}.gif`;
+    await FileSystem.makeDirectoryAsync(ROOT, { intermediates: true });
+    await FileSystem.writeAsStringAsync(uri, bytesToBase64(clean.bytes), { encoding: FileSystem.EncodingType.Base64 });
+    // The blurred stand-in shown while it downloads: its first frame.
+    const preview = await manipulateAsync(
+      uri,
+      [{ resize: clean.width >= clean.height ? { width: PREVIEW_SIDE } : { height: PREVIEW_SIDE } }],
+      { compress: 0.4, format: SaveFormat.JPEG, base64: true },
+    );
+    await FileSystem.deleteAsync(preview.uri, { idempotent: true });
+    return { uri, width: clean.width, height: clean.height, previewBase64: preview.base64 ?? undefined, animated: true };
+  } finally {
+    await FileSystem.deleteAsync(picked.uri, { idempotent: true });
+  }
+}
+
 export class ImageMetadataError extends Error {
   constructor(readonly findings: string[]) {
     super(`The image still carries metadata after re-encoding, and was not sent: ${findings.join(', ')}`);
@@ -285,9 +326,9 @@ export async function sealImage(uri: string) {
  * Keeps the sender's own copy, as a file in the same place received pictures
  * go, so it is shown and cleaned up exactly like any other.
  */
-export async function keepOwnCopy(uri: string): Promise<string> {
+export async function keepOwnCopy(uri: string, extension: '.jpg' | '.gif' = '.jpg'): Promise<string> {
   await FileSystem.makeDirectoryAsync(OPENED_DIR, { intermediates: true });
-  const fileName = `${randomName()}.jpg`;
+  const fileName = `${randomName()}${extension}`;
   await FileSystem.moveAsync({ from: uri, to: OPENED_DIR + fileName });
   return fileName;
 }
