@@ -5,7 +5,8 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { base64ToBytes } from '../messaging/jpegMetadata';
 import { pickImage } from '../messaging/attachments';
-import { inspectPngMetadata } from './pngMetadata';
+import { inspectPngMetadata, stripPngMetadata } from './pngMetadata';
+import { bytesToBase64 } from '../messaging/gifMetadata';
 
 /**
  * Stickers people make themselves (1.22.0, Bruno 2026-12-05), as WhatsApp
@@ -67,11 +68,16 @@ export async function makeSticker(sourceUri: string, width: number, height: numb
   const drawn = await manipulateAsync(sourceUri, resize, { format: SaveFormat.PNG });
   try {
     const raw = await FileSystem.readAsStringAsync(drawn.uri, { encoding: FileSystem.EncodingType.Base64 });
-    const findings = inspectPngMetadata(base64ToBytes(raw));
+    // Whatever the encoder added beyond the picture is cut out, then the
+    // result is checked again: what is kept is only what is known to draw.
+    const clean = stripPngMetadata(base64ToBytes(raw));
+    const findings = inspectPngMetadata(clean);
     if (findings.length > 0) throw new StickerMetadataError(findings);
     await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
     const sticker: MySticker = { id: randomId(), fileName: `${randomId()}.png`, width: drawn.width, height: drawn.height };
-    await FileSystem.moveAsync({ from: drawn.uri, to: DIR + sticker.fileName });
+    await FileSystem.writeAsStringAsync(DIR + sticker.fileName, bytesToBase64(clean), {
+      encoding: FileSystem.EncodingType.Base64,
+    });
     useMyStickersStore.getState().add(sticker);
     return sticker;
   } finally {
