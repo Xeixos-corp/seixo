@@ -157,6 +157,12 @@ type Encoded = {
    */
   q?: { n?: string; i?: string; u: string } | { x: 1 };
   /**
+   * A group's photo (1.22.0), set by its owner: `i` a small square JPEG in
+   * base64, or `{ x: 1 }` to remove it. Silent, like the group's name, and
+   * only inside the encryption: the server never sees it.
+   */
+  h?: { i: string } | { x: 1 };
+  /**
    * A voice-call signal: starting a call, answering it, ending it. Calls
    * travel as ordinary Seixo messages, encrypted like any other, so the server
    * sees a row in the conversation and cannot tell a call from a message --
@@ -278,6 +284,7 @@ export type MessagePayload = {
   linkPreview?: LinkPreview;
   forwarded?: boolean;
   profile?: ProfilePayload;
+  groupPhoto?: { photoBase64: string } | { removed: true };
 };
 
 export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: string } | { removed: true };
@@ -305,7 +312,8 @@ export function encodePayload(payload: MessagePayload): string {
     !payload.call &&
     !payload.sticker &&
     !payload.linkPreview &&
-    !payload.profile
+    !payload.profile &&
+    !payload.groupPhoto
   ) {
     // Unchanged wire format for the overwhelmingly common case.
     return payload.text;
@@ -347,6 +355,9 @@ export function encodePayload(payload: MessagePayload): string {
 
   if (payload.sticker) encoded.m = payload.sticker;
   if (payload.forwarded) encoded.o = 1;
+  if (payload.groupPhoto) {
+    encoded.h = 'removed' in payload.groupPhoto ? { x: 1 } : { i: payload.groupPhoto.photoBase64 };
+  }
   if (payload.profile) {
     encoded.q =
       'removed' in payload.profile
@@ -412,6 +423,7 @@ export function decodePayload(raw: string): MessagePayload {
       linkPreview: decodeLinkPreview(parsed.w),
       forwarded: parsed.o === 1 ? true : undefined,
       profile: decodeProfile(parsed.q),
+      groupPhoto: decodeGroupPhoto(parsed.h),
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {
@@ -548,4 +560,15 @@ function decodeProfile(raw: unknown): ProfilePayload | undefined {
     typeof p.i === 'string' && p.i.length <= 160_000 && /^[A-Za-z0-9+/=]+$/.test(p.i) ? p.i : undefined;
   if (!name && !photoBase64) return { removed: true };
   return { name: name || undefined, photoBase64, updatedAt: p.u };
+}
+
+/** A group photo within the size the owner's app makes, or its removal. */
+function decodeGroupPhoto(raw: unknown): { photoBase64: string } | { removed: true } | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const h = raw as { i?: unknown; x?: unknown };
+  if (h.x === 1) return { removed: true };
+  if (typeof h.i === 'string' && h.i.length <= 160_000 && /^[A-Za-z0-9+/=]+$/.test(h.i)) {
+    return { photoBase64: h.i };
+  }
+  return undefined;
 }

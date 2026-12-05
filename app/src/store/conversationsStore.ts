@@ -42,6 +42,8 @@ export type Conversation = {
   memberIds?: string[];
   /** Who may add and remove members. Only they see those controls. */
   ownerId?: string;
+  /** The group's photo, chosen by its owner (1.22.0), as it arrived encrypted. */
+  groupPhotoBase64?: string;
   /**
    * Notifications for this conversation are silenced.
    *
@@ -175,6 +177,7 @@ type ConversationsState = {
     kind: { isGroup: boolean; peerUserId: string; ownerId?: string },
   ) => void;
   setConversationNickname: (channelId: string, nickname: string) => void;
+  setGroupPhoto: (channelId: string, photoBase64: string | undefined) => void;
   /** Records that this conversation has had a message, or was started here. */
   markTalked: (channelId: string) => void;
   /**
@@ -257,6 +260,13 @@ export const useConversationsStore = create<ConversationsState>()(
         set((state) => ({
           conversations: state.conversations.map((c) =>
             c.channelId === channelId ? { ...c, nickname: trimmed || undefined } : c,
+          ),
+        }));
+      },
+      setGroupPhoto: (channelId, photoBase64) => {
+        set((state) => ({
+          conversations: state.conversations.map((c) =>
+            c.channelId === channelId ? { ...c, groupPhotoBase64: photoBase64 } : c,
           ),
         }));
       },

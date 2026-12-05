@@ -292,7 +292,16 @@
     "profileReport": "Denunciar perfil",
     "profileReportTitle": "¿Denunciar este perfil?",
     "profileReportBody": "El nombre y la foto que muestra esta persona se envían a Seixo para su revisión. El perfil queda oculto en tu teléfono.",
-    "reportProfileContent": "Perfil denunciado. Nombre: \"{{name}}\""
+    "reportProfileContent": "Perfil denunciado. Nombre: \"{{name}}\"",
+    "groupPhotoTitle": "Foto del grupo",
+    "groupPhotoAdd": "Añadir foto del grupo",
+    "groupPhotoChange": "Cambiar la foto del grupo",
+    "groupPhotoSent": "Foto del grupo enviada a los miembros.",
+    "groupPhotoFailed": "No se pudo enviar la foto del grupo.",
+    "groupPhotoReport": "Denunciar la foto del grupo",
+    "groupPhotoReportTitle": "¿Denunciar la foto del grupo?",
+    "groupPhotoReportBody": "La foto se envía a Seixo para su revisión, y la cuenta denunciada es la de quien creó el grupo. Dejas de verla en tu teléfono.",
+    "reportGroupPhotoContent": "Foto de grupo denunciada."
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

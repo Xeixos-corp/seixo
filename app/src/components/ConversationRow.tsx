@@ -130,9 +130,11 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
       ]}
     >
       <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
-        {profile?.photoBase64 ? (
+        {(conversation.isGroup ? conversation.groupPhotoBase64 : profile?.photoBase64) ? (
           <Image
-            source={{ uri: `data:image/jpeg;base64,${profile.photoBase64}` }}
+            source={{
+              uri: `data:image/jpeg;base64,${conversation.isGroup ? conversation.groupPhotoBase64 : profile?.photoBase64}`,
+            }}
             style={styles.avatarPhoto}
             accessibilityIgnoresInvertColors
           />

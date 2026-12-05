@@ -21,7 +21,11 @@ export type ProfilePhotoResult =
  * drops everything the original carried besides its pixels (place, camera,
  * time), the same rule as photos sent in a conversation.
  */
-export async function pickProfilePhoto(source: 'camera' | 'library'): Promise<ProfilePhotoResult> {
+export async function pickProfilePhoto(
+  source: 'camera' | 'library',
+  /** 384 for a group's photo: it goes once per member in one message. */
+  side: number = SIDE,
+): Promise<ProfilePhotoResult> {
   const picked = await pickImage(source, true);
   if (picked.kind !== 'picked') return picked;
   try {
@@ -40,7 +44,7 @@ export async function pickProfilePhoto(source: 'camera' | 'library'): Promise<Pr
             },
           ]
         : []),
-      { resize: { width: SIDE, height: SIDE } },
+      { resize: { width: side, height: side } },
     ];
     // A busy picture compresses less: each try is lighter until one fits.
     let photoBase64: string | undefined;

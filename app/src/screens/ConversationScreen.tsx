@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { pickProfilePhoto } from '../profile/profilePhoto';
 import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { usePeerProfilesStore, useVisibleProfile } from '../store/peerProfilesStore';
 import {
@@ -483,6 +484,40 @@ export function ConversationScreen({ route, navigation }: Props) {
     ]);
   }, [channelId, peerUserId, blockPeerNow, t]);
 
+  /**
+   * Reports a group's photo, which only its owner can set: the photo goes as
+   * evidence, the owner is the account reported. Removed here at once.
+   */
+  const handleReportGroupPhoto = useCallback(() => {
+    const group = useConversationsStore.getState().conversations.find((c) => c.channelId === channelId);
+    if (!group?.groupPhotoBase64 || !group.ownerId) return;
+    const photo = group.groupPhotoBase64;
+    const owner = group.ownerId;
+    const submit = async () => {
+      useConversationsStore.getState().setGroupPhoto(channelId, undefined);
+      const file = `${FileSystem.cacheDirectory}report-group-${Date.now()}.jpg`;
+      try {
+        await FileSystem.writeAsStringAsync(file, photo, { encoding: FileSystem.EncodingType.Base64 });
+        await sendReport({
+          channelId,
+          reportedUserId: owner,
+          content: t('conversation.reportGroupPhotoContent'),
+          evidence: { kind: 'photo', uri: file, contentType: 'image/jpeg' },
+        });
+        Alert.alert(t('conversation.reportSentTitle'), t('conversation.reportSentBody'));
+      } catch (error) {
+        console.error('[ConversationScreen] failed to report a group photo', error);
+        setSendError(error instanceof ReportLimitError ? t('conversation.reportLimit') : t('conversation.reportFailed'));
+      } finally {
+        void FileSystem.deleteAsync(file, { idempotent: true });
+      }
+    };
+    Alert.alert(t('conversation.groupPhotoReportTitle'), t('conversation.groupPhotoReportBody'), [
+      { text: t('conversation.cancel'), style: 'cancel' },
+      { text: t('conversation.reportConfirm'), style: 'destructive', onPress: () => void submit() },
+    ]);
+  }, [channelId, t]);
+
   const handleReport = useCallback(() => {
     // A group has no single person to report from the header; the report
     // belongs on the message, which names its sender.
@@ -558,6 +593,9 @@ export function ConversationScreen({ route, navigation }: Props) {
     const items: { label: string; run: () => void; destructive?: boolean }[] = isGroup
       ? [
           { label: t('conversation.membersButton'), run: () => setShowMembers(true) },
+          ...(conversation?.groupPhotoBase64 && conversation.ownerId !== getCurrentUserId()
+            ? [{ label: t('conversation.groupPhotoReport'), run: handleReportGroupPhoto }]
+            : []),
           { label: t('conversation.reportButton'), run: handleReport },
           { label: t('conversation.leaveGroupMenuItem'), run: handleLeaveGroup, destructive: true },
         ]
@@ -578,13 +616,13 @@ export function ConversationScreen({ route, navigation }: Props) {
           { label: t('conversation.blockButton'), run: handleBlock, destructive: true },
         ];
     showActionSheet(items, t('conversation.cancel'));
-  }, [isGroup, handleReport, handleLeaveGroup, handleBlock, receivedProfile, profileHidden, peerUserId, handleReportProfile, t]);
+  }, [isGroup, handleReport, handleLeaveGroup, handleBlock, receivedProfile, profileHidden, peerUserId, handleReportProfile, handleReportGroupPhoto, conversation?.groupPhotoBase64, conversation?.ownerId, t]);
 
   useEffect(() => {
     // The person's colour and initial beside their name (1.20.0 design), as
     // in the list, so the conversation is recognisable at a glance.
     const headerAvatar = avatarColorFor(isGroup ? channelId : peerUserId, colorScheme === 'dark');
-    const headerPhoto = !isGroup ? peerProfile?.photoBase64 : undefined;
+    const headerPhoto = isGroup ? conversation?.groupPhotoBase64 : peerProfile?.photoBase64;
     navigation.setOptions({
       title: conversationName,
       headerTitle: () => (
@@ -660,6 +698,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     colors.textPrimary,
     conversation?.nickname,
     peerProfile,
+    conversation?.groupPhotoBase64,
   ]);
 
   // Drives the per-message countdown labels. Coarse on purpose (10s): the
@@ -1702,6 +1741,48 @@ export function ConversationScreen({ route, navigation }: Props) {
     [channelId, setConversationNickname, transmit, t],
   );
 
+  /**
+   * The group's photo, for everyone (1.22.0). Sent like the name: an
+   * encrypted, silent control message, applied here first. Other phones take
+   * it only from the owner (messaging/ingest.ts).
+   */
+  const announceGroupPhoto = useCallback(
+    async (photoBase64: string | undefined) => {
+      await transmit(
+        encodePayload({ text: '', groupPhoto: photoBase64 ? { photoBase64 } : { removed: true } }),
+        { silent: true },
+      );
+    },
+    [transmit],
+  );
+
+  const setGroupPhoto = useConversationsStore((state) => state.setGroupPhoto);
+  const chooseGroupPhoto = useCallback(() => {
+    const apply = (photoBase64: string | undefined) => {
+      setGroupPhoto(channelId, photoBase64);
+      setMembersNotice(null);
+      announceGroupPhoto(photoBase64)
+        .then(() => setMembersNotice({ kind: 'ok', text: t('conversation.groupPhotoSent') }))
+        .catch((error) => {
+          console.error('[ConversationScreen] failed to announce group photo', error);
+          setMembersNotice({ kind: 'error', text: t('conversation.groupPhotoFailed') });
+        });
+    };
+    const pick = (source: 'camera' | 'library') =>
+      void pickProfilePhoto(source, 384).then((result) => {
+        if (result.kind === 'picked') apply(result.photoBase64);
+        else if (result.kind === 'failed') setMembersNotice({ kind: 'error', text: t('profile.photoFailed') });
+      });
+    showMenu(t('conversation.groupPhotoTitle'), undefined, [
+      { text: t('conversation.attachCamera'), onPress: () => pick('camera') },
+      { text: t('conversation.attachLibrary'), onPress: () => pick('library') },
+      ...(conversation?.groupPhotoBase64
+        ? [{ text: t('profile.photoRemove'), style: 'destructive' as const, onPress: () => apply(undefined) }]
+        : []),
+      { text: t('conversation.cancel'), style: 'cancel' as const },
+    ]);
+  }, [announceGroupPhoto, channelId, conversation?.groupPhotoBase64, setGroupPhoto, t]);
+
   const handleDeleteGroup = useCallback(() => {
     Alert.alert(t('conversation.deleteGroupTitle'), t('conversation.deleteGroupBody'), [
       { text: t('conversation.cancel'), style: 'cancel' },
@@ -1750,6 +1831,8 @@ export function ConversationScreen({ route, navigation }: Props) {
       // unnamed while everyone else saw its name.
       const currentName = conversation?.nickname?.trim();
       if (currentName) await handleRenameGroup(currentName);
+      // The photo too, for the same reason.
+      if (conversation?.groupPhotoBase64) await announceGroupPhoto(conversation.groupPhotoBase64);
     } catch (error) {
       let text: string;
       if (isPeerNotFoundError(error)) text = t('peerId.notFound');
@@ -1760,7 +1843,16 @@ export function ConversationScreen({ route, navigation }: Props) {
     } finally {
       setAddingMember(false);
     }
-  }, [channelId, newMemberId, refreshMembers, t]);
+  }, [
+    channelId,
+    newMemberId,
+    refreshMembers,
+    t,
+    conversation?.nickname,
+    conversation?.groupPhotoBase64,
+    handleRenameGroup,
+    announceGroupPhoto,
+  ]);
 
   /**
    * People this phone already talks to one-to-one, who are not in the group
@@ -3400,6 +3492,29 @@ export function ConversationScreen({ route, navigation }: Props) {
               ) : null}
 
               {isOwner ? (
+                <Pressable
+                  onPress={chooseGroupPhoto}
+                  style={styles.groupPhotoRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('conversation.groupPhotoTitle')}
+                >
+                  {conversation?.groupPhotoBase64 ? (
+                    <Image
+                      source={{ uri: `data:image/jpeg;base64,${conversation.groupPhotoBase64}` }}
+                      style={styles.groupPhotoThumb}
+                    />
+                  ) : (
+                    <View style={[styles.groupPhotoThumb, { backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }]}>
+                      <PeopleIcon size={20} color={colors.textSecondary} />
+                    </View>
+                  )}
+                  <Text style={{ color: colors.accent, fontWeight: '600' }}>
+                    {conversation?.groupPhotoBase64 ? t('conversation.groupPhotoChange') : t('conversation.groupPhotoAdd')}
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {isOwner ? (
                 <View style={styles.addMemberRow}>
                   <TextInput
                     style={[styles.addMemberInput, { color: colors.textPrimary, borderColor: colors.border }]}
@@ -3533,7 +3648,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           onClose={() => setMenuFor(null)}
         />
         <ProfilePhotoViewer
-          photoBase64={showPeerPhoto ? peerProfile?.photoBase64 : undefined}
+          photoBase64={showPeerPhoto ? (isGroup ? conversation?.groupPhotoBase64 : peerProfile?.photoBase64) : undefined}
           name={conversationName}
           onClose={() => setShowPeerPhoto(false)}
         />
@@ -3611,6 +3726,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   headerPhoto: { width: 30, height: 30 },
+  groupPhotoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
+  groupPhotoThumb: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden' },
   headerInitials: { fontSize: 13, fontWeight: '600' },
   headerName: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
   headerButtons: {

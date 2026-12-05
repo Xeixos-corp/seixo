@@ -157,6 +157,7 @@ export function ingestFetchedMessage(
       linkPreview,
       forwarded,
       profile,
+      groupPhoto,
     } = decodePayload(raw);
 
     // The row's expires_at is only how long the *server* held it. When the
@@ -182,6 +183,19 @@ export function ingestFetchedMessage(
       // can set it for them, and a group is not where it is given.
       if (!isGroupMessage(fetched.ciphertext)) {
         usePeerProfilesStore.getState().apply(sender, 'removed' in profile ? null : profile);
+      }
+      rememberControlMessage(channelId, fetched);
+      return;
+    }
+
+    if (groupPhoto) {
+      // Only the owner chooses the group's face: from anyone else it is
+      // ignored, so one member cannot put a picture on everybody's list.
+      const group = useConversationsStore.getState().conversations.find((c) => c.channelId === channelId);
+      if (isGroupMessage(fetched.ciphertext) && group?.isGroup && group.ownerId === sender) {
+        useConversationsStore
+          .getState()
+          .setGroupPhoto(channelId, 'removed' in groupPhoto ? undefined : groupPhoto.photoBase64);
       }
       rememberControlMessage(channelId, fetched);
       return;

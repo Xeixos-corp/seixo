@@ -292,7 +292,16 @@
     "profileReport": "Report profile",
     "profileReportTitle": "Report this profile?",
     "profileReportBody": "The name and photo this person shows are sent to Seixo for review. The profile is hidden on your phone.",
-    "reportProfileContent": "Profile reported. Name: \"{{name}}\""
+    "reportProfileContent": "Profile reported. Name: \"{{name}}\"",
+    "groupPhotoTitle": "Group photo",
+    "groupPhotoAdd": "Add a group photo",
+    "groupPhotoChange": "Change the group photo",
+    "groupPhotoSent": "Group photo sent to the members.",
+    "groupPhotoFailed": "The group photo could not be sent.",
+    "groupPhotoReport": "Report the group photo",
+    "groupPhotoReportTitle": "Report the group photo?",
+    "groupPhotoReportBody": "The photo is sent to Seixo for review, and the account of whoever created the group is the one reported. You stop seeing it on your phone.",
+    "reportGroupPhotoContent": "Group photo reported."
   },
   "blockedPeers": {
     "unblockButton": "Unblock",
