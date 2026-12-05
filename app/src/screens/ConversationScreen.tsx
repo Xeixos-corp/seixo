@@ -2848,7 +2848,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Text>
               </Pressable>
               ) : (
-              <Text style={{ color: item.isMine === true ? colors.onAccent : colors.textPrimary }}>
+              <Text style={[styles.messageText, { color: item.isMine === true ? colors.onAccent : colors.textPrimary }]}>
                 {splitLinks(item.plaintext).map((segment, index) =>
                   segment.url ? (
                     <Text
@@ -3882,7 +3882,13 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   quoteText: {
-    fontSize: 13,
+    fontSize: 14,
+  },
+  // 16 rather than the default 14 (Bruno, 2026-12-05): conversations are
+  // read for long stretches. The phone's own text size still scales it.
+  messageText: {
+    fontSize: 16,
+    lineHeight: 21,
   },
   quoteMissing: {
     fontStyle: 'italic',
