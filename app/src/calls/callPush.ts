@@ -49,7 +49,7 @@ export async function upsertVoipToken(userId: string, token: string): Promise<vo
       // for this very token: if the same account later registers a token
       // from an older app, the two no longer match and the server does not
       // send it there, where it would ring as a new call (migration 0046).
-      cancel_ok_for: Platform.OS === 'ios' ? token : null,
+      cancel_ok_for: Platform.OS === 'ios' && nativeUnderstandsCancel() ? token : null,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },
@@ -72,4 +72,15 @@ export async function androidCallToken(): Promise<string | null> {
     console.warn('[calls] no Firebase token for calls', error);
     return null;
   }
+}
+
+/**
+ * Whether the installed app's native side handles the "stopped ringing" push:
+ * from 1.22.0. Asked of the native build, not of the JavaScript, because a
+ * development build fed new JavaScript over Metro still has its old native
+ * code, which would ring again on that push.
+ */
+function nativeUnderstandsCancel(): boolean {
+  const [major, minor] = (Application.nativeApplicationVersion ?? '0.0').split('.').map((n) => Number(n) || 0);
+  return major > 1 || (major === 1 && minor >= 22);
 }
