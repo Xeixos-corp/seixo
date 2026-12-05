@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 3 de dezembro de 2026**
+**Última atualização: 5 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -34,7 +34,7 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 - **Que conversas existem e quem pertence a cada uma** e, nos grupos, quem é o dono. É o mínimo para o servidor saber a quem entregar cada mensagem.
 - **As mensagens, sempre cifradas.** De cada uma, o servidor vê a conversa a que pertence, a hora exata, o tamanho e se deve gerar notificação: nunca o conteúdo, a não ser que alguém denuncie essa mensagem (ver «Denúncias»).
 - **Quem enviou:** numa conversa a dois, **não fica guardado na nossa base de dados**. Mas o servidor sabe quem és no momento em que envias, e os registos do alojamento guardam que a tua conta enviou algo àquela hora, o que permite, enquanto esses registos e a mensagem existirem, saber quem a enviou. **Num grupo, o servidor consegue ver quem enviou cada mensagem** enquanto essa mensagem existir, porque quem a recebe precisa de saber com que chave a decifrar.
-- **Os nomes dos grupos e os nomes que dás aos contactos** nunca chegam ao servidor em texto legível.
+- **Os nomes e as fotografias dos grupos, e os nomes que dás aos contactos,** nunca chegam ao servidor em texto legível. A fotografia de um grupo é escolhida por quem o criou e vai cifrada e em silêncio para os membros, como o nome.
 - **O teu perfil, se o criares.** Um nome e uma fotografia, opcionais, que por omissão ninguém vê. Escolhes quem os vê: todos os teus contactos (as pessoas com quem tens uma conversa a dois) ou só alguns. Vão dentro de uma mensagem cifrada e silenciosa, na conversa a dois com cada pessoa escolhida: o servidor vê uma mensagem como outra qualquer e não o nome nem a fotografia. Se tirares alguém, a app envia-lhe da mesma forma uma ordem para apagar o teu perfil do telemóvel dessa pessoa. Nos grupos, quem não é teu contacto não vê o teu perfil, e nunca é enviado à conta de demonstração. A fotografia é refeita no teu telemóvel em tamanho pequeno, sem a localização nem os outros dados da original.
 - **Uma mensagem encaminhada** é enviada de novo, como nova, cifrada para a conversa de destino. Leva só a marca «Encaminhada»: não leva de onde veio nem quem a escreveu primeiro, e o servidor não consegue ligar as duas mensagens.
 
@@ -63,6 +63,8 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 - **Do ficheiro, o servidor vê:** o tamanho (arredondado para cima, para não revelar o tamanho real da fotografia), quando foi guardado e **quando foi descarregado** pela última vez. Esta última informação é quase um aviso de leitura: diz, aproximadamente, quando a outra pessoa recebeu a fotografia. Não a conseguimos impedir, porque é escrita pelo serviço de armazenamento; existe apenas enquanto o ficheiro existir.
 - **Na base de dados, não fica registado quem enviou o ficheiro.** O serviço de armazenamento tenta guardá-lo; nós apagamo-lo antes de ser gravado. (Os registos do alojamento, como para as mensagens, registam o envio.)
 - **Antes de sair do telemóvel, a fotografia é refeita** sem a localização, o modelo do telemóvel, a data e os outros dados que as fotografias costumam trazer. A app verifica o resultado e **recusa enviar** se algum desses dados tiver ficado.
+- **Um GIF** da galeria não pode ser refeito sem perder a animação, por isso é **limpo bloco a bloco**: ficam as imagens, o tempo entre elas e a repetição, e saem os comentários e os blocos de dados (como o XMP) onde um programa de edição pode ter escrito quem o fez, quando ou onde. Depois vai cifrado como uma fotografia.
+- **Os stickers que crias** a partir de uma fotografia são refeitos em PNG (para manter o fundo transparente), sem os blocos de texto, data ou EXIF, e ficam guardados **só no teu telemóvel**. Quando os envias vão cifrados como uma fotografia: o servidor não distingue um sticker de uma fotografia. Apagam-se com a conta.
 - **Um ficheiro (um PDF, um Word, um Excel, até 10 MB) é cifrado e guardado da mesma forma.** O nome e o tipo do ficheiro viajam só dentro da mensagem cifrada: o servidor vê apenas o tamanho arredondado, como numa fotografia.
 - **Pré-visualização de links.** Quando escreves uma mensagem com um link, **o teu telemóvel** vai à página buscar o título, uma descrição curta e uma imagem pequena, e envia-os cifrados dentro da mensagem. O site vê esse pedido, com o teu endereço IP, como se tivesses aberto o link. **Quem recebe não contacta o site** (o site não fica a saber se, quando nem de onde a mensagem foi lida) e **o servidor nunca vê o link**. Podes tirar a pré-visualização antes de enviar, ou desligá-la em Definições, «Pré-visualizar links».
 - **Uma localização que envies** (no clipe, «Enviar a minha localização») vai só dentro da mensagem cifrada, uma vez, quando a escolhes enviar. O servidor nunca a vê. A app não acompanha por onde andas e não lê a localização em segundo plano.
@@ -103,7 +105,7 @@ A app não esconde o teu IP. Se isso for importante para ti, usa uma VPN ou Tor.
 
 ## Permissões do telemóvel
 
-- **Câmara**: para ler o código QR de um contacto, para tirares fotografias que decides enviar e para a fotografia do teu perfil, se a quiseres. Um código QR é lido no telemóvel e nunca é enviado nem guardado; uma fotografia só sai se a enviares, cifrada.
+- **Câmara**: para ler o código QR de um contacto, para tirares fotografias que decides enviar e para a fotografia do teu perfil ou de um grupo teu, se a quiseres. Um código QR é lido no telemóvel e nunca é enviado nem guardado; uma fotografia só sai se a enviares, cifrada.
 - **Fotografias**: nenhum acesso à tua galeria. Quando escolhes uma fotografia para enviar, é o próprio sistema do telemóvel (iPhone ou Android) que te mostra a galeria e entrega à app apenas a que escolheste.
 - **Ficheiros**: nenhum acesso aos teus ficheiros. Quando escolhes um para enviar, é o próprio sistema do telemóvel que te mostra os ficheiros e entrega à app apenas o que escolheste.
 - **Localização**: só «durante a utilização», e só quando escolhes enviar a tua localização a uma conversa. É lida uma vez, nesse momento, e vai cifrada. Nunca em segundo plano.
@@ -141,7 +143,7 @@ Número de telefone, nome (o do teu perfil, se o criares, vai cifrado e não o c
 
 Podes denunciar uma mensagem ou uma pessoa. É a **única forma de o conteúdo de uma mensagem chegar ao servidor em texto legível** (fora o que se escreve à conta de demonstração, mais abaixo), e só acontece porque quem a recebeu decide mostrá-la.
 
-- **Uma denúncia guarda:** quem denunciou, a conta denunciada, a conversa, e a mensagem denunciada: o texto, ou a própria fotografia ou mensagem de voz, que quem denuncia escolhe enviar. De um ficheiro denunciado, só segue o nome: o ficheiro em si não é enviado. De uma localização denunciada, não segue a localização. **Denunciar um perfil** envia o nome e a fotografia que essa pessoa te mostra. Numa conversa a dois, isto revela também quem enviou essa mensagem, algo que o servidor normalmente não guarda.
+- **Uma denúncia guarda:** quem denunciou, a conta denunciada, a conversa, e a mensagem denunciada: o texto, ou a própria fotografia ou mensagem de voz, que quem denuncia escolhe enviar. De um ficheiro denunciado, só segue o nome: o ficheiro em si não é enviado. De uma localização denunciada, não segue a localização. **Denunciar um perfil** envia o nome e a fotografia que essa pessoa te mostra. **Denunciar a fotografia de um grupo** envia essa fotografia, e a conta denunciada é a de quem criou o grupo. Numa conversa a dois, isto revela também quem enviou essa mensagem, algo que o servidor normalmente não guarda.
 - **Quem a vê:** só o programador, numa página a que se chega pela ligação do email de aviso. O email em si diz apenas que chegou uma denúncia: nunca o conteúdo nem os identificadores. Uma fotografia ou mensagem de voz denunciada fica num espaço privado do servidor, e a página só a mostra através de uma ligação que expira em 10 minutos.
 - **Durante quanto tempo:** a denúncia é apagada **90 dias** depois de ser feita.
 - **O que pode acontecer à conta denunciada:** se três pessoas diferentes a denunciarem, fica suspensa automaticamente até ser analisada. Se a denúncia se confirmar, a conta é expulsa. Uma conta suspensa ou expulsa fica marcada no servidor enquanto existir, e é a única que consegue ver essa marca.
