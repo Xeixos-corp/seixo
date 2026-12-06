@@ -96,6 +96,9 @@ export function RootNavigator() {
       // A notification tapped while the app was closed is handled before any
       // of this exists, so the request waits here for somewhere to go.
       onReady={tryOpenPendingConversation}
+      // And again once the start screen has handed over to the list, which
+      // is when a tapped notification can safely open its conversation.
+      onStateChange={tryOpenPendingConversation}
     >
       <Stack.Navigator
         screenOptions={{

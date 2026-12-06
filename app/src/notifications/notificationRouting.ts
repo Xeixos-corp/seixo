@@ -1,6 +1,7 @@
 import { useConversationsStore, type Conversation } from '../store/conversationsStore';
 import { useMessagesStore } from '../store/messagesStore';
 import { navigationRef } from '../navigation/navigationRef';
+import { useAppLockStore } from '../store/appLockStore';
 
 /**
  * Opens the right conversation when a notification is tapped.
@@ -22,6 +23,10 @@ import { navigationRef } from '../navigation/navigationRef';
  * is retried whenever messages change or the navigator becomes available.
  */
 let openUntil = 0;
+/** When the tap happened: a locked app keeps the request for this long at most. */
+let requestedAt = 0;
+const WINDOW_MS = 8000;
+const LOCKED_LIMIT_MS = 2 * 60 * 1000;
 
 function newestUnread(): Conversation | null {
   const { conversations } = useConversationsStore.getState();
@@ -46,8 +51,23 @@ function newestUnread(): Conversation | null {
 
 /** Retried from several places; safe to call at any time. */
 export function tryOpenPendingConversation(): void {
-  if (openUntil === 0 || Date.now() > openUntil) return;
+  if (openUntil === 0) return;
+  // Behind the app lock nothing can open yet, and Face ID or a typed code
+  // can take longer than the window: the request waits for the unlock, and
+  // its few seconds start counting from there (Bruno, 2026-12-06: a tapped
+  // notification landed on the list when the app was locked).
+  const lock = useAppLockStore.getState();
+  if (lock.enabled && !lock.unlocked && Date.now() - requestedAt < LOCKED_LIMIT_MS) {
+    openUntil = Date.now() + WINDOW_MS;
+    return;
+  }
+  if (Date.now() > openUntil) return;
   if (!navigationRef.isReady()) return;
+  // The navigator opens on the start screen, which checks the session and
+  // then replaces itself with the list. Opening a conversation before that
+  // lets the replacement take its place, so this waits for the list
+  // (retried on every navigation change, RootNavigator's onStateChange).
+  if (navigationRef.getCurrentRoute()?.name === 'Onboarding') return;
 
   const target = newestUnread();
   if (!target) return;
@@ -59,7 +79,8 @@ export function tryOpenPendingConversation(): void {
   });
 }
 
-export function requestOpenNewestUnread(windowMs = 8000): void {
+export function requestOpenNewestUnread(windowMs = WINDOW_MS): void {
+  requestedAt = Date.now();
   openUntil = Date.now() + windowMs;
   tryOpenPendingConversation();
 }
