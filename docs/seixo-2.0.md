@@ -603,3 +603,37 @@ phones, and two App Store reviews.
   minute then refused; a suspended account refused; the purge takes an
   expired mailbox object and keeps a live one. Nothing remained after the
   test. Applied as `0048_note_channel_used` and `0049_mailbox_attachments`.
+- **2026-12-08, first phone test (old path kept working).** Huawei P20 Lite
+  with an Android development build of this branch (account 2534ac81), and
+  the iPhone's older "Seixo Dev" build (5dbb1aa5) running this branch's
+  JavaScript over Metro but without the new native library. The Huawei made
+  its mailbox and got a sender certificate from the live function (200,
+  the signing path in Deno proven with a real session). The iPhone build,
+  having no sealed sender, made no mailbox, as intended. Every send from
+  the Huawei asked `mailbox_accepts_sealed`, got no, and went the old way:
+  text, a photo (stored named after its message), a voice message, and the
+  group with a third account still on the store app. No decrypt or send
+  errors in the Metro log. Not yet tested: anything sealed, which needs a
+  second phone with a 2.0 native build.
+- **2026-12-08, first sealed test, two 2.0 phones** (Huawei, Android dev
+  build 2534ac81; iPhone, iOS dev build from EAS 439b5d9d, 5dbb1aa5; the
+  Swift bridge compiled on the first try, and the `.ipa` carries it). The
+  iPhone made its mailbox on launch. In their existing conversation: the
+  first message went **identified** (no key yet), every one after it
+  **sealed** (`deliver_sealed`, no session on the request, both ways), and
+  no row went into `messages` from then on. Two photos, one each way,
+  uploaded first under `m/<expiry>/<uuid>` and fetched by the other phone
+  within two seconds. Each inbox row was deleted by its recipient, usually
+  within a second (realtime working on `inbox`). No errors in the Metro log.
+  A group with the two accounts was created and the second added, but no
+  message was sent in it; voice messages not tried yet.
+  Then, in the new group of the two accounts: messages went sealed, one
+  copy per member, and the first one marked the group's channel as used
+  (`note_channel_used`, `ever_used` now true, so the purge keeps it). A
+  photo in the group was uploaded under an `m/` name and its inbox row was
+  taken two seconds later. Every inbox row was consumed; none waited. No
+  errors on either phone. The logs could not show the photo being fetched
+  or which delivery was a voice message (entries arrived late or not at
+  all during the test), so those rest on what was seen on the screens.
+  Bruno confirmed on the screens that the group photo and the voice
+  messages arrived and played. **Step 5 done and proven on two phones.**
