@@ -462,3 +462,26 @@ phones, and two App Store reviews.
   Not testable that way, so still to prove with the app: Realtime on
   `inbox`. **Still to do in step 3:** the `sender-certificate` Edge
   Function (needs the trust root and server key from Bruno's machine).
+- **2026-12-08, step 3 (server, second half) live:**
+  `packages/sender-certificate` (WebAssembly that signs, refuses a server
+  key that does not match its certificate and anything that is not an
+  account id) and the Edge Function `sender-certificate` (identity key from
+  the database, restricted accounts refused, 24 h). Tested before going
+  live: interop with the app's module in Rust, and the embedded WebAssembly
+  run in Node, its certificate accepted by `seixo-certificates check` under
+  the right root and refused under another.
+  With Bruno's authorisation, the keys were made on his machine without any
+  private key being shown: the trust root's private half was written to a
+  file in his Documents for him to move into his password manager; the
+  server key went straight into the Supabase secrets
+  `SEALED_SERVER_CERTIFICATE` and `SEALED_SERVER_PRIVATE_KEY` (server key id
+  1), after a local check that a certificate signed with it validates under
+  the root. The function is deployed (`--no-verify-jwt`; it checks the
+  session itself) and answers 401 without a session; the signing path inside
+  Deno is first exercised by the app in step 4.
+  First deploy never started: the WebAssembly was embedded as ~2800 string
+  pieces joined with `+`, which Deno did not finish parsing. One literal on
+  one line works.
+
+  **Trust root public key (goes into the app, public by design):**
+  `BZBeBD3Z+a2i511P62p0TMT72lwNBhHUsIJmfgmfzl8k`

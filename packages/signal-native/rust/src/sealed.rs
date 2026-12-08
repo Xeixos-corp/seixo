@@ -288,6 +288,33 @@ pub fn issue_sender_certificate(
     Ok(b64_encode(certificate.serialized()?))
 }
 
+/// One line saying whether a sender certificate would be accepted under this
+/// trust root now, and for whom and until when. For the offline tool's
+/// `check`, after the live function's secrets are set.
+pub fn check_sender_certificate(
+    certificate_base64: &str,
+    trust_root_public_base64: &str,
+) -> Result<String, SignalNativeError> {
+    let certificate = parse_sender_certificate(certificate_base64)?;
+    let root = parse_public_key(trust_root_public_base64)?;
+    let key_id = certificate.signer()?.key_id()?;
+    if REVOKED_SERVER_KEY_IDS.contains(&key_id) {
+        return Err(protocol_error(format!("server key {key_id} is revoked")));
+    }
+    if !certificate.validate(&root, crate::now_timestamp())? {
+        return Err(protocol_error(
+            "not signed under this trust root, or already expired",
+        ));
+    }
+    Ok(format!(
+        "VALID: account {} device {}, server key {}, expires at {} ms",
+        certificate.sender_uuid()?,
+        u32::from(certificate.sender_device_id()?),
+        key_id,
+        certificate.expiration()?.epoch_millis()
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

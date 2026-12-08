@@ -1,0 +1,35 @@
+[package]
+name = "sender_certificate"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "AGPL-3.0-only"
+
+# The one piece of Seixo that signs anything on the server: the sender
+# certificates of sealed sender (docs/seixo-2.0.md, 3.3), compiled to
+# WebAssembly for the `sender-certificate` Edge Function. Kept apart from the
+# demo account so what holds the server key is small enough to read whole.
+# Same libsignal revision as the app (Cargo.lock copied from
+# packages/signal-native/rust via packages/demo-account).
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+libsignal-protocol = { git = "https://github.com/signalapp/libsignal", package = "libsignal-protocol" }
+rand = "0.9"
+base64 = "0.22"
+wasm-bindgen = "0.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+# The interop test opens a sealed message with the app's own module, so a
+# certificate from this crate is proven against the code phones run.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+signal_native = { path = "../signal-native/rust" }
