@@ -1,0 +1,455 @@
+# Seixo 2.0: mailboxes and sealed sender
+
+**Started 2026-12-08.** This document is the plan the work follows. Each
+choice is marked **Decision Dn**, with the recommendation and what the
+alternatives cost.
+
+**All ten decisions were taken on 2026-12-08: Bruno accepted every
+recommendation as written** (D1 24 h certificates; D2 one access key per
+account; D3 identified first contact by ID/QR, sealed by invite; D4 delete on
+receipt; D5 no server block list; D6 mute by asking contacts to send silent;
+D7 voice messages stored once like photos; D8 size limit plus ~120
+deliveries per mailbox per minute; D9 authenticated uploads; D10 old path off
+after 6 weeks, or sooner if no account active in 14 days is still old).
+
+It supersedes the short study of 2026-12-05 (kept only in working notes),
+which got one thing wrong: it said sealed sender needed no server
+certificates. It does. See "Why certificates" below; `docs/threat-model.md`
+had it right since 2026-09-10.
+
+---
+
+## 1. What changes, in one paragraph
+
+Today every message is written into a **conversation** (`channels`,
+`channel_members`, `messages.channel_id`) by an **authenticated** request.
+The server therefore knows who is in every conversation, and at the moment of
+every insert it knows who sent it (`auth.uid()`). Seixo 2.0 replaces this with
+Signal's model: every account has a **mailbox**; a message is addressed to a
+recipient's mailbox and is deleted once that phone has it; and the sender's
+identity travels **inside** an outer layer of encryption that only the
+recipient can open (**sealed sender**), delivered by a request that carries no
+login. Conversations and groups stop existing on the server: they live only on
+the phones.
+
+## 2. What the server will and will not know
+
+This is the section the privacy policy, the FAQ, the "O que o servidor sabe"
+screen and the App Privacy labels will be rewritten from, so it has to be
+exact.
+
+| | Today (1.22) | Seixo 2.0 |
+|---|---|---|
+| Who is in each conversation and group | Yes, stored (`channel_members`) while the conversation has messages | **No.** Not stored, not sent |
+| Who sent a given message | Seen at insert (`auth.uid()`), not stored | **No**, for sealed messages (see D3 for the exceptions) |
+| Who a message is for | Yes (through the channel) | **Yes**: the mailbox owner. Unavoidable: it has to deliver it and wake that phone |
+| When, and how big | Yes | Yes |
+| That account A uploaded an attachment, its size and time | Yes | Yes (see D9) |
+| IP addresses (hosting logs, 1 day on the free plan) | Yes | **Yes, and this is the main limit**: a sealed delivery and the sender's own logged-in requests come from the same IP, close in time. Someone operating the server *in real time* could correlate them. Sealed sender protects the database, backups and anything retained; it does not make the operator blind to live traffic. Signal has the same limit and says so |
+| Block lists | Stored on the server (`blocked_peers`) | **On the phone only** (see D5) |
+| Muted conversations | Stored (`channel_members.muted`) | **On the phone only** (see D6) |
+| Calls: who called whom | Seen (call-push is authenticated with the channel) | Who was called, not by whom (see section 7) |
+
+The honest one-line claim after 2.0: *the server knows who receives messages
+and when, but not who sends them nor who talks to whom; someone operating the
+server live could still guess from IP addresses and timing.*
+
+## 3. The cryptography
+
+### 3.1 Use libsignal's sealed sender, not our own
+
+`libsignal-protocol`, already the core of `packages/signal-native`, contains
+Signal's sealed sender (`sealed_sender_encrypt`, `sealed_sender_decrypt`,
+`SenderCertificate`, `ServerCertificate`). It is the audited implementation
+used by Signal itself. Nothing here should be invented: the Rust crate gains
+thin wrappers, nothing more.
+
+The outer envelope (`UnidentifiedSenderMessageContent`) is encrypted to the
+recipient's **identity key**, so only the recipient opens it. Inside it: the
+sender's certificate and the ordinary Signal message (PreKey or Whisper) we
+send today. `sealed_sender_decrypt` opens the outer layer, checks the
+certificate, and decrypts the inner message with the right session, so the
+receiving code no longer needs to be told who the sender is. That also
+removes the clear `f` field from group messages (`groupEnvelope.ts`), the one
+place the sender is in the clear today.
+
+### 3.2 Why certificates
+
+Without a certificate, sealed sender has a hole exactly where it matters
+most: the **first** message from someone new. That message is a
+PreKeySignalMessage carrying the sender's identity key, and the recipient
+accepts that key on first use. A forger could claim to be account X, use their
+own identity key, and the recipient would bind X to the forger's key. For an
+existing conversation the session would fail, but for a first contact nothing
+would stop it.
+
+The certificate closes this: the server signs "account X has identity key K,
+valid until T". The server is already the place every phone gets identity keys
+from (`identities`), so this adds no trust that does not exist today; it
+only makes that trust travel with the message.
+
+### 3.3 The certificate service
+
+- **Trust root**: an X25519/Ed25519 key pair made once, offline, on Bruno's
+  machine. The **public** half is compiled into the app (and the demo
+  account). The private half is kept offline (password manager or an
+  encrypted file); it is only needed to sign a new server certificate.
+- **Server certificate**: a second key pair, signed by the trust root, with an
+  id. Its private key is a Supabase secret, used by one Edge Function. If it
+  ever leaks, a new one is signed with the trust root and the old id is
+  refused by the app (a revocation list compiled into the app, plus the
+  announcements card to push people to update).
+- **Sender certificate**: Edge Function `sender-certificate`, authenticated.
+  Reads the caller's identity key **from the database** (never from the
+  request), refuses restricted accounts, signs `{uuid, device 1, identity key,
+  expires}`. Validity: **D1**.
+- The phone keeps its certificate and asks for a new one when less than a
+  third of its life is left.
+- **Validity is judged at delivery, not at reading.** The recipient checks
+  the certificate against the time the server accepted the message (the
+  inbox row's `created_at`, set by the database, never by the sender), not
+  against its own clock. Otherwise someone whose phone was off for three days
+  could not read what was sent to them on the first. Signal does the same
+  with its envelope's server timestamp.
+
+**What the certificate service learns**: that account X is active and asked
+for a certificate. The server already knows that from every other request.
+
+**Decision D1 - certificate lifetime.** Recommended **24 hours**. Shorter
+makes suspensions bite faster (section 8) and costs one tiny request per
+active person per day. Signal uses about a day. Longer (7 days) would reduce
+requests to nothing and let a suspended account keep sending sealed for a
+week.
+
+### 3.4 Access keys (who may deliver sealed to my mailbox)
+
+A sealed delivery carries no login, so something has to stop anyone on the
+internet from filling a stranger's mailbox. Signal's answer, used here:
+
+- Every account makes a random 16-byte **access key**. The server stores only
+  a hash of it next to the mailbox.
+- The key is given to contacts **inside** end-to-end encrypted messages
+  (the same way the profile travels since 1.21).
+- A sealed delivery must present the key; the server checks the hash.
+- Someone who does not have the key (a first contact) sends **identified**:
+  a logged-in delivery, exactly like today, which the server can check against
+  blocks and restrictions. The recipient's reply carries the access key, and
+  from then on it is sealed.
+
+**Decision D2 - one key per account, or one per contact.** Recommended **one
+per account** (Signal's choice). One key per contact makes blocking trivial
+(delete that contact's hash) but gives every sender a stable pseudonym on the
+server: "mailbox B keeps receiving from key #3" is a link between deliveries,
+which is most of what sealed sender is meant to remove. With one key,
+blocking someone means making a new key and sending it to every other contact
+(section 5); blocks are rare, so that cost is paid rarely.
+
+**Decision D3 - first contact.** Recommended: **identified for a first
+contact by ID or QR, sealed for invites.** An invite link can carry the
+inviter's access key inside the link (it never reaches the server: the part
+after `#` stays on the phone), so someone arriving by invite can send their
+very first message sealed. A contact added by typing an ID has no key yet and
+sends identified, which tells the server "A wrote to B for the first time",
+once. Alternative: an "accept sealed from anyone" setting per account (Signal
+has it, off by default); not recommended now, it reopens the spam question.
+
+## 4. The server: tables and functions
+
+### 4.1 New
+
+```
+mailbox (owner = identities.user_id)
+  access_key_hash   bytea     -- SHA-256 of the current access key
+  accepts_sealed    boolean   -- false until the app has made a key
+
+inbox                          -- replaces messages
+  id           uuid
+  recipient_id uuid           -- the mailbox owner
+  envelope     text           -- sealed (or identified) ciphertext
+  sealed       boolean        -- whether this was a sealed delivery
+  created_at, expires_at
+  silent       boolean        -- see D6
+  -- no sender column, no conversation column
+```
+
+- **RLS**: `select` and `delete` only where `recipient_id = auth.uid()`. No
+  `insert` policy at all: every insert goes through one of two functions.
+- `deliver_identified(recipient, envelope, expires_at, silent)`:
+  authenticated; refuses restricted senders and recipients who blocked the
+  sender (D5 says what remains of server blocks); refuses unknown recipients;
+  size limit.
+- `deliver_sealed(recipient, access_key, envelope, expires_at, silent)`:
+  callable **without login** (anon role), `security definer`; checks the
+  access key hash; size limit; rate limit per mailbox (D8). The app calls it
+  through a separate Supabase client that never carries the session token, or
+  the login would ride along and undo the whole thing.
+- Realtime: the phone subscribes to `inbox` filtered by its own
+  `recipient_id`. One subscription instead of one per conversation, which also
+  ends the "socket per conversation" fragility `useMessageSync` works around.
+- Notification trigger on `inbox` insert: push to the mailbox owner only.
+  Nothing to exclude, so no own-message notifications, so no Apple
+  notification-filtering entitlement.
+- **Acknowledgement**: the phone deletes a row once it has decrypted it (or
+  given up on it). `expires_at` remains a ceiling for phones that never come
+  back.
+
+**Decision D4 - delete on receipt.** Recommended **yes**. Today a message
+stays on the server until its timer runs out, even after it was read, because
+both people read the same row. In a mailbox only one phone ever reads a row,
+so keeping it after delivery serves nothing and is more for the server to
+hold. The cost: a phone restored from a recovery backup gets no past messages
+from the server; it gets none today either (old sessions cannot decrypt them).
+
+### 4.2 Removed (in the second release, see section 10)
+
+`channels`, `channel_members`, `messages`, `create_direct_channel`,
+`create_group_channel`, `add_group_member`, `remove_group_member`,
+`delete_group_channel`, `set_channel_muted`, `is_channel_member`,
+`mark_channel_used`, `notify_channel_members`, `notify_group_member_added`,
+`refuse_restricted_membership`, `refuse_restricted_sender`, the cron
+`purge-empty-stale-channels`, and `blocked_peers` (D5).
+
+## 5. Blocking
+
+Today the server filters: a blocked person's messages are refused or not
+notified (`0012`). With sealed delivery the server does not know who is
+sending, so it cannot filter.
+
+New behaviour:
+1. The blocking phone drops anything from the blocked person after opening
+   the outer envelope (it learns the sender there).
+2. It makes a **new access key**, uploads its hash, and sends the new key to
+   every other contact in an ordinary encrypted message. The blocked person
+   keeps the old key, which no longer works.
+3. The blocked person can still deliver **identified**. There the server does
+   know the sender, so a server check is still possible.
+
+**Decision D5 - keep a server-side block list for identified deliveries?**
+Recommended **no**: drop `blocked_peers` entirely and let the phone discard.
+Keeping it means the server holds "B blocked A" permanently, which today it
+does (by design, "a standing safety preference"), and 2.0 is the chance to
+stop. The cost: a blocked person can still make the blocked phone receive one
+identified delivery at a time, silently discarded, and wake it with a push.
+Alternative: keep it only for identified deliveries (stops the push), at the
+cost of keeping the list.
+
+## 6. Notifications and muting
+
+Push goes to the mailbox owner only, as a generic "Tens uma mensagem nova"
+exactly as today; content never leaves the phone.
+
+Muting is the hard part: the server no longer knows which conversation a
+delivery belongs to, so it cannot skip the push.
+
+**Decision D6 - how to mute.** Options:
+- **(a) Mute decided on the phone, via the notification extension.** On iOS
+  the extension (`app/ios-extensions/NotificationService.swift`) opens the
+  envelope, sees the conversation, and if it is muted marks the notification
+  `passive` (no sound, no banner, no wake, just the list). On Android the app
+  receives a data message and decides itself. This needs the Signal store
+  readable from the extension (shared app group, Rust linked into the
+  extension): real native work, only provable by an EAS build. It also opens
+  the door to showing the sender's name in notifications later.
+- **(b) Ask contacts not to ring.** The muting person tells the members of the
+  muted conversation (encrypted) "send to me as silent"; their apps then set
+  `silent` on deliveries in that conversation. The server sees silent flags,
+  as today, and learns nothing about which conversation. No native work, but
+  it depends on others' apps and on them being updated.
+- **(c) Drop per-conversation muting** in 2.0 and bring it back later.
+
+Recommended **(b) for 2.0, (a) later**: it keeps the feature without
+native extension work in the riskiest release, and (a) can replace it
+quietly afterwards.
+
+## 7. Calls
+
+- Call signals (offer, answer, ICE, hang-up) are ordinary sealed messages, as
+  they are ordinary messages today.
+- The **VoIP / Android ring push** (`call-push`) is today authenticated and
+  checks that both are in a channel and that the callee `accepts_calls`. In
+  2.0 it becomes sealed: the caller presents the callee's **access key**
+  instead of a login, so the server learns "someone is calling B", not who.
+- `accepts_calls` moves to the phone: an account that does not accept calls
+  simply does not answer the offer, and its app tells its contacts (encrypted)
+  so their apps do not offer the call button. The server forgets it.
+- TURN credentials (`call-turn`) stay authenticated: the server learns that A
+  is in some call at that time. Together with "someone is calling B" a few
+  seconds earlier, a live operator could guess. Stated, not solved.
+
+## 8. Moderation, reports, suspensions
+
+App Store rules require reporting and blocking for anything users write, so
+this cannot be dropped.
+
+- **Reports** keep working: the reporter's phone opened the message, so it
+  knows the sender and sends the report with the decrypted evidence, as today.
+  New limit: the server **cannot verify** that the reported person really
+  sent it, because it never saw the sender. A false report could frame
+  someone. Moderation stays manual (Bruno reads each one), so this is a
+  judgement the moderator makes, and the report screen should say that
+  evidence is what the reporter submitted.
+  Signal's answer to provable reports is "message franking"; not worth it at
+  this size. Noted for later.
+- **Suspensions**: a restricted account is refused new sender certificates
+  (3.3), and identified deliveries are refused as today. Within the
+  certificate lifetime (D1) it can no longer send sealed: recipients' phones
+  reject an expired certificate.
+- `reports.channel_id` and `reports.message_id` lose their meaning; reports
+  will name the reported account and carry the evidence only.
+
+## 9. Groups
+
+- **Membership lives on the phones.** A group is a random 16-byte group id,
+  a name, a photo, an owner and a member list, all inside encrypted messages.
+- Sending to a group = one sealed delivery per member (Seixo already encrypts
+  once per member, so the cost is unchanged; what changes is that each copy
+  goes to its own mailbox instead of one row holding all copies).
+- Group control messages (all encrypted, all from the owner, rejected from
+  anyone else, as `groupPhoto` already is): `groupCreate`, `groupAdd`,
+  `groupRemove`, `groupRename`, `groupPhoto`, `groupEnd`, `groupLeave` (from
+  any member). Every message to a group carries its group id and a small
+  **membership version** number, so a phone that missed a control message can
+  notice and ask the owner for the current list.
+- Removing someone: they stop receiving because nobody's app sends to them
+  any more. The server never knew they were in it.
+
+**Decision D7 - attachments in groups.** A photo is already sealed once and
+stored once (`attachment.rs`); only the key travels per member. Keep that.
+Nothing to decide unless the per-member fan-out of *voice messages* (sent
+inline, up to ~1 MB, times N members) proves too heavy for the free plan's
+egress. Recommended: move voice messages to the attachment path in 2.0 so the
+large part is stored once.
+
+## 10. The transition (the riskiest part)
+
+Phones will not all update on the same day, and Android users update by hand
+from GitHub. For some weeks old (channel) and new (mailbox) apps must talk to
+each other.
+
+**Release A (2.0):**
+- The app publishes `mailbox.accepts_sealed = true` and its access key hash.
+  That flag is how other phones know it understands the new path. (It tells the
+  server which accounts run 2.0; it already sees that from the requests.)
+- Sending: if the peer's mailbox accepts sealed **and** we have their key,
+  send sealed to the mailbox; else if their mailbox exists, send identified;
+  else (old app) write to the old channel exactly as today.
+- Receiving: read both the mailbox and the old channels.
+- Groups with any old-app member keep using the old channel for everyone
+  until all members are on 2.0, then switch (the owner's app decides and
+  announces it).
+- Conversations are re-keyed locally: today the conversation id **is** the
+  channel id (stores, attachments, call state). In 2.0 a one-to-one
+  conversation is identified by the peer's account id and a group by its group
+  id. A migration on the phone maps old channel ids to the new ones, once.
+
+**Between releases:** watch on the server how many accounts still have no
+mailbox, and use the announcements card (`min_app_version`) to ask the rest to
+update.
+
+**Release B (2.1):** remove the channel path from the app; then, after
+Bruno confirms, a migration drops the old tables and functions. Old apps
+stop working from then on: **Decision D10 - how long to wait between A and B.**
+Recommended: until no account active in the last 14 days is on an old app, or
+6 weeks, whichever is first; the rest see a "update to keep using Seixo"
+notice.
+
+## 11. The demo account
+
+The demo account runs Signal on the server, in WebAssembly built from the same
+Rust crate (`supabase/functions/demo-account`). It must:
+- open sealed envelopes (needs the trust root public key) and get its own
+  sender certificate to reply sealed;
+- have a mailbox and an access key, and give its key to whoever writes to it;
+- replace `queue_for_demo_account()` (a trigger on `messages` keyed by
+  channel) with a trigger on `inbox` where `recipient_id` is the demo account.
+
+The disclosure stays true and needs one more line: messages sent *to* the demo
+account are read by the server, so the server also learns who sent them,
+because it is the recipient.
+
+## 12. Everything else that touches channels
+
+From the code as of 2026-12-08, each needs a change; listed so none is
+forgotten:
+
+- `app/src/transport/messages.ts`, `channels.ts`: replaced by `mailbox.ts`.
+- `app/src/messaging/useMessageSync.ts`: one subscription, one fetch.
+- `app/src/messaging/ingest.ts`: sealed decrypt returns the sender; routing to
+  a conversation by peer or group id; acknowledgement (delete).
+- `app/src/messaging/groupEnvelope.ts`, `sendToGroup.ts`, `encryptForPeer.ts`.
+- `app/src/messaging/attachments.ts` and the storage policies: today an
+  attachment is readable by "members of the message's channel". New: object
+  names are random 128-bit ids that travel only inside encrypted messages;
+  read allowed to any logged-in account that knows the name (D9).
+- `app/src/calls/callManager.ts`, Edge Functions `call-push`, `call-turn`.
+- `app/src/store/conversationsStore.ts`, `messagesStore.ts` (keys).
+- Invites: `redeem_invite` today creates a channel; in 2.0 it only marks the
+  invite used, and the link carries the access key (D3).
+- Delete account (`delete-account`): deletes the mailbox and inbox rows.
+- `what-the-host-sees`, `MessageServerViewScreen`, `ServerFootprintScreen`:
+  show the new shape.
+- `docs/threat-model.md`, `docs/privacy-policy.md`, `docs/terms-of-use.md`,
+  `docs/faq.md`, the three published languages in `Seixo-Legal`, App Privacy
+  labels, in-app strings in pt/en/es.
+
+**Decision D8 - abuse limits on sealed delivery.** Recommended: a size limit
+equal to today's, and a ceiling of deliveries per mailbox per minute (for
+example 120) after which `deliver_sealed` refuses for a minute. It slows a
+flood by someone who has the key, without knowing who they are. Blocking then
+rotates the key.
+
+**Decision D9 - attachment uploads.** Uploads stay authenticated: the server
+learns "A uploaded 300 KB at 12:00", and if mailbox B receives something at
+12:00 a live operator could link them. Making uploads anonymous needs a
+separate upload grant and is not worth it now. Recommended: keep authenticated
+uploads, state it.
+
+## 13. Order of work
+
+Each step ends in something checkable; nothing reaches the live database or
+the stores without Bruno's yes.
+
+1. **This document**, and Bruno's answers to D1 to D10.
+2. **Rust**: wrappers for sealed sender encrypt/decrypt, certificate check,
+   trust root and server certificate generation (a small `bin` tool run on
+   Bruno's machine). Tests in Rust: round trip, forged sender refused, expired
+   certificate refused, wrong trust root refused. Rebuild iOS (EAS) and
+   Android (cargo-ndk) libraries and the demo account's wasm.
+3. **Server, additive only**: migration with `mailbox`, `inbox`, the two
+   delivery functions, RLS, notification trigger, purge cron; Edge Function
+   `sender-certificate`. Old tables untouched. Tested with SQL and two test
+   accounts before any app uses it.
+4. **App, receiving**: read the mailbox, open sealed envelopes, local
+   conversation ids and the one-time migration of stores.
+5. **App, sending**: access keys (make, share, rotate), choice of path per
+   peer, groups by mailbox, invites with the key.
+6. **Calls, blocking, muting, reports** on the new path.
+7. **Demo account** on the new path.
+8. **Two-phone tests** on each platform: old-to-new and new-to-new, one to
+   one, groups mixed, calls, block, invite, reinstall from recovery backup.
+9. **Texts**: threat model, privacy policy, terms, FAQ, three languages,
+   App Privacy labels, store notes. Build, submit (iOS) and publish the APK.
+10. **Release B** after D10.
+
+Estimate unchanged: about 8 to 12 working sessions, plus testing on real
+phones, and two App Store reviews.
+
+## 14. Progress
+
+- **2026-12-08, step 1 done:** D1 to D10 decided.
+- **2026-12-08, step 2 (Rust) written and tested on Windows:**
+  `packages/signal-native/rust/src/sealed.rs` adds `sealed_encrypt`,
+  `sealed_decrypt` (takes a list of trust roots and the server's receive
+  time) and `sender_certificate_info` to the app's module, and the issuing
+  functions used only off the phone. `src/bin/seixo-certificates.rs` makes the
+  trust root and server certificates; private keys go to the terminal only,
+  never to disk. Nine tests: round trip of a first message and a reply;
+  sealed and ordinary messages sharing one session (the transition); another
+  authority's certificate refused; several trust roots accepted; a stolen
+  certificate used by someone else refused by the recipient ("does not
+  match"); expiry judged at delivery; the sender refusing a certificate that
+  is not its own; only the recipient can open. All 31 crate tests pass.
+  **Not done yet** (needed only when the app uses it): rebuild the iOS
+  library (EAS), the Android `.so` (cargo-ndk) and the demo account's wasm;
+  the Expo module's Swift/Kotlin glue for the three new functions; making
+  the real trust root (Bruno, on his machine).

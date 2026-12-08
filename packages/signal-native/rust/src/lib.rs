@@ -28,6 +28,9 @@ use rand::TryRngCore as _;
 
 mod attachment;
 mod backup;
+// Seixo 2.0: sealed sender (docs/seixo-2.0.md). `pub` so the issuing half
+// is reachable from the offline certificate tool in src/bin/.
+pub mod sealed;
 mod store;
 // Visible to Rust callers too, for the demo account's interop test
 // (packages/demo-account/tests): it proves a photo sealed there opens here.
