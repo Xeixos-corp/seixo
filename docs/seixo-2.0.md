@@ -144,6 +144,15 @@ which is most of what sealed sender is meant to remove. With one key,
 blocking someone means making a new key and sending it to every other contact
 (section 5); blocks are rare, so that cost is paid rarely.
 
+**One envelope format for both doors (decided while building step 4,
+2026-12-08).** "Identified" describes only how a message is delivered (logged
+in, without an access key), not what it looks like: every inbox envelope is
+a sealed sender message with its certificate inside. The alternative, an
+identified envelope carrying a plain `from` field, would make the recipient
+believe whatever that field said, which reopens exactly the first-contact
+forgery of 3.2. The server knows the sender of an identified delivery anyway
+(it is logged in); the certificate is what lets the recipient know it too.
+
 **Decision D3 - first contact.** Recommended: **identified for a first
 contact by ID or QR, sealed for invites.** An invite link can carry the
 inviter's access key inside the link (it never reaches the server: the part
@@ -485,3 +494,23 @@ phones, and two App Store reviews.
 
   **Trust root public key (goes into the app, public by design):**
   `BZBeBD3Z+a2i511P62p0TMT72lwNBhHUsIJmfgmfzl8k`
+- **2026-12-08, step 4 (app receiving) written, not yet on a phone:**
+  native bridge (`sealedEncrypt`, `sealedDecrypt`, `senderCertificateInfo`
+  in Kotlin, Swift and TypeScript; Android `.so` rebuilt with cargo-ndk for
+  all four ABIs; Kotlin compiles with Gradle; Swift only provable on EAS).
+  App: `transport/mailbox.ts` (access key in the secure store, its hash in
+  `mailboxes`, inbox fetch, realtime, delete), `crypto/senderCertificate.ts`
+  (fetched when needed, renewed with 8 h left), `messaging/inboxSync.ts`
+  (one queue in arrival order; opens each envelope, judges the certificate at
+  the row's `created_at`, drops self and blocked senders, routes to the
+  existing conversation with that person or a new one only on this phone,
+  then deletes the row; a changed identity key leaves the row for later).
+  `ingest.ts` split so both paths share everything after decryption.
+  **A transition hazard found and closed:** once two 2.0 phones talk only
+  through mailboxes, their old server conversation empties, the hourly purge
+  removes it, and the launch reconcile drops conversations the server no
+  longer lists, so the conversation would have vanished from both phones.
+  Conversations the mailbox has carried are now marked `local` and the
+  reconcile keeps them. Groups through the mailbox come with step 5.
+  Nothing can be sent to a mailbox yet (step 5), so this is proven on phones
+  together with sending.

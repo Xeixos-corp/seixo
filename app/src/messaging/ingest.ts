@@ -136,8 +136,35 @@ export function ingestFetchedMessage(
 
   if (useBlockedPeersStore.getState().isBlocked(sender)) return;
 
+  let raw: string;
   try {
-    const raw = decryptMessage(sender, REMOTE_DEVICE_ID, envelope);
+    raw = decryptMessage(sender, REMOTE_DEVICE_ID, envelope);
+  } catch (error) {
+    failedThisSession.add(fetched.id);
+    if (isUntrustedIdentityError(error)) {
+      useSecurityWarningsStore.getState().markUntrusted(channelId);
+    }
+    console.error('[ingest] failed to decrypt message', fetched.id, error);
+    return;
+  }
+  applyDecryptedMessage(channelId, sender, fetched, raw, isGroupMessage(fetched.ciphertext));
+}
+
+/**
+ * Records an already-decrypted message: everything after decryption, shared
+ * by the old path above and the mailbox path (messaging/inboxSync.ts), where
+ * the sender is learned from inside the sealed envelope. `inGroup` says
+ * whether it arrived as a group message, which decides who may set a
+ * profile, a group photo, or ring.
+ */
+export function applyDecryptedMessage(
+  channelId: string,
+  sender: string,
+  fetched: FetchedMessage,
+  raw: string,
+  inGroup: boolean,
+): void {
+  try {
     const {
       text,
       replyToId,
@@ -172,7 +199,7 @@ export function ingestFetchedMessage(
       // Not a message to show: the call manager rings, connects or hangs up,
       // and writes the line about the call itself when it is over. Calls are
       // one to one; a signal arriving in a group is ignored.
-      if (!isGroupMessage(fetched.ciphertext)) handleCallSignal(channelId, sender, call, fetched.createdAt);
+      if (!inGroup) handleCallSignal(channelId, sender, call, fetched.createdAt);
       rememberControlMessage(channelId, fetched);
       return;
     }
@@ -181,7 +208,7 @@ export function ingestFetchedMessage(
       // Accepted only in a one-to-one conversation, from the person it is
       // with: a profile is what someone shows of themselves, so nobody else
       // can set it for them, and a group is not where it is given.
-      if (!isGroupMessage(fetched.ciphertext)) {
+      if (!inGroup) {
         usePeerProfilesStore.getState().apply(sender, 'removed' in profile ? null : profile);
       }
       rememberControlMessage(channelId, fetched);
@@ -192,7 +219,7 @@ export function ingestFetchedMessage(
       // Only the owner chooses the group's face: from anyone else it is
       // ignored, so one member cannot put a picture on everybody's list.
       const group = useConversationsStore.getState().conversations.find((c) => c.channelId === channelId);
-      if (isGroupMessage(fetched.ciphertext) && group?.isGroup && group.ownerId === sender) {
+      if (inGroup && group?.isGroup && group.ownerId === sender) {
         useConversationsStore
           .getState()
           .setGroupPhoto(channelId, 'removed' in groupPhoto ? undefined : groupPhoto.photoBase64);
@@ -330,10 +357,8 @@ export function ingestFetchedMessage(
     if (image) fetchImageInBackground(channelId, fetched.id, image.keyBase64);
     if (file) fetchFileInBackground(channelId, fetched.id, file.keyBase64, file.name);
   } catch (error) {
+    // Decrypted, but the contents could not be read: nothing a retry fixes.
     failedThisSession.add(fetched.id);
-    if (isUntrustedIdentityError(error)) {
-      useSecurityWarningsStore.getState().markUntrusted(channelId);
-    }
-    console.error('[ingest] failed to decrypt message', fetched.id, error);
+    console.error('[ingest] could not apply decrypted message', fetched.id, error);
   }
 }

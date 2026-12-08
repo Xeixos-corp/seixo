@@ -754,6 +754,12 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -801,6 +807,10 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_signal_native_fn_method_signaldevice_safety_number(`ptr`: Pointer,`remoteUserId`: RustBuffer.ByValue,`remoteIdentityKeyBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_signal_native_fn_method_signaldevice_sealed_decrypt(`ptr`: Pointer,`sealedBase64`: RustBuffer.ByValue,`trustRootsBase64`: RustBuffer.ByValue,`receivedAtMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_signal_native_fn_method_signaldevice_sealed_encrypt(`ptr`: Pointer,`remoteUserId`: RustBuffer.ByValue,`remoteDeviceId`: Int,`plaintext`: RustBuffer.ByValue,`senderCertificateBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_signal_native_fn_func_decrypt_backup(`phrase`: RustBuffer.ByValue,`blob`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_signal_native_fn_func_derive_backup_credentials(`phrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -816,6 +826,8 @@ internal interface UniffiLib : Library {
     fun uniffi_signal_native_fn_func_restore_identity(`masterKey`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`secret`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_signal_native_fn_func_seal_attachment(`plaintext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_signal_native_fn_func_sender_certificate_info(`certificateBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun ffi_signal_native_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -945,6 +957,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_signal_native_checksum_func_seal_attachment(
     ): Short
+    fun uniffi_signal_native_checksum_func_sender_certificate_info(
+    ): Short
     fun uniffi_signal_native_checksum_method_signaldevice_decrypt(
     ): Short
     fun uniffi_signal_native_checksum_method_signaldevice_encrypt(
@@ -966,6 +980,10 @@ internal interface UniffiLib : Library {
     fun uniffi_signal_native_checksum_method_signaldevice_rotate_signed_prekeys(
     ): Short
     fun uniffi_signal_native_checksum_method_signaldevice_safety_number(
+    ): Short
+    fun uniffi_signal_native_checksum_method_signaldevice_sealed_decrypt(
+    ): Short
+    fun uniffi_signal_native_checksum_method_signaldevice_sealed_encrypt(
     ): Short
     fun uniffi_signal_native_checksum_constructor_signaldevice_new(
     ): Short
@@ -1010,6 +1028,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_signal_native_checksum_func_seal_attachment() != 64342.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_signal_native_checksum_func_sender_certificate_info() != 24222.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_signal_native_checksum_method_signaldevice_decrypt() != 1868.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1041,6 +1062,12 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_signal_native_checksum_method_signaldevice_safety_number() != 53227.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_signal_native_checksum_method_signaldevice_sealed_decrypt() != 57987.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_signal_native_checksum_method_signaldevice_sealed_encrypt() != 15186.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_signal_native_checksum_constructor_signaldevice_new() != 2486.toShort()) {
@@ -1136,6 +1163,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterULong: FfiConverter<ULong, Long> {
+    override fun lift(value: Long): ULong {
+        return value.toULong()
+    }
+
+    override fun read(buf: ByteBuffer): ULong {
+        return lift(buf.getLong())
+    }
+
+    override fun lower(value: ULong): Long {
+        return value.toLong()
+    }
+
+    override fun allocationSize(value: ULong) = 8UL
+
+    override fun write(value: ULong, buf: ByteBuffer) {
+        buf.putLong(value.toLong())
     }
 }
 
@@ -1534,6 +1584,36 @@ public interface SignalDeviceInterface {
      */
     fun `safetyNumber`(`remoteUserId`: kotlin.String, `remoteIdentityKeyBase64`: kotlin.String): kotlin.String
     
+    /**
+     * Opens a sealed message, checks its sender certificate, and decrypts
+     * the message inside with that sender's session.
+     *
+     * `received_at_ms` must be when the **server** accepted the message
+     * (the mailbox row's `created_at`), not the time now. Certificates last a
+     * day; a phone that stays off for three days must still be able to read
+     * what was sent to it on the first, and what matters is that the
+     * certificate was valid when the message was handed over. Signal does
+     * the same with its envelope's server timestamp.
+     *
+     * `trust_roots_base64` is a list so a new trust root can be introduced
+     * alongside the old one. libsignal checks all of them, without revealing
+     * which matched.
+     */
+    fun `sealedDecrypt`(`sealedBase64`: kotlin.String, `trustRootsBase64`: List<kotlin.String>, `receivedAtMs`: kotlin.ULong): SealedMessage
+    
+    /**
+     * Encrypts `plaintext` for a peer exactly as `encrypt` does, then seals
+     * it with this device's sender certificate. Returns base64 bytes for the
+     * recipient's mailbox.
+     *
+     * Refuses a certificate that is not this device's own -- another
+     * account's left behind after a restore, or one issued for an old
+     * identity key. Sending with it would only produce messages every
+     * recipient rejects, and the failure would show up on their phones, not
+     * here.
+     */
+    fun `sealedEncrypt`(`remoteUserId`: kotlin.String, `remoteDeviceId`: kotlin.UInt, `plaintext`: kotlin.String, `senderCertificateBase64`: kotlin.String): kotlin.String
+    
     companion object
 }
 
@@ -1867,6 +1947,58 @@ open class SignalDevice: Disposable, AutoCloseable, SignalDeviceInterface {
     uniffiRustCallWithError(SignalNativeException) { _status ->
     UniffiLib.INSTANCE.uniffi_signal_native_fn_method_signaldevice_safety_number(
         it, FfiConverterString.lower(`remoteUserId`),FfiConverterString.lower(`remoteIdentityKeyBase64`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Opens a sealed message, checks its sender certificate, and decrypts
+     * the message inside with that sender's session.
+     *
+     * `received_at_ms` must be when the **server** accepted the message
+     * (the mailbox row's `created_at`), not the time now. Certificates last a
+     * day; a phone that stays off for three days must still be able to read
+     * what was sent to it on the first, and what matters is that the
+     * certificate was valid when the message was handed over. Signal does
+     * the same with its envelope's server timestamp.
+     *
+     * `trust_roots_base64` is a list so a new trust root can be introduced
+     * alongside the old one. libsignal checks all of them, without revealing
+     * which matched.
+     */
+    @Throws(SignalNativeException::class)override fun `sealedDecrypt`(`sealedBase64`: kotlin.String, `trustRootsBase64`: List<kotlin.String>, `receivedAtMs`: kotlin.ULong): SealedMessage {
+            return FfiConverterTypeSealedMessage.lift(
+    callWithPointer {
+    uniffiRustCallWithError(SignalNativeException) { _status ->
+    UniffiLib.INSTANCE.uniffi_signal_native_fn_method_signaldevice_sealed_decrypt(
+        it, FfiConverterString.lower(`sealedBase64`),FfiConverterSequenceString.lower(`trustRootsBase64`),FfiConverterULong.lower(`receivedAtMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Encrypts `plaintext` for a peer exactly as `encrypt` does, then seals
+     * it with this device's sender certificate. Returns base64 bytes for the
+     * recipient's mailbox.
+     *
+     * Refuses a certificate that is not this device's own -- another
+     * account's left behind after a restore, or one issued for an old
+     * identity key. Sending with it would only produce messages every
+     * recipient rejects, and the failure would show up on their phones, not
+     * here.
+     */
+    @Throws(SignalNativeException::class)override fun `sealedEncrypt`(`remoteUserId`: kotlin.String, `remoteDeviceId`: kotlin.UInt, `plaintext`: kotlin.String, `senderCertificateBase64`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(SignalNativeException) { _status ->
+    UniffiLib.INSTANCE.uniffi_signal_native_fn_method_signaldevice_sealed_encrypt(
+        it, FfiConverterString.lower(`remoteUserId`),FfiConverterUInt.lower(`remoteDeviceId`),FfiConverterString.lower(`plaintext`),FfiConverterString.lower(`senderCertificateBase64`),_status)
 }
     }
     )
@@ -2231,6 +2363,89 @@ public object FfiConverterTypeSealedAttachment: FfiConverterRustBuffer<SealedAtt
 
 
 
+/**
+ * What a recipient learns from a sealed message once it is open.
+ */
+data class SealedMessage (
+    var `senderUserId`: kotlin.String, 
+    var `senderDeviceId`: kotlin.UInt, 
+    var `plaintext`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSealedMessage: FfiConverterRustBuffer<SealedMessage> {
+    override fun read(buf: ByteBuffer): SealedMessage {
+        return SealedMessage(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SealedMessage) = (
+            FfiConverterString.allocationSize(value.`senderUserId`) +
+            FfiConverterUInt.allocationSize(value.`senderDeviceId`) +
+            FfiConverterString.allocationSize(value.`plaintext`)
+    )
+
+    override fun write(value: SealedMessage, buf: ByteBuffer) {
+            FfiConverterString.write(value.`senderUserId`, buf)
+            FfiConverterUInt.write(value.`senderDeviceId`, buf)
+            FfiConverterString.write(value.`plaintext`, buf)
+    }
+}
+
+
+
+/**
+ * What the app needs to know about its own certificate: whose it is (to
+ * notice one left over from another account) and when to ask for a new one.
+ */
+data class SenderCertificateInfo (
+    var `userId`: kotlin.String, 
+    var `deviceId`: kotlin.UInt, 
+    var `expiresAtMs`: kotlin.ULong, 
+    var `serverKeyId`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSenderCertificateInfo: FfiConverterRustBuffer<SenderCertificateInfo> {
+    override fun read(buf: ByteBuffer): SenderCertificateInfo {
+        return SenderCertificateInfo(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SenderCertificateInfo) = (
+            FfiConverterString.allocationSize(value.`userId`) +
+            FfiConverterUInt.allocationSize(value.`deviceId`) +
+            FfiConverterULong.allocationSize(value.`expiresAtMs`) +
+            FfiConverterUInt.allocationSize(value.`serverKeyId`)
+    )
+
+    override fun write(value: SenderCertificateInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`userId`, buf)
+            FfiConverterUInt.write(value.`deviceId`, buf)
+            FfiConverterULong.write(value.`expiresAtMs`, buf)
+            FfiConverterUInt.write(value.`serverKeyId`, buf)
+    }
+}
+
+
+
 
 
 sealed class SignalNativeException(message: String): kotlin.Exception(message) {
@@ -2347,6 +2562,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterUInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
         }
     }
 }
@@ -2499,6 +2742,21 @@ public object FfiConverterSequenceTypeOneTimePrekeyPublic: FfiConverterRustBuffe
     uniffiRustCallWithError(SignalNativeException) { _status ->
     UniffiLib.INSTANCE.uniffi_signal_native_fn_func_seal_attachment(
         FfiConverterByteArray.lower(`plaintext`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Reads a certificate without validating it: for the sender's own use only
+         * (renewal timing). A recipient never trusts this; `sealed_decrypt` does the
+         * validation.
+         */
+    @Throws(SignalNativeException::class) fun `senderCertificateInfo`(`certificateBase64`: kotlin.String): SenderCertificateInfo {
+            return FfiConverterTypeSenderCertificateInfo.lift(
+    uniffiRustCallWithError(SignalNativeException) { _status ->
+    UniffiLib.INSTANCE.uniffi_signal_native_fn_func_sender_certificate_info(
+        FfiConverterString.lower(`certificateBase64`),_status)
 }
     )
     }

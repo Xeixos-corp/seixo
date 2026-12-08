@@ -35,6 +35,7 @@ import { rotatePrekeysIfDue } from './rotatePrekeys';
 import { useConversationsStore, DEFAULT_TTL_SECONDS } from '../store/conversationsStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { loadPrekeyAllocation, savePrekeyAllocation } from './prekeyState';
+import { startInboxSync } from '../messaging/inboxSync';
 
 // Replenish once the published pool drops to this, in batches of this size.
 // Small enough that a peer is unlikely to find the pool empty, large enough
@@ -275,7 +276,10 @@ export async function reconcileConversations(userId: string): Promise<void> {
     const live = new Set(serverChannels.map((channel) => channel.channelId));
     const { conversations, removeConversation } = useConversationsStore.getState();
     conversations
-      .filter((conversation) => !live.has(conversation.channelId))
+      // A conversation the mailbox carries (Seixo 2.0) is kept even when the
+      // server's channel is gone: that is expected once both phones use
+      // their mailboxes. See `local` in conversationsStore.
+      .filter((conversation) => !live.has(conversation.channelId) && !conversation.local)
       .forEach((conversation) => removeConversation(conversation.channelId));
     useConversationsStore.getState().setHasReconciled();
   } catch (error) {
@@ -319,6 +323,11 @@ async function finishRegistration(userId: string): Promise<void> {
   // reconcile, which is not worth blocking startup over.
   await reconcileConversations(userId);
   reconcileWhenForegrounded(userId);
+
+  // Seixo 2.0: the mailbox, beside the old conversations. After the
+  // reconcile, so a message from a known contact lands in the conversation
+  // the phone already has with them.
+  startInboxSync(userId);
 
   // Voice calls: iOS's call screen, and the token that lets a closed app ring.
   // The token can arrive before this point (it is requested at launch) or

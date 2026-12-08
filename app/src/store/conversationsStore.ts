@@ -82,7 +82,31 @@ export type Conversation = {
    * because a closed app is rung by a push it cannot refuse.
    */
   talked?: boolean;
+  /**
+   * Seixo 2.0: this conversation has carried messages through the mailbox,
+   * so it no longer depends on a conversation on the server. The old one
+   * goes quiet once both phones use their mailboxes, the server purges
+   * conversations left empty (`purge-empty-stale-channels`), and the launch
+   * reconcile drops what the server no longer lists: without this flag the
+   * conversation would vanish from both phones. Reconcile leaves these alone.
+   */
+  local?: boolean;
 };
+
+/**
+ * The id given to a one-to-one conversation that exists only on this phone,
+ * started by a message that arrived through the mailbox. Keeps the field's
+ * old name and meaning (a key for the conversation's messages) without
+ * pretending a server channel exists.
+ */
+export function localDirectConversationId(peerUserId: string): string {
+  return `dm-${peerUserId}`;
+}
+
+/** Whether a conversation id names nothing on the server (see above). */
+export function isLocalOnlyConversationId(channelId: string): boolean {
+  return channelId.startsWith('dm-');
+}
 
 /**
  * How many messages arrived from the peer since the user last opened this
@@ -180,6 +204,8 @@ type ConversationsState = {
   setGroupPhoto: (channelId: string, photoBase64: string | undefined) => void;
   /** Records that this conversation has had a message, or was started here. */
   markTalked: (channelId: string) => void;
+  /** Marks a conversation as carried by the mailbox (see `local`). */
+  markLocal: (channelId: string) => void;
   /**
    * `newestMessageAt` lets this do nothing when there is nothing to mark --
    * see the implementation for why that matters more than it sounds.
@@ -236,7 +262,9 @@ export const useConversationsStore = create<ConversationsState>()(
         // the server only ever moves it to true.
         // Never from a phone that cannot take calls: the server would push
         // calls to it that it cannot ring.
-        if (conversation.talked !== true && CALLS_SUPPORTED) {
+        // A conversation only on this phone has nothing on the server to
+        // record it against; calls on the mailbox path are step 6 of 2.0.
+        if (conversation.talked !== true && CALLS_SUPPORTED && !isLocalOnlyConversationId(channelId)) {
           supabase.rpc('accept_calls', { channel: channelId }).then(({ error }) => {
             if (error) console.warn('[conversations] could not record accepts_calls', error.message);
           });
@@ -244,6 +272,13 @@ export const useConversationsStore = create<ConversationsState>()(
         if (conversation.talked === true) return;
         set((state) => ({
           conversations: state.conversations.map((c) => (c.channelId === channelId ? { ...c, talked: true } : c)),
+        }));
+      },
+      markLocal: (channelId) => {
+        const conversation = get().conversations.find((c) => c.channelId === channelId);
+        if (!conversation || conversation.local) return;
+        set((state) => ({
+          conversations: state.conversations.map((c) => (c.channelId === channelId ? { ...c, local: true } : c)),
         }));
       },
       setConversationTtl: (channelId, ttlSeconds) => {

@@ -273,6 +273,44 @@ public class SignalNativeExpoModule: Module {
         )
       }
     }
+
+    // --- Sealed sender (Seixo 2.0, packages/signal-native/rust/src/sealed.rs) ---
+    Function("sealedEncrypt") { (remoteUserId: String, remoteDeviceId: Int, plaintext: String, senderCertificateBase64: String) -> String in
+      try SignalNativeExpoModule.translatingSignalErrors {
+        try self.requireDevice().sealedEncrypt(
+          remoteUserId: remoteUserId,
+          remoteDeviceId: UInt32(remoteDeviceId),
+          plaintext: plaintext,
+          senderCertificateBase64: senderCertificateBase64
+        )
+      }
+    }
+
+    // receivedAtMs is a JS number; millisecond timestamps fit a Double exactly.
+    Function("sealedDecrypt") { (sealedBase64: String, trustRootsBase64: [String], receivedAtMs: Double) -> [String: Any] in
+      try SignalNativeExpoModule.translatingSignalErrors {
+        let opened = try self.requireDevice().sealedDecrypt(
+          sealedBase64: sealedBase64,
+          trustRootsBase64: trustRootsBase64,
+          receivedAtMs: UInt64(max(0, receivedAtMs))
+        )
+        return [
+          "senderUserId": opened.senderUserId,
+          "senderDeviceId": Int(opened.senderDeviceId),
+          "plaintext": opened.plaintext,
+        ]
+      }
+    }
+
+    Function("senderCertificateInfo") { (certificateBase64: String) -> [String: Any] in
+      let info = try senderCertificateInfo(certificateBase64: certificateBase64)
+      return [
+        "userId": info.userId,
+        "deviceId": Int(info.deviceId),
+        "expiresAtMs": Double(info.expiresAtMs),
+        "serverKeyId": Double(info.serverKeyId),
+      ]
+    }
   }
 
   private static func bundleToDict(_ bundle: PreKeyBundleData) -> [String: Any] {

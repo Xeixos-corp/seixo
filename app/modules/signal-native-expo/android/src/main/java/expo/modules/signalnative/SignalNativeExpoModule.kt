@@ -20,6 +20,7 @@ import uniffi.signal_native.isValidRecoveryPhrase
 import uniffi.signal_native.restoreIdentity
 import uniffi.signal_native.openAttachment
 import uniffi.signal_native.sealAttachment
+import uniffi.signal_native.senderCertificateInfo
 import java.util.UUID
 
 // Surfaced to JS as `error.code === "ERR_UNTRUSTED_IDENTITY"` (Expo Modules'
@@ -255,6 +256,35 @@ class SignalNativeExpoModule : Module() {
       translatingSignalErrors {
         requireDevice().decrypt(remoteUserId, remoteDeviceId.toUInt(), mapToEnvelope(envelope))
       }
+    }
+
+    // --- Sealed sender (Seixo 2.0, packages/signal-native/rust/src/sealed.rs) ---
+    Function("sealedEncrypt") { remoteUserId: String, remoteDeviceId: Int, plaintext: String, senderCertificateBase64: String ->
+      translatingSignalErrors {
+        requireDevice().sealedEncrypt(remoteUserId, remoteDeviceId.toUInt(), plaintext, senderCertificateBase64)
+      }
+    }
+
+    // receivedAtMs is a JS number; millisecond timestamps fit a Double exactly.
+    Function("sealedDecrypt") { sealedBase64: String, trustRootsBase64: List<String>, receivedAtMs: Double ->
+      translatingSignalErrors {
+        val opened = requireDevice().sealedDecrypt(sealedBase64, trustRootsBase64, receivedAtMs.toLong().toULong())
+        mapOf(
+          "senderUserId" to opened.senderUserId,
+          "senderDeviceId" to opened.senderDeviceId.toInt(),
+          "plaintext" to opened.plaintext,
+        )
+      }
+    }
+
+    Function("senderCertificateInfo") { certificateBase64: String ->
+      val info = senderCertificateInfo(certificateBase64)
+      mapOf(
+        "userId" to info.userId,
+        "deviceId" to info.deviceId.toInt(),
+        "expiresAtMs" to info.expiresAtMs.toLong().toDouble(),
+        "serverKeyId" to info.serverKeyId.toLong().toDouble(),
+      )
     }
   }
 

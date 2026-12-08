@@ -62,3 +62,18 @@ export type SealedAttachmentFile = {
   keyBase64: string;
   size: number;
 };
+
+/** A sealed message once opened: the sender is learned only from inside. */
+export type SealedMessage = {
+  senderUserId: string;
+  senderDeviceId: number;
+  plaintext: string;
+};
+
+/** This device's own sender certificate, read without validating it. */
+export type SenderCertificateInfo = {
+  userId: string;
+  deviceId: number;
+  expiresAtMs: number;
+  serverKeyId: number;
+};

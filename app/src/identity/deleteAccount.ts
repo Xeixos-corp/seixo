@@ -14,6 +14,9 @@ import { resetPushRegistration } from '../notifications/usePushRegistration';
 import { useConversationsStore } from '../store/conversationsStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { useMessagesStore } from '../store/messagesStore';
+import { stopInboxSync } from '../messaging/inboxSync';
+import { forgetMailbox } from '../transport/mailbox';
+import { forgetSenderCertificate } from '../crypto/senderCertificate';
 
 /**
  * App Store Guideline 5.1.1(v): full account deletion, not just a local
@@ -60,5 +63,10 @@ export async function deleteAccountAndAllLocalData(): Promise<void> {
   // just makes sure the next identity on this device registers a fresh token
   // rather than assuming one is still published.
   resetPushRegistration();
+  // Seixo 2.0: the mailbox row went with the identity (cascade); its key,
+  // the certificate and the sync are this phone's to forget.
+  stopInboxSync();
+  await forgetMailbox();
+  await forgetSenderCertificate();
   setCurrentUserId(null);
 }

@@ -431,6 +431,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
+    typealias FfiType = UInt64
+    typealias SwiftType = UInt64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -647,6 +663,36 @@ public protocol SignalDeviceProtocol : AnyObject {
      * format is the familiar sixty digits in twelve groups of five.
      */
     func safetyNumber(remoteUserId: String, remoteIdentityKeyBase64: String) throws  -> String
+    
+    /**
+     * Opens a sealed message, checks its sender certificate, and decrypts
+     * the message inside with that sender's session.
+     *
+     * `received_at_ms` must be when the **server** accepted the message
+     * (the mailbox row's `created_at`), not the time now. Certificates last a
+     * day; a phone that stays off for three days must still be able to read
+     * what was sent to it on the first, and what matters is that the
+     * certificate was valid when the message was handed over. Signal does
+     * the same with its envelope's server timestamp.
+     *
+     * `trust_roots_base64` is a list so a new trust root can be introduced
+     * alongside the old one. libsignal checks all of them, without revealing
+     * which matched.
+     */
+    func sealedDecrypt(sealedBase64: String, trustRootsBase64: [String], receivedAtMs: UInt64) throws  -> SealedMessage
+    
+    /**
+     * Encrypts `plaintext` for a peer exactly as `encrypt` does, then seals
+     * it with this device's sender certificate. Returns base64 bytes for the
+     * recipient's mailbox.
+     *
+     * Refuses a certificate that is not this device's own -- another
+     * account's left behind after a restore, or one issued for an old
+     * identity key. Sending with it would only produce messages every
+     * recipient rejects, and the failure would show up on their phones, not
+     * here.
+     */
+    func sealedEncrypt(remoteUserId: String, remoteDeviceId: UInt32, plaintext: String, senderCertificateBase64: String) throws  -> String
     
 }
 
@@ -912,6 +958,53 @@ open func safetyNumber(remoteUserId: String, remoteIdentityKeyBase64: String)thr
     uniffi_signal_native_fn_method_signaldevice_safety_number(self.uniffiClonePointer(),
         FfiConverterString.lower(remoteUserId),
         FfiConverterString.lower(remoteIdentityKeyBase64),$0
+    )
+})
+}
+    
+    /**
+     * Opens a sealed message, checks its sender certificate, and decrypts
+     * the message inside with that sender's session.
+     *
+     * `received_at_ms` must be when the **server** accepted the message
+     * (the mailbox row's `created_at`), not the time now. Certificates last a
+     * day; a phone that stays off for three days must still be able to read
+     * what was sent to it on the first, and what matters is that the
+     * certificate was valid when the message was handed over. Signal does
+     * the same with its envelope's server timestamp.
+     *
+     * `trust_roots_base64` is a list so a new trust root can be introduced
+     * alongside the old one. libsignal checks all of them, without revealing
+     * which matched.
+     */
+open func sealedDecrypt(sealedBase64: String, trustRootsBase64: [String], receivedAtMs: UInt64)throws  -> SealedMessage {
+    return try  FfiConverterTypeSealedMessage.lift(try rustCallWithError(FfiConverterTypeSignalNativeError.lift) {
+    uniffi_signal_native_fn_method_signaldevice_sealed_decrypt(self.uniffiClonePointer(),
+        FfiConverterString.lower(sealedBase64),
+        FfiConverterSequenceString.lower(trustRootsBase64),
+        FfiConverterUInt64.lower(receivedAtMs),$0
+    )
+})
+}
+    
+    /**
+     * Encrypts `plaintext` for a peer exactly as `encrypt` does, then seals
+     * it with this device's sender certificate. Returns base64 bytes for the
+     * recipient's mailbox.
+     *
+     * Refuses a certificate that is not this device's own -- another
+     * account's left behind after a restore, or one issued for an old
+     * identity key. Sending with it would only produce messages every
+     * recipient rejects, and the failure would show up on their phones, not
+     * here.
+     */
+open func sealedEncrypt(remoteUserId: String, remoteDeviceId: UInt32, plaintext: String, senderCertificateBase64: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeSignalNativeError.lift) {
+    uniffi_signal_native_fn_method_signaldevice_sealed_encrypt(self.uniffiClonePointer(),
+        FfiConverterString.lower(remoteUserId),
+        FfiConverterUInt32.lower(remoteDeviceId),
+        FfiConverterString.lower(plaintext),
+        FfiConverterString.lower(senderCertificateBase64),$0
     )
 })
 }
@@ -1585,6 +1678,169 @@ public func FfiConverterTypeSealedAttachment_lower(_ value: SealedAttachment) ->
 }
 
 
+/**
+ * What a recipient learns from a sealed message once it is open.
+ */
+public struct SealedMessage {
+    public var senderUserId: String
+    public var senderDeviceId: UInt32
+    public var plaintext: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(senderUserId: String, senderDeviceId: UInt32, plaintext: String) {
+        self.senderUserId = senderUserId
+        self.senderDeviceId = senderDeviceId
+        self.plaintext = plaintext
+    }
+}
+
+
+
+extension SealedMessage: Equatable, Hashable {
+    public static func ==(lhs: SealedMessage, rhs: SealedMessage) -> Bool {
+        if lhs.senderUserId != rhs.senderUserId {
+            return false
+        }
+        if lhs.senderDeviceId != rhs.senderDeviceId {
+            return false
+        }
+        if lhs.plaintext != rhs.plaintext {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(senderUserId)
+        hasher.combine(senderDeviceId)
+        hasher.combine(plaintext)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSealedMessage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SealedMessage {
+        return
+            try SealedMessage(
+                senderUserId: FfiConverterString.read(from: &buf), 
+                senderDeviceId: FfiConverterUInt32.read(from: &buf), 
+                plaintext: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SealedMessage, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.senderUserId, into: &buf)
+        FfiConverterUInt32.write(value.senderDeviceId, into: &buf)
+        FfiConverterString.write(value.plaintext, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSealedMessage_lift(_ buf: RustBuffer) throws -> SealedMessage {
+    return try FfiConverterTypeSealedMessage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSealedMessage_lower(_ value: SealedMessage) -> RustBuffer {
+    return FfiConverterTypeSealedMessage.lower(value)
+}
+
+
+/**
+ * What the app needs to know about its own certificate: whose it is (to
+ * notice one left over from another account) and when to ask for a new one.
+ */
+public struct SenderCertificateInfo {
+    public var userId: String
+    public var deviceId: UInt32
+    public var expiresAtMs: UInt64
+    public var serverKeyId: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(userId: String, deviceId: UInt32, expiresAtMs: UInt64, serverKeyId: UInt32) {
+        self.userId = userId
+        self.deviceId = deviceId
+        self.expiresAtMs = expiresAtMs
+        self.serverKeyId = serverKeyId
+    }
+}
+
+
+
+extension SenderCertificateInfo: Equatable, Hashable {
+    public static func ==(lhs: SenderCertificateInfo, rhs: SenderCertificateInfo) -> Bool {
+        if lhs.userId != rhs.userId {
+            return false
+        }
+        if lhs.deviceId != rhs.deviceId {
+            return false
+        }
+        if lhs.expiresAtMs != rhs.expiresAtMs {
+            return false
+        }
+        if lhs.serverKeyId != rhs.serverKeyId {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(userId)
+        hasher.combine(deviceId)
+        hasher.combine(expiresAtMs)
+        hasher.combine(serverKeyId)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSenderCertificateInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SenderCertificateInfo {
+        return
+            try SenderCertificateInfo(
+                userId: FfiConverterString.read(from: &buf), 
+                deviceId: FfiConverterUInt32.read(from: &buf), 
+                expiresAtMs: FfiConverterUInt64.read(from: &buf), 
+                serverKeyId: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SenderCertificateInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.userId, into: &buf)
+        FfiConverterUInt32.write(value.deviceId, into: &buf)
+        FfiConverterUInt64.write(value.expiresAtMs, into: &buf)
+        FfiConverterUInt32.write(value.serverKeyId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSenderCertificateInfo_lift(_ buf: RustBuffer) throws -> SenderCertificateInfo {
+    return try FfiConverterTypeSenderCertificateInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSenderCertificateInfo_lower(_ value: SenderCertificateInfo) -> RustBuffer {
+    return FfiConverterTypeSenderCertificateInfo.lower(value)
+}
+
+
 public enum SignalNativeError {
 
     
@@ -1725,6 +1981,31 @@ fileprivate struct FfiConverterSequenceUInt32: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeOneTimePrekeyPublic: FfiConverterRustBuffer {
     typealias SwiftType = [OneTimePrekeyPublic]
 
@@ -1853,6 +2134,18 @@ public func sealAttachment(plaintext: Data)throws  -> SealedAttachment {
     )
 })
 }
+/**
+ * Reads a certificate without validating it: for the sender's own use only
+ * (renewal timing). A recipient never trusts this; `sealed_decrypt` does the
+ * validation.
+ */
+public func senderCertificateInfo(certificateBase64: String)throws  -> SenderCertificateInfo {
+    return try  FfiConverterTypeSenderCertificateInfo.lift(try rustCallWithError(FfiConverterTypeSignalNativeError.lift) {
+    uniffi_signal_native_fn_func_sender_certificate_info(
+        FfiConverterString.lower(certificateBase64),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1893,6 +2186,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_signal_native_checksum_func_seal_attachment() != 64342) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_signal_native_checksum_func_sender_certificate_info() != 24222) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_signal_native_checksum_method_signaldevice_decrypt() != 1868) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1924,6 +2220,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_signal_native_checksum_method_signaldevice_safety_number() != 53227) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_signal_native_checksum_method_signaldevice_sealed_decrypt() != 57987) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_signal_native_checksum_method_signaldevice_sealed_encrypt() != 15186) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_signal_native_checksum_constructor_signaldevice_new() != 2486) {

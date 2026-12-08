@@ -6,6 +6,8 @@ import type {
   RotatedPrekeys,
   BackupCredentials,
   SealedAttachmentFile,
+  SealedMessage,
+  SenderCertificateInfo,
 } from './SignalNativeExpo.types';
 
 declare class SignalNativeExpoModule extends NativeModule<{}> {
@@ -25,6 +27,19 @@ declare class SignalNativeExpoModule extends NativeModule<{}> {
   establishSession(remoteUserId: string, remoteDeviceId: number, bundle: PreKeyBundleData): void;
   encrypt(remoteUserId: string, remoteDeviceId: number, plaintext: string): EncryptedEnvelope;
   decrypt(remoteUserId: string, remoteDeviceId: number, envelope: EncryptedEnvelope): string;
+
+  // --- Sealed sender (Seixo 2.0, packages/signal-native/rust/src/sealed.rs) ---
+  // Not present in native builds before 2.0: callers check for the function
+  // before using it (see app/src/crypto/sealed.ts).
+  sealedEncrypt?(
+    remoteUserId: string,
+    remoteDeviceId: number,
+    plaintext: string,
+    senderCertificateBase64: string,
+  ): string;
+  /** receivedAtMs: when the server accepted it (the inbox row's created_at). */
+  sealedDecrypt?(sealedBase64: string, trustRootsBase64: string[], receivedAtMs: number): SealedMessage;
+  senderCertificateInfo?(certificateBase64: string): SenderCertificateInfo;
 
   // --- Recovery backups (packages/signal-native/rust/src/backup.rs) ---
   // Note the shape: the identity's private half never crosses into JS. It is

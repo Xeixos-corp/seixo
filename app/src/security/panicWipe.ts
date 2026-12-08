@@ -27,6 +27,8 @@ import { usePrivacyPreferencesStore } from '../store/privacyPreferencesStore';
 import { useSecurityWarningsStore } from '../store/securityWarningsStore';
 import { useTermsStore } from '../store/termsStore';
 import { useThemeStore } from '../store/themeStore';
+import { stopInboxSync } from '../messaging/inboxSync';
+import { forgetMailbox } from '../transport/mailbox';
 
 const APP_GROUP: string | undefined = Constants.expoConfig?.extra?.appGroup;
 
@@ -83,6 +85,10 @@ export async function panicWipe(): Promise<void> {
   resetRegisteredIdentity();
   clearFailedMessageCache();
   resetPushRegistration();
+  // The mailbox key would let this phone's next owner fill the inbox; the
+  // certificate is wiped with the rest of storage below.
+  stopInboxSync();
+  await attempt('mailbox key', () => forgetMailbox());
   setActiveConversation(null);
   setCurrentUserId(null);
 

@@ -20,6 +20,8 @@ import type {
   PreKeyBundleData,
   RotatedPrekeys,
   BackupCredentials,
+  SealedMessage,
+  SenderCertificateInfo,
 } from '../../modules/signal-native-expo/src/SignalNativeExpo.types';
 
 /**
@@ -232,4 +234,56 @@ export function deriveBackupCredentials(phrase: string): BackupCredentials {
  */
 export function isUntrustedIdentityError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ERR_UNTRUSTED_IDENTITY';
+}
+
+// --- Sealed sender (Seixo 2.0, docs/seixo-2.0.md section 3) ---------------
+
+/**
+ * The trust roots a sender certificate must chain to. Public by design: the
+ * private half is offline, on Bruno's machine. A list so a new root can be
+ * added beside this one later without breaking phones that still have it.
+ * Made 2026-12-08 (docs/seixo-2.0.md, section 14).
+ */
+export const SEALED_SENDER_TRUST_ROOTS = ['BZBeBD3Z+a2i511P62p0TMT72lwNBhHUsIJmfgmfzl8k'];
+
+/**
+ * Whether this build's native module has sealed sender. Every 2.0 build
+ * does; the check exists so the mailbox code can never crash a build that
+ * predates it, and says "no" rather than throwing.
+ */
+export function sealedSenderAvailable(): boolean {
+  return (
+    typeof SignalNativeExpoModule.sealedEncrypt === 'function' &&
+    typeof SignalNativeExpoModule.sealedDecrypt === 'function' &&
+    typeof SignalNativeExpoModule.senderCertificateInfo === 'function'
+  );
+}
+
+/**
+ * Opens a sealed message. `receivedAtMs` is when the **server** accepted it
+ * (the inbox row's created_at): the certificate is judged at that moment,
+ * so someone who was away for days still reads what was sent in time.
+ */
+export function openSealedMessage(sealedBase64: string, receivedAtMs: number): SealedMessage {
+  requireInitialized();
+  if (!SignalNativeExpoModule.sealedDecrypt) throw new Error('sealed sender not in this build');
+  return SignalNativeExpoModule.sealedDecrypt(sealedBase64, SEALED_SENDER_TRUST_ROOTS, receivedAtMs);
+}
+
+/** Encrypts for a peer and seals it with this device's sender certificate. */
+export function sealMessage(
+  remoteUserId: string,
+  remoteDeviceId: number,
+  plaintext: string,
+  senderCertificateBase64: string,
+): string {
+  requireInitialized();
+  if (!SignalNativeExpoModule.sealedEncrypt) throw new Error('sealed sender not in this build');
+  return SignalNativeExpoModule.sealedEncrypt(remoteUserId, remoteDeviceId, plaintext, senderCertificateBase64);
+}
+
+/** Reads this device's own certificate, without validating it. */
+export function readSenderCertificate(certificateBase64: string): SenderCertificateInfo {
+  if (!SignalNativeExpoModule.senderCertificateInfo) throw new Error('sealed sender not in this build');
+  return SignalNativeExpoModule.senderCertificateInfo(certificateBase64);
 }
