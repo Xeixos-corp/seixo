@@ -1,3 +1,4 @@
+import { isLocalOnlyConversationId } from '../store/conversationsStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 
@@ -30,6 +31,9 @@ export async function createDirectChannel(peerUserId: string): Promise<string> {
  * user, and either side can start a fresh conversation later.
  */
 export async function leaveChannel(channelId: string, selfUserId: string): Promise<void> {
+  // Seixo 2.0: a conversation that lives only on the phones has no
+  // membership on the server to remove. Deleting it is the local part alone.
+  if (isLocalOnlyConversationId(channelId)) return;
   const { error } = await supabase
     .from('channel_members')
     .delete()
@@ -236,6 +240,10 @@ export type ServerChannel = {
  * server and why it is acceptable.
  */
 export async function setChannelMuted(channelId: string, muted: boolean): Promise<void> {
+  // No server row to hold the flag. Muted on this phone only for now:
+  // notifications from a mailbox cannot be told apart by sender on the
+  // server, and asking the contact to send silently is step 6 (D6).
+  if (isLocalOnlyConversationId(channelId)) return;
   const { error } = await supabase.rpc('set_channel_muted', {
     channel_id: channelId,
     muted,

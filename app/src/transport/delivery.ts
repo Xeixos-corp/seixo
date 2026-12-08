@@ -92,3 +92,13 @@ export async function mailboxAcceptsSealed(peerUserId: string): Promise<boolean>
   if (error) throw new Error(error.message);
   return data === true;
 }
+
+/**
+ * Tells the server a channel is still in use though it gets no message rows
+ * (migration 0048): without it the hourly purge would remove a group whose
+ * traffic all goes through mailboxes, member list and all.
+ */
+export async function noteChannelUsed(channelId: string): Promise<void> {
+  const { error } = await supabase.rpc('note_channel_used', { channel: channelId });
+  if (error) throw new Error(error.message);
+}

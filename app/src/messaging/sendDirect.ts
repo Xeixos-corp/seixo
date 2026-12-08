@@ -1,18 +1,26 @@
+import * as Crypto from 'expo-crypto';
 import { sealMessage, sealedSenderAvailable } from '../crypto';
 import { getSenderCertificate } from '../crypto/senderCertificate';
 import { getCurrentUserId } from '../identity/currentUser';
-import { isLocalOnlyConversationId } from '../store/conversationsStore';
-import { BadAccessKeyError, deliverIdentified, deliverSealed, mailboxAcceptsSealed } from '../transport/delivery';
+import { isLocalOnlyConversationId, useConversationsStore } from '../store/conversationsStore';
+import {
+  BadAccessKeyError,
+  deliverIdentified,
+  deliverSealed,
+  mailboxAcceptsSealed,
+  noteChannelUsed,
+  type Delivered,
+} from '../transport/delivery';
 import { getOwnAccessKey } from '../transport/mailbox';
 import { DEFAULT_MESSAGE_TTL_SECONDS, sendMessage } from '../transport/messages';
 import { forgetPeerAccessKey, getPeerAccessKey } from '../transport/peerAccessKeys';
 import { encryptForPeer, REMOTE_DEVICE_ID, withSession } from './encryptForPeer';
-import { withAccessKey } from './payload';
+import { withMailboxFields } from './payload';
 
 /**
- * Sends one already-encoded payload to one person (Seixo 2.0, step 5,
- * docs/seixo-2.0.md 10). The single place that decides, per message, which
- * way it goes:
+ * Sends one already-encoded payload to one person or to a group's members
+ * (Seixo 2.0, step 5, docs/seixo-2.0.md 10). The single place that decides,
+ * per message, which way it goes:
  *
  * - **Their mailbox, sealed**, when they have one and this phone holds their
  *   access key. The server learns that someone wrote to them, not who.
@@ -27,8 +35,8 @@ import { withAccessKey } from './payload';
  * Whatever goes into a mailbox carries this account's own access key inside
  * the encryption, so every contact on 2.0 can answer sealed.
  *
- * Returns the row's id and times, like the old sendMessage, so callers that
- * record their own message keep working unchanged.
+ * Returns the message's id and times, like the old sendMessage, so callers
+ * that record their own message keep working unchanged.
  */
 
 export type SendOptions = {
@@ -46,10 +54,12 @@ const NO_MAILBOX_RECHECK_MS = 10 * 60 * 1000;
 const hasMailbox = new Set<string>();
 const checkedWithout = new Map<string, number>();
 
-async function peerHasMailbox(channelId: string, peerUserId: string): Promise<boolean> {
-  // A conversation that exists only on phones came through a mailbox, and
-  // has no old channel to fall back to.
-  if (isLocalOnlyConversationId(channelId)) return true;
+/**
+ * Whether this person runs a build with a mailbox. Unknown (the question
+ * failed) counts as no: the old conversation still reaches a phone on 2.0,
+ * which reads both paths until release B.
+ */
+export async function peerHasMailbox(peerUserId: string): Promise<boolean> {
   if (hasMailbox.has(peerUserId)) return true;
   // Holding their key means they sent it, from a mailbox.
   if (await getPeerAccessKey(peerUserId)) {
@@ -64,13 +74,64 @@ async function peerHasMailbox(channelId: string, peerUserId: string): Promise<bo
       return true;
     }
   } catch (error) {
-    // Unknown is treated as "no": the old conversation still reaches a
-    // phone on 2.0, which reads both until release B.
     console.warn('[send] could not ask about a mailbox', error);
     return false;
   }
   checkedWithout.set(peerUserId, Date.now());
   return false;
+}
+
+/** Whether this phone can send through mailboxes at all right now. */
+export function canSendSealed(): boolean {
+  return sealedSenderAvailable() && !!getCurrentUserId();
+}
+
+/**
+ * An old server channel that now only carries mailbox traffic gets no new
+ * rows, and the hourly purge removes channels that never had one after a
+ * week (migration 0026), taking a group's member list with it. Telling the
+ * server once per launch that the channel is in use prevents that, and says
+ * less than the message row it replaces did.
+ */
+const notedChannels = new Set<string>();
+function keepChannel(channelId: string): void {
+  if (isLocalOnlyConversationId(channelId) || notedChannels.has(channelId)) return;
+  notedChannels.add(channelId);
+  noteChannelUsed(channelId).catch((error) => {
+    notedChannels.delete(channelId);
+    console.warn('[send] could not mark the channel as used', error);
+  });
+}
+
+/** Seals one copy for one person and puts it in their mailbox, by whichever door their key allows. */
+async function sealAndDeliver(
+  peerUserId: string,
+  plaintext: string,
+  certificate: string,
+  expiresAt: string,
+  silent: boolean,
+): Promise<Delivered> {
+  const envelope = await withSession(peerUserId, () =>
+    sealMessage(peerUserId, REMOTE_DEVICE_ID, plaintext, certificate),
+  );
+  const peerKey = await getPeerAccessKey(peerUserId);
+  if (peerKey) {
+    try {
+      return await deliverSealed(peerUserId, peerKey, envelope, expiresAt, silent);
+    } catch (error) {
+      if (!(error instanceof BadAccessKeyError)) throw error;
+      // They made a new key. The same envelope goes through the other door:
+      // it is the same format, and sealing it again would spend another
+      // ratchet step for nothing.
+      await forgetPeerAccessKey(peerUserId);
+    }
+  }
+  return deliverIdentified(peerUserId, envelope, expiresAt, silent);
+}
+
+function serverExpiry(ttlSeconds: number, options: SendOptions): string {
+  const serverTtl = Math.min(ttlSeconds, options.serverTtlSeconds ?? ttlSeconds);
+  return new Date(Date.now() + serverTtl * 1000).toISOString();
 }
 
 async function viaOldConversation(
@@ -92,9 +153,11 @@ export async function sendDirect(
   options: SendOptions = {},
 ): Promise<Sent> {
   const selfUserId = getCurrentUserId();
+  // A conversation that exists only on phones came through a mailbox, and
+  // has no old channel to fall back to.
   const local = isLocalOnlyConversationId(channelId);
 
-  if (!sealedSenderAvailable() || !selfUserId || !(await peerHasMailbox(channelId, peerUserId))) {
+  if (!canSendSealed() || !selfUserId || !(local || (await peerHasMailbox(peerUserId)))) {
     if (local) throw new Error('this conversation needs sealed sending, which is not available');
     return viaOldConversation(channelId, peerUserId, plaintext, ttlSeconds, options);
   }
@@ -111,34 +174,86 @@ export async function sendDirect(
     return viaOldConversation(channelId, peerUserId, plaintext, ttlSeconds, options);
   }
 
-  const withKey = withAccessKey(plaintext, await getOwnAccessKey());
-  const envelope = await withSession(peerUserId, () =>
-    sealMessage(peerUserId, REMOTE_DEVICE_ID, withKey, certificate),
-  );
+  const withKey = withMailboxFields(plaintext, { accessKey: await getOwnAccessKey() });
+  const expiresAt = serverExpiry(ttlSeconds, options);
+  const row = await sealAndDeliver(peerUserId, withKey, certificate, expiresAt, options.silent ?? false);
 
-  const serverTtl = Math.min(ttlSeconds, options.serverTtlSeconds ?? ttlSeconds);
-  const expiresAt = new Date(Date.now() + serverTtl * 1000).toISOString();
+  if (!local) {
+    // From now on this conversation lives on the phones: kept by the launch
+    // reconcile even if its server channel goes (conversationsStore, `local`).
+    useConversationsStore.getState().markLocal(channelId);
+    keepChannel(channelId);
+  }
+  return { ...row, expiresAt };
+}
+
+/**
+ * Sends a group message through every other member's mailbox, or returns
+ * null when it has to go the old way: some member is still on a build
+ * without a mailbox (then the old row is the only thing they can read, and
+ * everyone gets that, section 10), or this phone cannot seal.
+ *
+ * One sealed copy per member, as the old path already encrypted one per
+ * member; what changes is that each copy goes to its own mailbox instead of
+ * one row holding all of them, so the server no longer sees a group's
+ * traffic as a group's. A member who cannot be reached is skipped, as
+ * before (sendToGroup.ts).
+ */
+export async function sendGroupThroughMailboxes(
+  groupId: string,
+  recipients: string[],
+  plaintext: string,
+  ttlSeconds: number,
+  options: SendOptions,
+): Promise<Sent | null> {
+  const selfUserId = getCurrentUserId();
+  if (!canSendSealed() || !selfUserId || recipients.length === 0) return null;
+
+  const everyoneHasOne = await Promise.all(recipients.map((member) => peerHasMailbox(member)));
+  if (everyoneHasOne.includes(false)) return null;
+
+  let certificate: string;
+  try {
+    certificate = await getSenderCertificate(selfUserId);
+  } catch (error) {
+    console.warn('[send] no sender certificate; group goes the old way', error);
+    return null;
+  }
+
+  const sharedMessageId = Crypto.randomUUID();
+  const withFields = withMailboxFields(plaintext, {
+    accessKey: await getOwnAccessKey(),
+    groupId,
+    sharedMessageId,
+  });
+  const expiresAt = serverExpiry(ttlSeconds, options);
   const silent = options.silent ?? false;
 
-  const peerKey = await getPeerAccessKey(peerUserId);
-  if (peerKey) {
+  let delivered = 0;
+  let lastError: unknown = null;
+  // One after another rather than all at once: each member's session is
+  // its own, but the mailbox rate limit and a slow connection are shared,
+  // and a group is at most ten people.
+  for (const member of recipients) {
     try {
-      const row = await deliverSealed(peerUserId, peerKey, envelope, expiresAt, silent);
-      return { ...row, expiresAt };
+      await sealAndDeliver(member, withFields, certificate, expiresAt, silent);
+      delivered += 1;
     } catch (error) {
-      if (!(error instanceof BadAccessKeyError)) throw error;
-      // They made a new key. The same envelope goes through the other door:
-      // it is the same format, and sealing it again would spend another
-      // ratchet step for nothing.
-      await forgetPeerAccessKey(peerUserId);
+      lastError = error;
+      console.error('[send] skipping unreachable member', member, error);
     }
   }
-  const row = await deliverIdentified(peerUserId, envelope, expiresAt, silent);
-  return { ...row, expiresAt };
+  // Nobody got it: the reason is passed on, so a restricted account still
+  // sees why (ConversationScreen matches on `account_restricted`).
+  if (delivered === 0) throw lastError ?? new Error('No group member could be reached');
+
+  keepChannel(groupId);
+  return { id: sharedMessageId, createdAt: new Date().toISOString(), expiresAt };
 }
 
 /** Account deleted or wiped: nothing about who has a mailbox outlives it. */
 export function forgetMailboxRoutes(): void {
   hasMailbox.clear();
   checkedWithout.clear();
+  notedChannels.clear();
 }

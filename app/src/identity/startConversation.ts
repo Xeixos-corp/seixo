@@ -1,4 +1,10 @@
-import { DEFAULT_TTL_SECONDS, useConversationsStore, type Conversation } from '../store/conversationsStore';
+import {
+  DEFAULT_TTL_SECONDS,
+  localDirectConversationId,
+  useConversationsStore,
+  type Conversation,
+} from '../store/conversationsStore';
+import { canSendSealed, peerHasMailbox } from '../messaging/sendDirect';
 import { registerIdentity } from './registerIdentity';
 import { createDirectChannel } from '../transport/channels';
 import { claimPeerPrekeyBundle } from '../transport/identities';
@@ -33,7 +39,14 @@ export async function startConversationWithPeer(peerUserId: string): Promise<Con
     .conversations.find((conversation) => conversation.peerUserId === peerUserId);
   if (existing) return existing;
 
-  const channelId = await createDirectChannel(peerUserId);
+  // Seixo 2.0: with someone who has a mailbox, the conversation exists only
+  // on the two phones. No server channel is made, so the server never holds
+  // a row saying these two accounts talk; the first message goes identified
+  // (or sealed, from an invite that carried the key) and opens it on their
+  // side (messaging/inboxSync.ts). Someone still on an old build needs the
+  // channel, as before.
+  const onPhonesOnly = canSendSealed() && (await peerHasMailbox(peerUserId));
+  const channelId = onPhonesOnly ? localDirectConversationId(peerUserId) : await createDirectChannel(peerUserId);
   const bundle = await claimPeerPrekeyBundle(peerUserId);
   establishSession(peerUserId, bundle.deviceId, bundle);
 
@@ -41,6 +54,7 @@ export async function startConversationWithPeer(peerUserId: string): Promise<Con
     channelId,
     peerUserId,
     ttlSeconds: DEFAULT_TTL_SECONDS,
+    ...(onPhonesOnly ? { local: true } : {}),
   };
   useConversationsStore.getState().addConversation(conversation);
   // This user chose to start it: calls from this person may ring. Also wins

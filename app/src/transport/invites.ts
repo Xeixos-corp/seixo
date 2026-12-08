@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { supabase } from './supabaseClient';
+import { sealedSenderAvailable } from '../crypto';
+import { getOwnAccessKey } from './mailbox';
+import { rememberPeerAccessKey } from './peerAccessKeys';
 
 /**
  * Single-use invites (supabase/migrations/0037_invites.sql).
@@ -10,6 +13,13 @@ import { supabase } from './supabaseClient';
  * browser sends to any server, and reaches the server once, when the friend
  * redeems it. The code is also kept on this phone, so the invite can be
  * shared again from the list; the server could not give it back.
+ *
+ * Seixo 2.0 (decision D3): the link also carries the inviter's mailbox
+ * access key, after a dot: `#<code>.<key>`. The key never reaches the
+ * server either (it is after the "#", and only the code is redeemed), and
+ * with it the friend's first message is already sealed, so the server never
+ * learns who the inviter's new contact is from the messages. A build
+ * without mailboxes reads up to the dot and redeems the code as before.
  */
 
 /**
@@ -21,14 +31,47 @@ export const INVITE_BASE_URL = 'https://xeixos-corp.github.io/c/#';
 
 const CODES_KEY = 'invites.codes.v1';
 
-/** Finds an invite code in a link or pasted text, or returns null. */
+/**
+ * Finds an invite in a link or pasted text, or returns null. What comes back
+ * is the whole token, the code and the key when there is one; only
+ * redeemInvite takes it apart.
+ */
 export function findInviteCode(text: string): string | null {
-  const match = /(?:https:\/\/xeixos-corp\.github\.io\/c\/?#|seixo(?:-dev)?:\/\/invite\/?#?)([A-Za-z0-9_-]{16,64})/.exec(text);
+  const match =
+    /(?:https:\/\/xeixos-corp\.github\.io\/c\/?#|seixo(?:-dev)?:\/\/invite\/?#?)([A-Za-z0-9_-]{16,64}(?:\.[A-Za-z0-9_-]{22})?)/.exec(
+      text,
+    );
   return match ? match[1] : null;
 }
 
 export function inviteLink(code: string): string {
   return INVITE_BASE_URL + code;
+}
+
+/** 16 bytes: standard base64 with padding to and from the link's base64url. */
+function keyToLink(accessKey: string): string {
+  return accessKey.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+function keyFromLink(part: string): string {
+  return `${part.replace(/-/g, '+').replace(/_/g, '/')}==`;
+}
+
+/**
+ * The link to share for an invite, with this account's current access key
+ * when this build has a mailbox. Built at the moment of sharing rather than
+ * stored with the code, so a key made new since (after a block) is the one
+ * that goes out.
+ */
+export async function shareableInviteLink(code: string): Promise<string> {
+  if (!sealedSenderAvailable()) return inviteLink(code);
+  try {
+    return inviteLink(`${code}.${keyToLink(await getOwnAccessKey())}`);
+  } catch (error) {
+    // Without the key the invite still works; the first message goes
+    // identified instead of sealed.
+    console.warn('[invites] sharing without the access key', error);
+    return inviteLink(code);
+  }
 }
 
 export type MyInvite = {
@@ -93,7 +136,7 @@ export async function createInvite(): Promise<{ id: string; code: string; link: 
   const codes = await readCodes();
   codes[row.id] = code;
   await writeCodes(codes);
-  return { id: row.id, code, link: inviteLink(code) };
+  return { id: row.id, code, link: await shareableInviteLink(code) };
 }
 
 /** This account's invites, newest first, with the codes this phone kept. */
@@ -135,8 +178,12 @@ export class RedeemError extends Error {
   }
 }
 
-/** Uses an invite and returns the inviter's account id. */
-export async function redeemInvite(code: string): Promise<string> {
+/**
+ * Uses an invite and returns the inviter's account id. Only the code goes
+ * to the server; the access key, when the link had one, is kept here.
+ */
+export async function redeemInvite(token: string): Promise<string> {
+  const [code, keyPart] = token.split('.');
   const { data, error } = await supabase.rpc('redeem_invite', { code });
   if (error) {
     if (error.message.includes('own invite')) throw new RedeemError('own');
@@ -145,5 +192,12 @@ export async function redeemInvite(code: string): Promise<string> {
     throw new Error(error.message);
   }
   if (typeof data !== 'string') throw new RedeemError('notValid');
+  if (keyPart) {
+    // Kept only once the server has confirmed whose invite it is: the key
+    // belongs to the account the code names, not to whatever the link said.
+    await rememberPeerAccessKey(data, keyFromLink(keyPart)).catch((error) =>
+      console.warn('[invites] could not keep the access key', error),
+    );
+  }
   return data;
 }

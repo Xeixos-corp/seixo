@@ -189,10 +189,10 @@ export function applyDecryptedMessage(
       accessKey,
     } = decodePayload(raw);
 
-    // Their mailbox key, so this phone can write back sealed. Only from a
-    // one-to-one message: in a group it would be one member's key arriving
-    // in a payload every member reads.
-    if (accessKey && !inGroup) {
+    // Their mailbox key, so this phone can write back sealed. A group copy
+    // through the mailbox carries it too: it is one account-wide key, given
+    // to whoever that person writes to, group members included.
+    if (accessKey) {
       rememberPeerAccessKey(sender, accessKey).catch((error) =>
         console.warn('[ingest] could not store access key', error),
       );

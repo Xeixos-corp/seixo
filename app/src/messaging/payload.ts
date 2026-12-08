@@ -178,6 +178,21 @@ type Encoded = {
    * that predates mailboxes would have no use for it.
    */
   y?: string;
+  /**
+   * The group this message belongs to, when it travels through mailboxes
+   * (Seixo 2.0, step 5): one sealed copy per member, each in its own
+   * mailbox, so nothing on the server ties the copies to a group any more.
+   * Only inside the encryption. Today the group's id is its server channel
+   * id, because membership still lives on the server until release B.
+   */
+  c?: string;
+  /**
+   * The message's id, made by the sender, for a group message sent through
+   * mailboxes. On the old path every member read the same row and so shared
+   * its id; here each member's copy is a different row, and replies,
+   * reactions, edits and deletions need one id that every phone agrees on.
+   */
+  u?: string;
 };
 
 type EncodedCall = {
@@ -302,6 +317,10 @@ export type MessagePayload = {
   groupPhoto?: { photoBase64: string } | { removed: true };
   /** The sender's mailbox access key, base64 (16 bytes). Read on arrival only. */
   accessKey?: string;
+  /** The group a mailbox copy belongs to. Read on arrival only. */
+  groupId?: string;
+  /** The id every member's copy shares. Read on arrival only. */
+  sharedMessageId?: string;
 };
 
 export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: string } | { removed: true };
@@ -418,16 +437,20 @@ export function encodePayload(payload: MessagePayload): string {
 export const ACCESS_KEY_SHAPE = /^[A-Za-z0-9+/]{21}[AQgw]==$/;
 
 /**
- * Adds this account's access key to a payload that is already encoded,
- * just before it is sealed for the mailbox. Done here, after encoding,
- * because every send in the app hands over a finished string, and only the
- * transport knows which path the message will take.
+ * Adds fields to a payload that is already encoded, just before it is sealed
+ * for a mailbox: this account's access key, and for a group copy the group
+ * and the shared message id. Done here, after encoding, because every send
+ * in the app hands over a finished string, and only the transport knows
+ * which path the message will take.
  *
  * A voice message is padded to a fixed bucket so its size does not tell its
- * length; the padding is shortened by exactly what the key adds, so the
+ * length; the padding is shortened by exactly what the fields add, so the
  * bucket holds.
  */
-export function withAccessKey(raw: string, accessKey: string): string {
+export function withMailboxFields(
+  raw: string,
+  fields: { accessKey: string; groupId?: string; sharedMessageId?: string },
+): string {
   let encoded: Encoded | null = null;
   if (raw.startsWith('{')) {
     try {
@@ -438,13 +461,23 @@ export function withAccessKey(raw: string, accessKey: string): string {
     }
   }
   encoded ??= { k: MARKER, t: raw };
-  const withKey: Encoded = { ...encoded, y: accessKey };
-  if (typeof withKey.p === 'string') {
-    const excess = JSON.stringify(withKey).length - raw.length;
-    if (excess > 0 && withKey.p.length >= excess) withKey.p = withKey.p.slice(excess);
+  const extended: Encoded = { ...encoded, y: fields.accessKey };
+  if (fields.groupId) extended.c = fields.groupId;
+  if (fields.sharedMessageId) extended.u = fields.sharedMessageId;
+  if (typeof extended.p === 'string') {
+    const excess = JSON.stringify(extended).length - raw.length;
+    if (excess > 0 && extended.p.length >= excess) extended.p = extended.p.slice(excess);
   }
-  return JSON.stringify(withKey);
+  return JSON.stringify(extended);
 }
+
+/** The group id and shared message id of a mailbox copy, without decoding the rest. */
+export function readMailboxFields(raw: string): { groupId?: string; sharedMessageId?: string } {
+  const { groupId, sharedMessageId } = decodePayload(raw);
+  return { groupId, sharedMessageId };
+}
+
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function decodePayload(raw: string): MessagePayload {
   // Cheap guard before attempting a parse: the vast majority of messages are
@@ -476,6 +509,8 @@ export function decodePayload(raw: string): MessagePayload {
       profile: decodeProfile(parsed.q),
       groupPhoto: decodeGroupPhoto(parsed.h),
       accessKey: typeof parsed.y === 'string' && ACCESS_KEY_SHAPE.test(parsed.y) ? parsed.y : undefined,
+      groupId: typeof parsed.c === 'string' && UUID_SHAPE.test(parsed.c) ? parsed.c : undefined,
+      sharedMessageId: typeof parsed.u === 'string' && UUID_SHAPE.test(parsed.u) ? parsed.u : undefined,
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {

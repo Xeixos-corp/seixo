@@ -16,7 +16,9 @@ import {
   subscribeToInbox,
   type InboxRow,
 } from '../transport/mailbox';
+import { fetchChannelKind, fetchChannelMembers } from '../transport/channels';
 import { applyDecryptedMessage } from './ingest';
+import { readMailboxFields } from './payload';
 
 /**
  * Receives through this account's mailbox (Seixo 2.0, docs/seixo-2.0.md,
@@ -30,8 +32,8 @@ import { applyDecryptedMessage } from './ingest';
  * had to believe would let anyone's first message claim to be anyone. The
  * certificate inside proves it instead.
  *
- * Group messages through the mailbox come with step 5 (their payload will
- * carry the group's id). Until then everything here is one to one.
+ * A group copy says which group inside the encryption (payload `c`), and
+ * is accepted only from someone this phone knows to be in that group.
  */
 
 /** Rows handled this session, so a fetch racing the realtime event cannot open one twice. */
@@ -50,10 +52,32 @@ function alreadyStored(messageId: string): boolean {
 }
 
 /**
+ * Waits for the first reconcile with the server on this phone (at most 20
+ * s). Until then an old conversation with the sender may exist on the server
+ * without being in the list yet, after a restore for instance, and making a
+ * new one here would leave two conversations with the same person.
+ */
+function firstReconcile(): Promise<void> {
+  if (useConversationsStore.getState().hasReconciled) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(done, 20_000);
+    const stop = useConversationsStore.subscribe((state) => {
+      if (state.hasReconciled) done();
+    });
+    function done() {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    }
+  });
+}
+
+/**
  * The conversation a one-to-one message from `sender` belongs in: the one
  * already open with them (old or new), or a new one only on this phone.
  */
-function conversationFor(sender: string): string {
+async function conversationFor(sender: string): Promise<string> {
+  await firstReconcile();
   const store = useConversationsStore.getState();
   const existing = store.conversations.find((c) => !c.isGroup && c.peerUserId === sender);
   if (existing) {
@@ -72,6 +96,52 @@ function conversationFor(sender: string): string {
     local: true,
   });
   return channelId;
+}
+
+/**
+ * Whether a group copy from `sender` belongs in group `groupId` on this
+ * phone. The sealed certificate proves who sent it; this proves they are in
+ * the group, so a contact holding this account's key cannot post into a
+ * group they are not in.
+ *
+ * The member list on the phone is trusted when it already names the sender.
+ * Otherwise the server is asked (membership lives there until release B):
+ * someone added a moment ago, or a group this phone has not listed yet,
+ * which is then added the way a new membership is (registerIdentity.ts).
+ */
+async function groupAccepts(groupId: string, sender: string, selfUserId: string): Promise<boolean> {
+  await firstReconcile();
+  const store = useConversationsStore.getState();
+  const known = store.conversations.find((c) => c.channelId === groupId);
+  if (known && !known.isGroup) return false;
+  if (known?.memberIds?.includes(sender)) return true;
+
+  let members: string[];
+  try {
+    // Only a member can read the list; anyone else gets an empty one.
+    members = await fetchChannelMembers(groupId);
+  } catch (error) {
+    console.warn('[inbox] could not check group membership', error);
+    throw error;
+  }
+  if (!members.includes(selfUserId) || !members.includes(sender)) return false;
+
+  if (known) {
+    store.setGroupMembers(groupId, members);
+    return true;
+  }
+  const channel = await fetchChannelKind(groupId);
+  if (channel?.kind !== 'group') return false;
+  store.addConversation({
+    channelId: groupId,
+    peerUserId: '',
+    ttlSeconds: DEFAULT_TTL_SECONDS,
+    isGroup: true,
+    memberIds: members,
+    ownerId: channel.ownerId ?? undefined,
+    awaitingFirstOpen: true,
+  });
+  return true;
 }
 
 async function discard(row: InboxRow, why: string): Promise<void> {
@@ -110,7 +180,33 @@ async function take(row: InboxRow, selfUserId: string): Promise<void> {
     return discard(row, 'self or blocked');
   }
 
-  const channelId = conversationFor(sender);
+  const { groupId, sharedMessageId } = readMailboxFields(opened.plaintext);
+  if (groupId) {
+    // If the server cannot be asked, the copy is dropped: it is already
+    // opened and the ratchet has moved past it, so leaving the row for a
+    // retry would only fail to open it again. Showing it unchecked would let
+    // a non-member post into the group. Rare, and only for a sender the
+    // phone's own list does not already name.
+    let accepted = false;
+    try {
+      accepted = await groupAccepts(groupId, sender, selfUserId);
+    } catch {
+      return discard(row, 'group check failed');
+    }
+    if (!accepted) return discard(row, 'not from a member of that group');
+    applyDecryptedMessage(
+      groupId,
+      sender,
+      // Every member's copy has its own row; the id they all share is the
+      // sender's, so replies and reactions point at the same message.
+      { id: sharedMessageId ?? row.id, createdAt: row.createdAt, expiresAt: row.expiresAt, ciphertext: '' },
+      opened.plaintext,
+      true,
+    );
+    return discard(row, 'delivered');
+  }
+
+  const channelId = await conversationFor(sender);
   applyDecryptedMessage(
     channelId,
     sender,

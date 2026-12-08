@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
+import { isLocalOnlyConversationId } from '../store/conversationsStore';
 import { decodeEnvelope, encodeEnvelope } from '../crypto/messageCodec';
 import type { EncryptedEnvelope } from '../crypto';
 
@@ -125,6 +126,9 @@ export async function fetchMessages(
   channelId: string,
   alreadyHave: (id: string) => boolean = () => false,
 ): Promise<FetchedMessage[]> {
+  // A conversation only on the phones (Seixo 2.0) has no rows here: its
+  // messages come through the mailbox (messaging/inboxSync.ts).
+  if (isLocalOnlyConversationId(channelId)) return [];
   const { data: heads, error: headsError } = await supabase
     .from('messages')
     .select('id')
@@ -214,6 +218,8 @@ export function subscribeToChannelMessages(
    */
   onUnhealthy?: () => void,
 ): () => void {
+  // Nothing to listen to for a conversation only on the phones (see fetchMessages).
+  if (isLocalOnlyConversationId(channelId)) return () => {};
   const realtimeChannel: RealtimeChannel = supabase
     // Unique per subscription, not just per channel. `supabase.channel(topic)`
     // hands back the *existing* channel object for a topic already in use, and

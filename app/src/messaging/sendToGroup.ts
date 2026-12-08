@@ -3,6 +3,7 @@ import { claimPeerPrekeyBundle } from '../transport/identities';
 import { sendPackedMessage } from '../transport/messages';
 import { packGroupMessage } from './groupEnvelope';
 import type { EncryptedEnvelope } from '../crypto';
+import { sendGroupThroughMailboxes } from './sendDirect';
 
 const REMOTE_DEVICE_ID = 1;
 
@@ -36,6 +37,12 @@ export async function sendGroupMessage(
   options: { silent?: boolean; serverTtlSeconds?: number } = {},
 ): Promise<{ id: string; createdAt: string; expiresAt: string }> {
   const recipients = memberIds.filter((id) => id !== selfUserId);
+
+  // Seixo 2.0: one sealed copy in each member's mailbox when every member
+  // has one; otherwise the old single row below, which everyone can read.
+  const throughMailboxes = await sendGroupThroughMailboxes(channelId, recipients, plaintext, ttlSeconds, options);
+  if (throughMailboxes) return throughMailboxes;
+
   const perMember: Record<string, EncryptedEnvelope> = {};
 
   for (const memberId of recipients) {

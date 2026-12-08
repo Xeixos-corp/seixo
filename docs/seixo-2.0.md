@@ -538,3 +538,40 @@ phones, and two App Store reviews.
   Still to do in step 5: groups by mailbox (section 9: membership on the
   phones, control messages, mixed groups during the transition) and
   invites carrying the key. Key rotation on block is step 6.
+- **2026-12-08, step 5b (groups, invites, conversations on the phones)
+  written, not yet on a phone.** One change from section 9, on purpose:
+  **membership stays on the server during release A.** Old-app members
+  need `channel_members` to receive at all, so moving membership onto the
+  phones belongs with release B. What moves now is the traffic:
+  - A group message goes through mailboxes when every other member has
+    one (`sendGroupThroughMailboxes`); otherwise the old single row, which
+    everyone can read. Each sender decides per message, no announcement
+    needed, because 2.0 phones read both paths. One sealed copy per member,
+    each carrying the group id (`c`) and an id the sender makes (`u`), so
+    replies, reactions, edits and deletions point at the same message on
+    every phone. A copy is accepted only from someone in that group: the
+    phone's member list, or the server's when the list does not name them.
+  - Migration **0048** (`note_channel_used`, written, **not applied**): a
+    channel whose traffic moved to mailboxes gets no rows, and the 0026
+    purge would delete a new all-2.0 group after a week, member list and
+    all. The app sets the same one bit, once per launch.
+  - A new conversation with someone who has a mailbox makes **no server
+    channel** (`dm-<peer>`); deleting it is local, and the old fetch and
+    subscription skip it. With someone on an old app, a channel as before.
+    Before making a `dm-` conversation on arrival, the phone waits for its
+    first reconcile, so an old channel with that person is found instead
+    of a second conversation. Muting a `dm-` conversation is local only
+    until step 6 (D6).
+  - Invites carry the key after a dot, `#<code>.<key>` (D3). Old builds
+    read up to the dot and redeem the code as before (checked). The invite
+    page needs its pattern widened to accept the dot: changed in
+    `seixo-invite-site`, **not published**. The key is kept only after the
+    server confirms whose invite it is.
+  - **Found, not yet fixed: attachments.** The storage policies (0027)
+    accept and serve an object only when a row in `messages` has its name,
+    and the purge deletes any object without one after a minute. Photos,
+    GIFs, made stickers and files sent through a mailbox therefore fail.
+    Next: migration 0049 with object names `m/<expiry>/<random id>` that
+    travel inside the message, upload first and send after, readable by any
+    logged-in account that knows the name (D9), purged by the expiry in the
+    name; the app sends that name only when every recipient has a mailbox.
