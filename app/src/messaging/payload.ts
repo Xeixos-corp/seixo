@@ -226,6 +226,8 @@ type EncodedFile = {
   s: number;
   /** Its MIME type, when the sender's phone knew it. */
   m?: string;
+  /** Where it is stored, for a mailbox message (see EncodedImage.o). */
+  o?: string;
 };
 
 type EncodedImage = {
@@ -239,6 +241,13 @@ type EncodedImage = {
   a?: 1;
   /** A sticker someone made (1.22.0): drawn without a bubble. Older builds show a photo. */
   t?: 1;
+  /**
+   * The stored object's name, `m/<expiry>/<random id>` (Seixo 2.0, migration
+   * 0049). Absent on the old path, where the object is named after the
+   * message's row; a mailbox message has no such row, so its name travels
+   * here, inside the encryption, and nobody else learns it.
+   */
+  o?: string;
 };
 
 export type ImagePayload = {
@@ -248,6 +257,8 @@ export type ImagePayload = {
   previewBase64?: string;
   animated?: boolean;
   sticker?: boolean;
+  /** Stored under this name rather than the message's id (mailbox messages). */
+  objectName?: string;
 };
 
 export type FilePayload = {
@@ -255,7 +266,11 @@ export type FilePayload = {
   name: string;
   size: number;
   mimeType?: string;
+  objectName?: string;
 };
+
+/** A mailbox attachment's object name: its expiry in Unix seconds, then a random UUID. */
+export const MAILBOX_OBJECT_NAME = /^m\/[0-9]{10}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type LocationPayload = {
   latitude: number;
@@ -371,6 +386,7 @@ export function encodePayload(payload: MessagePayload): string {
       b: payload.image.previewBase64,
       a: payload.image.animated ? 1 : undefined,
       t: payload.image.sticker ? 1 : undefined,
+      o: payload.image.objectName,
     };
   }
 
@@ -380,6 +396,7 @@ export function encodePayload(payload: MessagePayload): string {
       n: payload.file.name,
       s: payload.file.size,
       m: payload.file.mimeType,
+      o: payload.file.objectName,
     };
   }
 
@@ -543,6 +560,7 @@ function decodeImage(raw: unknown): ImagePayload | undefined {
     previewBase64: typeof image.b === 'string' ? image.b : undefined,
     animated: image.a === 1 ? true : undefined,
     sticker: image.t === 1 ? true : undefined,
+    objectName: typeof image.o === 'string' && MAILBOX_OBJECT_NAME.test(image.o) ? image.o : undefined,
   };
 }
 
@@ -568,6 +586,7 @@ function decodeFile(raw: unknown): FilePayload | undefined {
     name: file.n.trim().slice(0, 200),
     size: file.s,
     mimeType: typeof file.m === 'string' ? file.m : undefined,
+    objectName: typeof file.o === 'string' && MAILBOX_OBJECT_NAME.test(file.o) ? file.o : undefined,
   };
 }
 

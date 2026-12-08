@@ -20,6 +20,12 @@ export type StoredImage = {
   /** Name of the decrypted picture in the attachments cache, once there. */
   fileName?: string;
   /**
+   * The stored object's name when it is not the message's id: a message that
+   * came through a mailbox (migration 0049). Kept with the key, so a fetch
+   * resumed after a restart asks for the right object.
+   */
+  objectName?: string;
+  /**
    * 'uploading' while this device is sending it; 'failed' if that upload did
    * not happen; 'unavailable' when a received picture could not be fetched or
    * opened. Undefined means fine -- present, or on its way.
@@ -43,6 +49,8 @@ export type StoredFile = {
   mimeType?: string;
   /** What opens the stored object. Dropped once the file is on disk. */
   keyBase64?: string;
+  /** As for images: the stored object's name when it is not the message's id. */
+  objectName?: string;
   /**
    * Where the opened file is in the attachments cache, relative to it:
    * "<directory>/<name>", each file having a directory of its own.

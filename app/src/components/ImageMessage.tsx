@@ -48,8 +48,8 @@ export function ImageMessage({ channelId, messageId, image, tint, onLongPress, c
   // was lost, and is a no-op if one is already running.
   const pending = Boolean(image.keyBase64) && !image.fileName && image.state !== 'unavailable';
   useEffect(() => {
-    if (pending && image.keyBase64) fetchImageInBackground(channelId, messageId, image.keyBase64);
-  }, [pending, channelId, messageId, image.keyBase64]);
+    if (pending && image.keyBase64) fetchImageInBackground(channelId, messageId, image.keyBase64, image.objectName);
+  }, [pending, channelId, messageId, image.keyBase64, image.objectName]);
 
   const scale = image.sticker
     ? Math.min(STICKER_SIDE / image.width, STICKER_SIDE / image.height)

@@ -575,3 +575,31 @@ phones, and two App Store reviews.
     travel inside the message, upload first and send after, readable by any
     logged-in account that knows the name (D9), purged by the expiry in the
     name; the app sends that name only when every recipient has a mailbox.
+- **2026-12-08, step 5c (attachments through mailboxes) written, not yet on
+  a phone.** Migration **0049** (`0049_mailbox_attachments.sql`, written,
+  **not applied**): objects named `m/<expiry in Unix seconds>/<random
+  UUID>`; upload logged in (D9), refused for a restricted account, at most
+  30 per account per minute (counts kept two minutes), and only with an
+  expiry between now and 25 hours ahead; read by any logged-in account that
+  knows the name, until the expiry; the purge (`claim_expired_attachments`
+  and its cron condition, redefined) removes them once the expiry passes,
+  and old-path objects exactly as before.
+  App: the name travels inside the message (`o` in an image or file).
+  Before a photo or file is sent, the phone decides (`attachmentsGoByMailbox`):
+  when every recipient has a mailbox, it uploads first under a new name and
+  then sends, so a failed upload sends nothing; otherwise the old order
+  (message, then upload named after its row), and the message is pinned to
+  the old path (`oldPathOnly`), since the mailbox path has no row to name
+  it after. Receiving and resumed fetches use the name when there is one.
+  Names are made in lower case: iOS writes UUIDs in capitals and the
+  server's pattern is lower case.
+- **2026-12-08, migrations 0048 and 0049 applied** (Bruno's yes), each first
+  run inside a transaction that was undone, with checks: 0048, a stranger
+  cannot mark a channel, `anon` is refused, a member can. 0049, names
+  parsed strictly (upper case, old-style and `..` refused); a valid upload
+  accepted, a past expiry, an expiry over 25 hours and an old-style name
+  with no message refused; another account reads by name, sees no old-path
+  objects; `anon` reads nothing and cannot call the check; 30 uploads a
+  minute then refused; a suspended account refused; the purge takes an
+  expired mailbox object and keeps a live one. Nothing remained after the
+  test. Applied as `0048_note_channel_used` and `0049_mailbox_attachments`.

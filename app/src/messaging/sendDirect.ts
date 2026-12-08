@@ -43,6 +43,11 @@ export type SendOptions = {
   silent?: boolean;
   /** How long the server keeps it, when shorter than the device lifetime. */
   serverTtlSeconds?: number;
+  /**
+   * Must go the old way: its attachment was stored under the message's row
+   * id, which only the old path produces (see attachmentsGoByMailbox).
+   */
+  oldPathOnly?: boolean;
 };
 
 export type Sent = { id: string; createdAt: string; expiresAt: string };
@@ -157,7 +162,12 @@ export async function sendDirect(
   // has no old channel to fall back to.
   const local = isLocalOnlyConversationId(channelId);
 
-  if (!canSendSealed() || !selfUserId || !(local || (await peerHasMailbox(peerUserId)))) {
+  if (
+    !canSendSealed() ||
+    !selfUserId ||
+    (options.oldPathOnly && !local) ||
+    !(local || (await peerHasMailbox(peerUserId)))
+  ) {
     if (local) throw new Error('this conversation needs sealed sending, which is not available');
     return viaOldConversation(channelId, peerUserId, plaintext, ttlSeconds, options);
   }
@@ -207,7 +217,7 @@ export async function sendGroupThroughMailboxes(
   options: SendOptions,
 ): Promise<Sent | null> {
   const selfUserId = getCurrentUserId();
-  if (!canSendSealed() || !selfUserId || recipients.length === 0) return null;
+  if (!canSendSealed() || !selfUserId || recipients.length === 0 || options.oldPathOnly) return null;
 
   const everyoneHasOne = await Promise.all(recipients.map((member) => peerHasMailbox(member)));
   if (everyoneHasOne.includes(false)) return null;
@@ -220,7 +230,7 @@ export async function sendGroupThroughMailboxes(
     return null;
   }
 
-  const sharedMessageId = Crypto.randomUUID();
+  const sharedMessageId = Crypto.randomUUID().toLowerCase();
   const withFields = withMailboxFields(plaintext, {
     accessKey: await getOwnAccessKey(),
     groupId,
@@ -249,6 +259,23 @@ export async function sendGroupThroughMailboxes(
 
   keepChannel(groupId);
   return { id: sharedMessageId, createdAt: new Date().toISOString(), expiresAt };
+}
+
+/**
+ * Whether a photo or file for these recipients should be stored the new way
+ * (a random name, uploaded first, migration 0049), decided before anything
+ * is sent. True when everyone receiving runs a build with a mailbox: their
+ * apps read the name from the message, whichever way the message itself
+ * then travels (even the old way, if this phone has no certificate at that
+ * moment). False sends the attachment the old way, named after its row, and
+ * the message must then take the old path too (`oldPathOnly`), or there
+ * would be no row to name it after.
+ */
+export async function attachmentsGoByMailbox(channelId: string, recipients: string[]): Promise<boolean> {
+  if (isLocalOnlyConversationId(channelId)) return true;
+  if (!canSendSealed() || recipients.length === 0) return false;
+  const answers = await Promise.all(recipients.map((peer) => peerHasMailbox(peer)));
+  return !answers.includes(false);
 }
 
 /** Account deleted or wiped: nothing about who has a mailbox outlives it. */

@@ -346,11 +346,13 @@ export function applyDecryptedMessage(
             previewBase64: image.previewBase64,
             animated: image.animated,
             sticker: image.sticker,
+            objectName: image.objectName,
           }
         : undefined,
       file: file
         ? {
             keyBase64: file.keyBase64,
+            objectName: file.objectName,
             name: file.name,
             size: file.size,
             mimeType: file.mimeType,
@@ -365,8 +367,8 @@ export function applyDecryptedMessage(
     // Fetched straight away rather than when the conversation is opened. The
     // server keeps the picture for a day at most, and a message someone
     // received and only looked at the next evening should still have it.
-    if (image) fetchImageInBackground(channelId, fetched.id, image.keyBase64);
-    if (file) fetchFileInBackground(channelId, fetched.id, file.keyBase64, file.name);
+    if (image) fetchImageInBackground(channelId, fetched.id, image.keyBase64, image.objectName);
+    if (file) fetchFileInBackground(channelId, fetched.id, file.keyBase64, file.name, file.objectName);
   } catch (error) {
     // Decrypted, but the contents could not be read: nothing a retry fixes.
     failedThisSession.add(fetched.id);

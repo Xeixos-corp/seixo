@@ -127,6 +127,7 @@ import {
   GifTooLargeError,
   sealImage,
   uploadSealed,
+  newMailboxObjectName,
   type PickedFile,
 } from '../messaging/attachments';
 import * as Clipboard from 'expo-clipboard';
@@ -135,7 +136,7 @@ import * as ScreenCapture from 'expo-screen-capture';
 import { blockPeer } from '../transport/blocking';
 import { registerIdentity } from '../identity/registerIdentity';
 import { isUntrustedIdentityError } from '../crypto';
-import { sendDirect } from '../messaging/sendDirect';
+import { attachmentsGoByMailbox, sendDirect } from '../messaging/sendDirect';
 import { sendReport, ReportLimitError, isAccountRestrictedError, type ReportEvidence } from '../transport/reports';
 import { materialiseForPlayback, discard as discardVoiceFile } from '../audio/voiceFiles';
 import { isObjectionable } from '../messaging/contentFilter';
@@ -966,6 +967,8 @@ export function ConversationScreen({ route, navigation }: Props) {
         serverTtlSeconds?: number;
         /** Instead of the conversation's timer -- for a deletion, see below. */
         lifetimeSeconds?: number;
+        /** Its attachment was stored the old way (attachmentsGoByMailbox). */
+        oldPathOnly?: boolean;
       } = {},
     ) => {
       try {
@@ -1080,6 +1083,24 @@ export function ConversationScreen({ route, navigation }: Props) {
   );
 
   /**
+   * Where this conversation's next photo or file is stored (Seixo 2.0,
+   * migration 0049): under a random name uploaded before the message, when
+   * everyone receiving has a mailbox; otherwise the old way, named after the
+   * message's row. Returns the name, or undefined for the old way.
+   */
+  const mailboxObjectNameFor = useCallback(async (): Promise<string | undefined> => {
+    const selfUserId = getCurrentUserId();
+    const recipients = isGroup
+      ? (groupMemberIds ?? []).filter((id) => id !== selfUserId)
+      : [peerUserId];
+    try {
+      return (await attachmentsGoByMailbox(channelId, recipients)) ? newMailboxObjectName() : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [isGroup, groupMemberIds, peerUserId, channelId]);
+
+  /**
    * Sends a photo already chosen -- from the picker, or shared from another
    * app: strips it, seals it, then inserts the message and uploads the sealed
    * file under that message's id. The file it is given is deleted either way
@@ -1148,6 +1169,21 @@ export function ConversationScreen({ route, navigation }: Props) {
         image: { ...shown, state: 'uploading' },
       });
 
+      // Mailbox recipients: the picture goes up first, under its own name,
+      // and the message follows carrying that name. If the upload fails,
+      // nothing was sent.
+      const objectName = await mailboxObjectNameFor();
+      if (objectName) {
+        try {
+          await uploadSealed(objectName, sealed.sealedUri);
+        } catch (error) {
+          console.error('[ConversationScreen] failed to upload image', error);
+          setMessageStatus(channelId, localId, 'failed');
+          updateMessageImage(channelId, localId, { state: 'failed' });
+          return;
+        }
+      }
+
       let messageId: string;
       try {
         const { id, createdAt } = await transmit(
@@ -1163,12 +1199,13 @@ export function ConversationScreen({ route, navigation }: Props) {
               previewBase64: prepared.previewBase64,
               animated: prepared.animated,
               sticker: prepared.sticker,
+              objectName,
             },
             // The lifetime on the phones rides inside the encryption; the
             // server's copy is capped at a day whatever was chosen.
             localTtlSeconds: ttlSeconds,
           }),
-          { serverTtlSeconds: IMAGE_SERVER_TTL_SECONDS },
+          { serverTtlSeconds: IMAGE_SERVER_TTL_SECONDS, oldPathOnly: !objectName },
         );
         messageId = id;
         const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
@@ -1180,7 +1217,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           isMine: true,
           forwarded,
           status: 'sent',
-          image: { ...shown, state: 'uploading' },
+          image: { ...shown, state: objectName ? undefined : 'uploading' },
         });
         scheduleExpiry(id, expiresAt);
       } catch (error) {
@@ -1189,6 +1226,8 @@ export function ConversationScreen({ route, navigation }: Props) {
         updateMessageImage(channelId, localId, { state: 'failed' });
         return;
       }
+      // Already up, before the message.
+      if (objectName) return;
 
       try {
         await uploadSealed(messageId, sealed.sealedUri);
@@ -1210,6 +1249,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       setMessageStatus,
       updateMessageImage,
       scheduleExpiry,
+      mailboxObjectNameFor,
       t,
     ],
   );
@@ -1253,6 +1293,19 @@ export function ConversationScreen({ route, navigation }: Props) {
         file: { ...shown, state: 'uploading' },
       });
 
+      // As for a photo: mailbox recipients get the file uploaded first.
+      const objectName = await mailboxObjectNameFor();
+      if (objectName) {
+        try {
+          await uploadSealed(objectName, sealed.sealedUri);
+        } catch (error) {
+          console.error('[ConversationScreen] failed to upload file', error);
+          setMessageStatus(channelId, localId, 'failed');
+          updateMessageFile(channelId, localId, { state: 'failed' });
+          return;
+        }
+      }
+
       let messageId: string;
       try {
         const { id, createdAt } = await transmit(
@@ -1266,11 +1319,12 @@ export function ConversationScreen({ route, navigation }: Props) {
               name: picked.name,
               size: picked.size,
               mimeType: picked.mimeType,
+              objectName,
             },
             localTtlSeconds: ttlSeconds,
           }),
           // Held by the server for a day at most, as a photo is.
-          { serverTtlSeconds: IMAGE_SERVER_TTL_SECONDS },
+          { serverTtlSeconds: IMAGE_SERVER_TTL_SECONDS, oldPathOnly: !objectName },
         );
         messageId = id;
         const expiresAt = new Date(Date.parse(createdAt) + ttlSeconds * 1000).toISOString();
@@ -1282,7 +1336,7 @@ export function ConversationScreen({ route, navigation }: Props) {
           isMine: true,
           forwarded,
           status: 'sent',
-          file: { ...shown, state: 'uploading' },
+          file: { ...shown, state: objectName ? undefined : 'uploading' },
         });
         scheduleExpiry(id, expiresAt);
       } catch (error) {
@@ -1291,6 +1345,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         updateMessageFile(channelId, localId, { state: 'failed' });
         return;
       }
+      if (objectName) return;
 
       try {
         await uploadSealed(messageId, sealed.sealedUri);
@@ -1309,6 +1364,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       setMessageStatus,
       updateMessageFile,
       scheduleExpiry,
+      mailboxObjectNameFor,
       t,
     ],
   );

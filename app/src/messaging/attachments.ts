@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system';
 import { cleanGif, bytesToBase64 } from './gifMetadata';
 import * as ImagePicker from 'expo-image-picker';
@@ -336,21 +337,35 @@ export async function keepOwnCopy(uri: string, extension: '.jpg' | '.gif' | '.pn
 }
 
 /**
- * Streams the sealed file to storage, named after its message.
+ * A name for an object that belongs to a mailbox message (Seixo 2.0,
+ * migration 0049): its expiry, then a random UUID. Made before anything is
+ * sent, because the upload comes first and the name travels inside the
+ * message. Lower case, as the server's pattern expects: iOS writes UUIDs in
+ * capitals.
+ */
+export function newMailboxObjectName(lifetimeSeconds: number = IMAGE_SERVER_TTL_SECONDS): string {
+  const expiry = Math.floor(Date.now() / 1000) + lifetimeSeconds;
+  return `m/${expiry}/${Crypto.randomUUID().toLowerCase()}`;
+}
+
+/**
+ * Streams the sealed file to storage under `objectName`.
  *
- * Must run after the message exists: the storage policy only accepts an
- * object whose message is already there, and only for two minutes after it
- * was created (migration 0027).
+ * On the old path that is the message's id, and it must run after the
+ * message exists: the storage policy only accepts an object whose message is
+ * already there, and only for two minutes after it was created (migration
+ * 0027). A mailbox message's object (newMailboxObjectName) goes up first
+ * instead, and the message follows.
  *
  * `cache-control: no-store` matters more than it looks. The object must stop
  * existing when its message does; a copy sitting in a CDN or an HTTP cache
  * would quietly outlive it.
  */
-export async function uploadSealed(messageId: string, sealedUri: string): Promise<void> {
+export async function uploadSealed(objectName: string, sealedUri: string): Promise<void> {
   const token = await accessToken();
   try {
     const result = await FileSystem.uploadAsync(
-      `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${messageId}`,
+      `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${objectName}`,
       sealedUri,
       {
         httpMethod: 'POST',
@@ -382,13 +397,13 @@ export async function uploadSealed(messageId: string, sealedUri: string): Promis
  * The download lands straight on disk and is opened there; the sealed copy is
  * deleted whether or not that worked.
  */
-export async function fetchAndOpen(messageId: string, keyBase64: string, fileName?: string): Promise<string> {
+export async function fetchAndOpen(objectName: string, keyBase64: string, fileName?: string): Promise<string> {
   const token = await accessToken();
   await FileSystem.makeDirectoryAsync(ROOT, { intermediates: true });
   const sealedPath = `${ROOT}download-${randomName()}.bin`;
   try {
     const response = await FileSystem.downloadAsync(
-      `${SUPABASE_URL}/storage/v1/object/authenticated/${BUCKET}/${messageId}`,
+      `${SUPABASE_URL}/storage/v1/object/authenticated/${BUCKET}/${objectName}`,
       sealedPath,
       { headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY } },
     );
@@ -427,7 +442,13 @@ export async function fetchAndOpen(messageId: string, keyBase64: string, fileNam
 const RETRY_DELAYS_MS = [0, 2_000, 5_000, 10_000, 20_000, 40_000, 60_000];
 const inFlight = new Set<string>();
 
-export function fetchImageInBackground(channelId: string, messageId: string, keyBase64: string): void {
+export function fetchImageInBackground(
+  channelId: string,
+  messageId: string,
+  keyBase64: string,
+  /** For a mailbox message; otherwise the object is named after the message. */
+  objectName?: string,
+): void {
   if (inFlight.has(messageId)) return;
   inFlight.add(messageId);
 
@@ -439,7 +460,7 @@ export function fetchImageInBackground(channelId: string, messageId: string, key
         // Gone while waiting -- expired, deleted, or the conversation left.
         if (!findMessage(channelId, messageId)) return;
         try {
-          const fileName = await fetchAndOpen(messageId, keyBase64);
+          const fileName = await fetchAndOpen(objectName ?? messageId, keyBase64);
           // The key is dropped here: it opens nothing that still exists.
           store.updateMessageImage(channelId, messageId, {
             fileName,
@@ -464,6 +485,7 @@ export function fetchFileInBackground(
   messageId: string,
   keyBase64: string,
   name: string,
+  objectName?: string,
 ): void {
   if (inFlight.has(messageId)) return;
   inFlight.add(messageId);
@@ -475,7 +497,7 @@ export function fetchFileInBackground(
         if (delay) await sleep(delay);
         if (!findMessage(channelId, messageId)) return;
         try {
-          const fileName = await fetchAndOpen(messageId, keyBase64, name);
+          const fileName = await fetchAndOpen(objectName ?? messageId, keyBase64, name);
           store.updateMessageFile(channelId, messageId, {
             fileName,
             keyBase64: undefined,
@@ -553,11 +575,11 @@ function resumePendingImages(): void {
     for (const message of messages) {
       const image = message.image;
       if (image?.keyBase64 && !image.fileName && image.state !== 'unavailable') {
-        fetchImageInBackground(channelId, message.id, image.keyBase64);
+        fetchImageInBackground(channelId, message.id, image.keyBase64, image.objectName);
       }
       const file = message.file;
       if (file?.keyBase64 && !file.fileName && file.state !== 'unavailable') {
-        fetchFileInBackground(channelId, message.id, file.keyBase64, file.name);
+        fetchFileInBackground(channelId, message.id, file.keyBase64, file.name, file.objectName);
       }
     }
   }

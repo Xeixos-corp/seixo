@@ -3,7 +3,7 @@ import { claimPeerPrekeyBundle } from '../transport/identities';
 import { sendPackedMessage } from '../transport/messages';
 import { packGroupMessage } from './groupEnvelope';
 import type { EncryptedEnvelope } from '../crypto';
-import { sendGroupThroughMailboxes } from './sendDirect';
+import { sendGroupThroughMailboxes, type SendOptions } from './sendDirect';
 
 const REMOTE_DEVICE_ID = 1;
 
@@ -34,7 +34,7 @@ export async function sendGroupMessage(
   memberIds: string[],
   plaintext: string,
   ttlSeconds: number,
-  options: { silent?: boolean; serverTtlSeconds?: number } = {},
+  options: SendOptions = {},
 ): Promise<{ id: string; createdAt: string; expiresAt: string }> {
   const recipients = memberIds.filter((id) => id !== selfUserId);
 
