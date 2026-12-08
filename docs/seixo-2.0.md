@@ -675,8 +675,9 @@ phones, and two App Store reviews.
     (0050); the app sends channel and message id as null for a phone-only
     conversation. Gives up 0029's "nobody reports a stranger", which the
     server can no longer judge (said in the migration).
-  - Still open: a ban (`moderate`) does not empty or close the banned
-    account's mailbox, nor stop its sealed deliveries.
+  - A ban (`moderate`) did not empty or close the banned account's
+    mailbox: closed by migration 0051 (see below). Its sealed deliveries
+    cannot be stopped before its certificate runs out (at most a day).
 - **2026-12-08, step 6 on two phones** (same two dev builds, JS through
   Metro).
   - Calls, app closed on the other phone, both ways: the Huawei rang through
@@ -757,3 +758,16 @@ phones, and two App Store reviews.
   the access key among what is not there. App Privacy labels: no change for
   release A (nothing new is held in readable form, and the social graph
   still exists for groups and old conversations); revisit at release B.
+- **2026-12-08, migration 0051 (applied the same day, after Bruno's yes).** A ban
+  now closes the account's mailbox through triggers on
+  `account_restrictions`: inbox emptied, `accepts_sealed` false (kept false
+  when the app upserts its mailbox), identified deliveries to it refused as
+  `no_mailbox`, call token removed. A suspension closes nothing. Tested on
+  the live database inside a transaction that was then rolled back, on the
+  Huawei test account (eb3fe988): suspended left everything open; banned
+  emptied the inbox, closed the mailbox and removed the call token; the
+  reopen attempt stayed closed; an identified delivery was refused with
+  P0002 `no_mailbox`; `mailbox_accepts_sealed` false. Checked afterwards
+  that no function, trigger or test row remained. No account is banned
+  today, so the backfill at the end changes nothing.  Applied 2026-12-08: the three triggers enabled, their functions not
+  callable by anon or authenticated, both existing mailboxes still open.
