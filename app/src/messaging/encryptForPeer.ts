@@ -1,7 +1,7 @@
 import { encryptMessage, establishSession, type EncryptedEnvelope } from '../crypto';
 import { claimPeerPrekeyBundle } from '../transport/identities';
 
-const REMOTE_DEVICE_ID = 1;
+export const REMOTE_DEVICE_ID = 1;
 
 /**
  * libsignal's SessionNotFound, as it reaches JS: a plain protocol error whose
@@ -41,8 +41,18 @@ const establishing = new Map<string, Promise<void>>();
  * second.
  */
 export async function encryptForPeer(peerUserId: string, plaintext: string): Promise<EncryptedEnvelope> {
+  return withSession(peerUserId, () => encryptMessage(peerUserId, REMOTE_DEVICE_ID, plaintext));
+}
+
+/**
+ * Runs `encrypt`, and if it fails only because there is no session with the
+ * peer yet, starts one and runs it again. Shared by the old path above and
+ * sealed sending (messaging/sendDirect.ts), which encrypts with the same
+ * session inside a different envelope.
+ */
+export async function withSession<T>(peerUserId: string, encrypt: () => T): Promise<T> {
   try {
-    return encryptMessage(peerUserId, REMOTE_DEVICE_ID, plaintext);
+    return encrypt();
   } catch (error) {
     if (!isMissingSessionError(error)) throw error;
   }
@@ -56,5 +66,5 @@ export async function encryptForPeer(peerUserId: string, plaintext: string): Pro
     establishing.set(peerUserId, pending);
   }
   await pending;
-  return encryptMessage(peerUserId, REMOTE_DEVICE_ID, plaintext);
+  return encrypt();
 }

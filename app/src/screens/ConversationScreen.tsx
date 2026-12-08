@@ -33,7 +33,7 @@ import {
   DEFAULT_TTL_SECONDS,
 } from '../store/conversationsStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
-import { fetchMessages, sendMessage, deleteMessage } from '../transport/messages';
+import { fetchMessages, deleteMessage } from '../transport/messages';
 import { alreadyHaveMessage, ingestFetchedMessage } from '../messaging/ingest';
 import { encodePayload } from '../messaging/payload';
 import { splitLinks } from '../messaging/links';
@@ -135,7 +135,7 @@ import * as ScreenCapture from 'expo-screen-capture';
 import { blockPeer } from '../transport/blocking';
 import { registerIdentity } from '../identity/registerIdentity';
 import { isUntrustedIdentityError } from '../crypto';
-import { encryptForPeer } from '../messaging/encryptForPeer';
+import { sendDirect } from '../messaging/sendDirect';
 import { sendReport, ReportLimitError, isAccountRestrictedError, type ReportEvidence } from '../transport/reports';
 import { materialiseForPlayback, discard as discardVoiceFile } from '../audio/voiceFiles';
 import { isObjectionable } from '../messaging/contentFilter';
@@ -999,10 +999,9 @@ export function ConversationScreen({ route, navigation }: Props) {
           options,
         );
       }
-      // Starts the session first when this side never had one: the person
-      // who did not start the conversation writing first (encryptForPeer.ts).
-      const envelope = await encryptForPeer(peerUserId, payload);
-      return await sendMessage(channelId, envelope, lifetimeSeconds, options);
+      // Picks the mailbox or the old conversation per person, and starts the
+      // session first when this side never had one (messaging/sendDirect.ts).
+      return await sendDirect(channelId, peerUserId, payload, lifetimeSeconds, options);
       } catch (error) {
         // Every send goes through here, so this is the one place to say why
         // an account that was suspended or expelled can no longer send --

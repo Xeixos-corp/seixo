@@ -514,3 +514,27 @@ phones, and two App Store reviews.
   reconcile keeps them. Groups through the mailbox come with step 5.
   Nothing can be sent to a mailbox yet (step 5), so this is proven on phones
   together with sending.
+- **2026-12-08, step 5a (app sending, one to one) written, not yet on a
+  phone:** `messaging/sendDirect.ts` is now the only way a one-to-one
+  message leaves the phone (conversation screen, call signals, profile).
+  Per message it picks: the peer's mailbox sealed (their access key held),
+  their mailbox identified (they have a mailbox, no key yet; also the
+  fallback when the server refuses a key that was replaced), or the old
+  conversation (no mailbox, or this phone has no certificate). A `dm-`
+  conversation has no old channel and only ever goes by mailbox. "Has a
+  mailbox" is remembered once seen; "has none" is asked again after 10
+  minutes, so a contact who updates starts receiving through it soon after.
+  Sealed delivery uses a second Supabase client that never has a session
+  (`transport/delivery.ts`); the server refuses a logged-in sealed delivery,
+  so a mistake there fails loudly. The envelope is sealed once and goes
+  through either door unchanged.
+  **Access keys travel** in payload field `y`, added to every mailbox
+  message just before sealing (`withAccessKey`), so a changed key reaches
+  each contact with the next message. A padded voice message loses exactly
+  as much padding as the key adds: the size bucket holds (checked). Keys
+  received are kept per contact in AsyncStorage
+  (`transport/peerAccessKeys.ts`), only from one-to-one messages, and are
+  cleared on account deletion and panic wipe.
+  Still to do in step 5: groups by mailbox (section 9: membership on the
+  phones, control messages, mixed groups during the transition) and
+  invites carrying the key. Key rotation on block is step 6.

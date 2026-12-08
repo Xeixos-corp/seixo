@@ -169,6 +169,15 @@ type Encoded = {
    * not that one happened, not how long it lasted, not who hung up.
    */
   v?: EncodedCall;
+  /**
+   * The sender's mailbox access key (Seixo 2.0, docs/seixo-2.0.md 3.2): what
+   * lets the recipient write back sealed, without logging in. Added to every
+   * one-to-one message that travels through the mailbox (withAccessKey
+   * below), so a key that changed, after a block or a restore, reaches each
+   * contact with the next message they get. Never on the old path: a build
+   * that predates mailboxes would have no use for it.
+   */
+  y?: string;
 };
 
 type EncodedCall = {
@@ -291,6 +300,8 @@ export type MessagePayload = {
   forwarded?: boolean;
   profile?: ProfilePayload;
   groupPhoto?: { photoBase64: string } | { removed: true };
+  /** The sender's mailbox access key, base64 (16 bytes). Read on arrival only. */
+  accessKey?: string;
 };
 
 export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: string } | { removed: true };
@@ -403,6 +414,38 @@ export function encodePayload(payload: MessagePayload): string {
   return JSON.stringify({ ...encoded, p: '0'.repeat(fill) });
 }
 
+/** 16 bytes in base64: 22 characters and the padding. */
+export const ACCESS_KEY_SHAPE = /^[A-Za-z0-9+/]{21}[AQgw]==$/;
+
+/**
+ * Adds this account's access key to a payload that is already encoded,
+ * just before it is sealed for the mailbox. Done here, after encoding,
+ * because every send in the app hands over a finished string, and only the
+ * transport knows which path the message will take.
+ *
+ * A voice message is padded to a fixed bucket so its size does not tell its
+ * length; the padding is shortened by exactly what the key adds, so the
+ * bucket holds.
+ */
+export function withAccessKey(raw: string, accessKey: string): string {
+  let encoded: Encoded | null = null;
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<Encoded>;
+      if (parsed?.k === MARKER && typeof parsed.t === 'string') encoded = parsed as Encoded;
+    } catch {
+      // Plain text that starts with a brace: wrapped below like any text.
+    }
+  }
+  encoded ??= { k: MARKER, t: raw };
+  const withKey: Encoded = { ...encoded, y: accessKey };
+  if (typeof withKey.p === 'string') {
+    const excess = JSON.stringify(withKey).length - raw.length;
+    if (excess > 0 && withKey.p.length >= excess) withKey.p = withKey.p.slice(excess);
+  }
+  return JSON.stringify(withKey);
+}
+
 export function decodePayload(raw: string): MessagePayload {
   // Cheap guard before attempting a parse: the vast majority of messages are
   // plain text and would only make JSON.parse throw.
@@ -432,6 +475,7 @@ export function decodePayload(raw: string): MessagePayload {
       forwarded: parsed.o === 1 ? true : undefined,
       profile: decodeProfile(parsed.q),
       groupPhoto: decodeGroupPhoto(parsed.h),
+      accessKey: typeof parsed.y === 'string' && ACCESS_KEY_SHAPE.test(parsed.y) ? parsed.y : undefined,
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {

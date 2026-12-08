@@ -29,6 +29,8 @@ import { useTermsStore } from '../store/termsStore';
 import { useThemeStore } from '../store/themeStore';
 import { stopInboxSync } from '../messaging/inboxSync';
 import { forgetMailbox } from '../transport/mailbox';
+import { forgetAllPeerAccessKeys } from '../transport/peerAccessKeys';
+import { forgetMailboxRoutes } from '../messaging/sendDirect';
 
 const APP_GROUP: string | undefined = Constants.expoConfig?.extra?.appGroup;
 
@@ -88,7 +90,11 @@ export async function panicWipe(): Promise<void> {
   // The mailbox key would let this phone's next owner fill the inbox; the
   // certificate is wiped with the rest of storage below.
   stopInboxSync();
+  forgetMailboxRoutes();
   await attempt('mailbox key', () => forgetMailbox());
+  // Contacts' access keys live in AsyncStorage, cleared below; this drops
+  // the copy in memory too.
+  await attempt('contacts access keys', () => forgetAllPeerAccessKeys());
   setActiveConversation(null);
   setCurrentUserId(null);
 

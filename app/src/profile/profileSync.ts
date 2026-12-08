@@ -5,8 +5,7 @@ import { useConversationsStore, type Conversation } from '../store/conversations
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { useMessagesStore } from '../store/messagesStore';
 import { encodePayload, type ProfilePayload } from '../messaging/payload';
-import { encryptForPeer } from '../messaging/encryptForPeer';
-import { sendMessage } from '../transport/messages';
+import { sendDirect } from '../messaging/sendDirect';
 import { getCurrentUserId } from '../identity/currentUser';
 import { DEMO_ACCOUNT_ID } from '../config/support';
 
@@ -39,8 +38,13 @@ function sharesWith(peerUserId: string): boolean {
 }
 
 async function send(conversation: Conversation, profile: ProfilePayload): Promise<void> {
-  const envelope = await encryptForPeer(conversation.peerUserId, encodePayload({ text: '', profile }));
-  const sent = await sendMessage(conversation.channelId, envelope, PROFILE_SERVER_TTL_SECONDS, { silent: true });
+  const sent = await sendDirect(
+    conversation.channelId,
+    conversation.peerUserId,
+    encodePayload({ text: '', profile }),
+    PROFILE_SERVER_TTL_SECONDS,
+    { silent: true },
+  );
   // Remembered, so its echo from the server is recognised rather than
   // decrypted: this phone cannot decrypt what it sent.
   useMessagesStore.getState().addMessage(conversation.channelId, {

@@ -16,6 +16,8 @@ import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { useMessagesStore } from '../store/messagesStore';
 import { stopInboxSync } from '../messaging/inboxSync';
 import { forgetMailbox } from '../transport/mailbox';
+import { forgetAllPeerAccessKeys } from '../transport/peerAccessKeys';
+import { forgetMailboxRoutes } from '../messaging/sendDirect';
 import { forgetSenderCertificate } from '../crypto/senderCertificate';
 
 /**
@@ -64,9 +66,11 @@ export async function deleteAccountAndAllLocalData(): Promise<void> {
   // rather than assuming one is still published.
   resetPushRegistration();
   // Seixo 2.0: the mailbox row went with the identity (cascade); its key,
-  // the certificate and the sync are this phone's to forget.
+  // the certificate, contacts' keys and the sync are this phone's to forget.
   stopInboxSync();
+  forgetMailboxRoutes();
   await forgetMailbox();
   await forgetSenderCertificate();
+  await forgetAllPeerAccessKeys();
   setCurrentUserId(null);
 }

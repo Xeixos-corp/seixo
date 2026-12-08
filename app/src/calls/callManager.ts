@@ -7,9 +7,8 @@ import {
   type MediaStream,
 } from 'react-native-webrtc';
 import i18n from '../i18n';
-import { encryptForPeer } from '../messaging/encryptForPeer';
+import { sendDirect } from '../messaging/sendDirect';
 import { encodePayload, type CallSignal } from '../messaging/payload';
-import { sendMessage } from '../transport/messages';
 import { CALLS_SUPPORTED } from './support';
 import { supabase } from '../transport/supabaseClient';
 import { useMessagesStore, type StoredCall } from '../store/messagesStore';
@@ -192,8 +191,7 @@ function ttlFor(channelId: string): number {
 async function sendSignal(channelId: string, peerUserId: string, call: CallSignal): Promise<void> {
   const ttl = ttlFor(channelId);
   const text = call.kind === 'offer' ? i18n.t('call.olderAppFallback') : '';
-  const envelope = await encryptForPeer(peerUserId, encodePayload({ text, call }));
-  const row = await sendMessage(channelId, envelope, ttl, {
+  const row = await sendDirect(channelId, peerUserId, encodePayload({ text, call }), ttl, {
     silent: call.kind !== 'offer',
     serverTtlSeconds: SIGNAL_SERVER_TTL_SECONDS,
   });

@@ -1,3 +1,4 @@
+import { rememberPeerAccessKey } from '../transport/peerAccessKeys';
 import { decryptMessage, isUntrustedIdentityError } from '../crypto';
 import { usePeerProfilesStore } from '../store/peerProfilesStore';
 import { fetchImageInBackground, fetchFileInBackground } from './attachments';
@@ -185,7 +186,17 @@ export function applyDecryptedMessage(
       forwarded,
       profile,
       groupPhoto,
+      accessKey,
     } = decodePayload(raw);
+
+    // Their mailbox key, so this phone can write back sealed. Only from a
+    // one-to-one message: in a group it would be one member's key arriving
+    // in a payload every member reads.
+    if (accessKey && !inGroup) {
+      rememberPeerAccessKey(sender, accessKey).catch((error) =>
+        console.warn('[ingest] could not store access key', error),
+      );
+    }
 
     // The row's expires_at is only how long the *server* held it. When the
     // sender asked for a longer life on the devices, that travels inside the
