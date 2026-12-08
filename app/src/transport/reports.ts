@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system';
+import { isLocalOnlyConversationId } from '../store/conversationsStore';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 
 /** A received photo or recording the reporter chooses to send with the report. */
@@ -48,11 +49,17 @@ export class ReportLimitError extends Error {
  */
 export async function sendReport(report: ReportInput): Promise<void> {
   const id = Crypto.randomUUID();
+  // A conversation that lives only on the phones (Seixo 2.0) has no channel
+  // on the server, and its message ids are inbox rows already deleted: both
+  // go as null (migration 0050). The report then rests on what the reporter
+  // chose to send, as it always has.
+  const onPhonesOnly = isLocalOnlyConversationId(report.channelId);
   const { error } = await supabase.from('reports').insert({
     id,
-    channel_id: report.channelId,
+    channel_id: onPhonesOnly ? null : report.channelId,
     reported_user_id: report.reportedUserId,
-    message_id: report.messageId && !report.messageId.startsWith('local-') ? report.messageId : null,
+    message_id:
+      !onPhonesOnly && report.messageId && !report.messageId.startsWith('local-') ? report.messageId : null,
     content: report.content ? report.content.slice(0, 4000) : null,
     evidence_kind: report.evidence?.kind ?? null,
   });

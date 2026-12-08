@@ -1,6 +1,9 @@
 import * as Application from 'expo-application';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { isLocalOnlyConversationId } from '../store/conversationsStore';
+import { requestSealedCallPush } from '../transport/delivery';
+import { getPeerAccessKey } from '../transport/peerAccessKeys';
 import { supabase } from '../transport/supabaseClient';
 
 /**
@@ -13,7 +16,22 @@ import { supabase } from '../transport/supabaseClient';
  * of what was said. Without it, a call could only reach a phone with the app
  * already open. The push itself carries only the call's random id.
  */
-export async function requestCallPush(channelId: string, callId: string, cancel = false): Promise<void> {
+export async function requestCallPush(
+  channelId: string,
+  peerUserId: string,
+  callId: string,
+  cancel = false,
+): Promise<void> {
+  // Seixo 2.0: with their access key, the sealed way, so the server learns
+  // only that someone holding it asked to ring them (migration 0050). A
+  // conversation that lives only on the phones has no other way; one with a
+  // channel still has the old one, for a peer whose key this phone lacks.
+  const accessKey = await getPeerAccessKey(peerUserId);
+  if (accessKey) {
+    await requestSealedCallPush(peerUserId, accessKey, callId, cancel);
+    return;
+  }
+  if (isLocalOnlyConversationId(channelId)) throw new Error('no access key to ring this person with');
   const { error } = await supabase.functions.invoke('call-push', {
     // `cancel`: the call was given up before it was answered, so a phone
     // still ringing from a push (Android, Seixo closed) is told to stop.

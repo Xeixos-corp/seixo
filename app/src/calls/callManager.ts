@@ -267,8 +267,8 @@ function finish(outcome: StoredCall['outcome'] | 'ended', notify?: CallSignal['k
   if (state.awaitingLockedCall) useCallStore.setState({ awaitingLockedCall: false });
   // Given up before it was answered: an Android phone with Seixo closed
   // rings from a notification that only a second push can stop.
-  if (state.outgoing && state.phase === 'outgoing' && state.channelId && state.callId) {
-    requestCallPush(state.channelId, state.callId, true).catch((error) =>
+  if (state.outgoing && state.phase === 'outgoing' && state.channelId && state.callId && state.peerUserId) {
+    requestCallPush(state.channelId, state.peerUserId, state.callId, true).catch((error) =>
       console.warn('[call] cancel push failed', error),
     );
   }
@@ -458,7 +458,7 @@ export async function startCall(channelId: string, peerUserId: string): Promise<
     if (useCallStore.getState().callId === callId && useCallStore.getState().phase === 'outgoing') startRingback();
     // Wakes the other phone if the app there is closed. Best-effort: when it
     // fails, an open app still rings from the offer itself.
-    requestCallPush(channelId, callId).catch((error) => console.warn('[call] push request failed', error));
+    requestCallPush(channelId, peerUserId, callId).catch((error) => console.warn('[call] push request failed', error));
   } catch (error) {
     console.warn('[call] could not start call', error);
     if (useCallStore.getState().callId === callId) finish('failed');

@@ -9,7 +9,9 @@
 // its own contacts. Apple sees a push to a device and nothing else.
 //
 // What this function learns, and does not keep: that the authenticated
-// caller asked for the other member of this conversation to be rung, and,
+// caller asked for the other member of this conversation to be rung (or,
+// for a conversation that exists only on the phones, that someone holding
+// this person's access key did, without learning who), and,
 // when the caller gives up before an answer, that it stopped ringing
 // unanswered (a second request, `cancel`, so a closed Android app stops its
 // ringing notification; iOS ends its own call from the encrypted message).
@@ -163,43 +165,65 @@ async function sendFcm(
   return json(200, { sent: false });
 }
 
+type Target = { token: string; topic: string; sandbox: boolean; cancel_ok: boolean };
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json(401, { error: "missing authorization header" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  // The caller is who their own session says, never a field in the body.
-  const callerClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-  const { data: userData, error: userError } = await callerClient.auth.getUser();
-  if (userError || !userData.user) return json(401, { error: "invalid session" });
-
-  let body: { channel_id?: unknown; call_id?: unknown; cancel?: unknown };
+  let body: { channel_id?: unknown; recipient?: unknown; access_key?: unknown; call_id?: unknown; cancel?: unknown };
   try {
     body = await req.json();
   } catch {
     return json(400, { error: "invalid body" });
   }
-  const channelId = typeof body.channel_id === "string" ? body.channel_id : "";
   const callId = typeof body.call_id === "string" ? body.call_id : "";
-  if (!/^[0-9a-f-]{36}$/i.test(channelId) || !/^[0-9a-f]{32}$/.test(callId)) {
-    return json(400, { error: "invalid channel or call id" });
-  }
+  if (!/^[0-9a-f]{32}$/.test(callId)) return json(400, { error: "invalid call id" });
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
-  const { data: targets, error: targetError } = await admin.rpc("call_push_target", {
-    caller: userData.user.id,
-    channel: channelId,
-  });
-  if (targetError) return json(500, { error: "lookup failed" });
-  const target = (targets ?? [])[0] as
-    | { token: string; topic: string; sandbox: boolean; cancel_ok: boolean }
-    | undefined;
-  // Not a member, not a two-person conversation, blocked, or the other phone
-  // has no VoIP token: all look the same from outside, on purpose.
+  let target: Target | undefined;
+
+  if (typeof body.recipient === "string") {
+    // Seixo 2.0 (migration 0050): a conversation that lives only on the
+    // phones has no channel. The caller is not logged in on this path, on
+    // purpose, as for a sealed delivery: the server learns that someone
+    // holding this person's access key asked to ring them, not who. The
+    // request's own token is the public anon key and is not read.
+    const recipient = body.recipient;
+    const accessKey = typeof body.access_key === "string" ? body.access_key : "";
+    if (!/^[0-9a-f-]{36}$/i.test(recipient) || accessKey.length > 64) {
+      return json(400, { error: "invalid recipient" });
+    }
+    const { data: targets, error: targetError } = await admin.rpc("call_push_target_sealed", {
+      recipient,
+      access_key: accessKey,
+    });
+    // The rate limit too (mailbox_busy): not rung, said the same way.
+    if (targetError) return json(200, { sent: false });
+    target = (targets ?? [])[0] as Target | undefined;
+  } else {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json(401, { error: "missing authorization header" });
+    // The caller is who their own session says, never a field in the body.
+    const callerClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+    const { data: userData, error: userError } = await callerClient.auth.getUser();
+    if (userError || !userData.user) return json(401, { error: "invalid session" });
+
+    const channelId = typeof body.channel_id === "string" ? body.channel_id : "";
+    if (!/^[0-9a-f-]{36}$/i.test(channelId)) return json(400, { error: "invalid channel or call id" });
+    const { data: targets, error: targetError } = await admin.rpc("call_push_target", {
+      caller: userData.user.id,
+      channel: channelId,
+    });
+    if (targetError) return json(500, { error: "lookup failed" });
+    target = (targets ?? [])[0] as Target | undefined;
+  }
+  // Not a member, not a two-person conversation, blocked, a wrong key, or
+  // the other phone has no VoIP token: all look the same from outside, on
+  // purpose.
   if (!target) return json(200, { sent: false });
 
   const cancel = body.cancel === true;

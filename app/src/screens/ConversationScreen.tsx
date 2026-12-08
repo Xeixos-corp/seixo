@@ -44,6 +44,7 @@ import { setActiveConversation } from '../messaging/activeConversation';
 import { SafetyNumberCard } from '../components/SafetyNumberCard';
 import { getCurrentUserId } from '../identity/currentUser';
 import { sendGroupMessage, EmptyGroupError } from '../messaging/sendToGroup';
+import { rotateKeyAfterBlock } from '../messaging/controlMessages';
 import {
   addGroupMember,
   removeGroupMember,
@@ -325,6 +326,9 @@ export function ConversationScreen({ route, navigation }: Props) {
               const { userId } = await registerIdentity();
               await blockPeer(userId, peerUserId);
               addBlockedPeer(peerUserId);
+              // Not awaited: the new key and telling contacts can take a while, and
+              // blocking has already taken effect (controlMessages.ts).
+              rotateKeyAfterBlock(peerUserId).catch((error) => console.warn('[block] key rotation failed', error));
               // Deliberately NOT removing the conversation. The list already
               // filters out blocked peers, so removing it as well destroyed
               // the only local record of the channel -- and unblocking could
@@ -448,6 +452,9 @@ export function ConversationScreen({ route, navigation }: Props) {
     const { userId } = await registerIdentity();
     await blockPeer(userId, peerUserId);
     addBlockedPeer(peerUserId);
+    // Not awaited: the new key and telling contacts can take a while, and
+    // blocking has already taken effect (controlMessages.ts).
+    rotateKeyAfterBlock(peerUserId).catch((error) => console.warn('[block] key rotation failed', error));
     navigation.navigate('ConversationList');
   }, [peerUserId, addBlockedPeer, navigation]);
 
@@ -2016,6 +2023,9 @@ export function ConversationScreen({ route, navigation }: Props) {
               const { userId } = await registerIdentity();
               await blockPeer(userId, peerId);
               addBlockedPeer(peerId);
+              // Not awaited: the new key and telling contacts can take a while, and
+              // blocking has already taken effect (controlMessages.ts).
+              rotateKeyAfterBlock(peerId).catch((error) => console.warn('[block] key rotation failed', error));
               setMembersNotice({ kind: 'ok', text: t('conversation.blockMemberDone') });
             } catch (error) {
               console.error('[ConversationScreen] failed to block member', error);

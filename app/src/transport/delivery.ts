@@ -86,6 +86,23 @@ export async function deliverIdentified(
   return firstRow(data);
 }
 
+/**
+ * Asks call-push to ring someone, not logged in, with their access key
+ * (migration 0050): the sealed counterpart of the channel path in
+ * calls/callPush.ts, so the server is not told who is calling whom.
+ */
+export async function requestSealedCallPush(
+  recipient: string,
+  accessKey: string,
+  callId: string,
+  cancel: boolean,
+): Promise<void> {
+  const { error } = await anonymous.functions.invoke('call-push', {
+    body: { recipient, access_key: accessKey, call_id: callId, ...(cancel ? { cancel: true } : null) },
+  });
+  if (error) throw error;
+}
+
 /** Whether a person runs a build with a mailbox (section 10, the transition). */
 export async function mailboxAcceptsSealed(peerUserId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('mailbox_accepts_sealed', { peer: peerUserId });

@@ -637,3 +637,54 @@ phones, and two App Store reviews.
   all during the test), so those rest on what was seen on the screens.
   Bruno confirmed on the screens that the group photo and the voice
   messages arrived and played. **Step 5 done and proven on two phones.**
+- **2026-12-08, step 6 written** (not yet on phones). Migration 0050 tried
+  in a rolled-back transaction (wrong or malformed key: nothing; right key:
+  the VoIP token; only service_role may call it; a report without a channel
+  between two accounts with mailboxes accepted), then applied. call-push
+  deployed as version 9 (verify_jwt still off, as before); probed: a wrong
+  key gives `sent: false`, the old path still wants a session.
+  - Blocking: a new access key (`rotateOwnAccessKey`), uploaded before
+    anything else, then a silent message to every one-to-one contact
+    reached through a mailbox carrying it (payload `j`). A copy for a
+    blocked person, in a group or one to one, carries no key at all, so
+    the rotation is not undone through a shared group. The blocked person
+    can then deliver only identified; the phone drops what they send.
+    `blocked_peers` is still written for the old path (D5).
+  - Muting (D6): the person who mutes tells the conversation (payload `b`,
+    silent), and the others' phones mark what they send there silent
+    (`quietRequests.ts`, kept per person and per group). A conversation
+    muted before 2.0 is told person by person, the first time something
+    from them arrives through a mailbox, so at most that one message rang.
+    The server flag (`setChannelMuted`) is still set for the old path.
+  - Calls: `call_push_target_sealed` (0050) and a second way into
+    call-push, not logged in, with the callee's access key, so the server
+    is not told who rings whom. Used whenever the phone holds the key; the
+    channel way stays for a contact whose key it lacks.
+  - Reports: allowed without a channel when both accounts have a mailbox
+    (0050); the app sends channel and message id as null for a phone-only
+    conversation. Gives up 0029's "nobody reports a stranger", which the
+    server can no longer judge (said in the migration).
+  - Still open: a ban (`moderate`) does not empty or close the banned
+    account's mailbox, nor stop its sealed deliveries.
+- **2026-12-08, step 6 on two phones** (same two dev builds, JS through
+  Metro).
+  - Calls, app closed on the other phone, both ways: the Huawei rang through
+    FCM and stopped on the cancel push; the iPhone rang through CallKit and
+    ended on the caller's hang-up. All four call-push requests took the
+    sealed path: their bodies were 137 and 151 bytes, exactly the size of
+    `recipient` + `access_key` + `call_id` (+ `cancel`); the channel path's
+    body is about 85.
+  - Blocking (iPhone blocked the Huawei, 18:09:36): the new key hash was
+    uploaded 0.3 s after the block row. The Huawei's next message was
+    refused at the sealed door (401, the old key) and went identified, as
+    designed. After unblocking (18:10:11), the iPhone's message went sealed.
+    No key notices were sent, as expected: the iPhone has no other contact
+    with a mailbox.
+  - Report from the existing conversation: accepted with its channel (it
+    still has one), and report-notify handled it. The channel-less form was
+    proven only in the rolled-back test.
+  - Muting: nothing in the server logs can show it (a quiet request is just
+    another sealed delivery), so it rests on what was seen on the phones.
+    Bruno confirmed: with the conversation muted, the message arrived
+    without a notification; and the Huawei's message sent while blocked
+    never appeared on the iPhone. **Step 6 done and proven on two phones.**

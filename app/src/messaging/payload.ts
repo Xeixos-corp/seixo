@@ -193,6 +193,20 @@ type Encoded = {
    * reactions, edits and deletions need one id that every phone agrees on.
    */
   u?: string;
+  /**
+   * Carries nothing but the access key in `y` (Seixo 2.0, step 6): sent
+   * silently to every contact after this account made a new key, because it
+   * blocked someone. Not shown.
+   */
+  j?: 1;
+  /**
+   * "Deliver to me silently" (1) or "as before" (0): this person muted, or
+   * unmuted, the conversation it arrives in (decision D6). The server no
+   * longer knows which conversation a mailbox delivery belongs to, so it
+   * cannot mute; the sender's phone marks its deliveries silent instead.
+   * Not shown.
+   */
+  b?: 0 | 1;
 };
 
 type EncodedCall = {
@@ -336,6 +350,10 @@ export type MessagePayload = {
   groupId?: string;
   /** The id every member's copy shares. Read on arrival only. */
   sharedMessageId?: string;
+  /** A message that only brings a new access key (see Encoded.j). */
+  keyNotice?: boolean;
+  /** The sender muted (true) or unmuted (false) this conversation (see Encoded.b). */
+  quietRequest?: boolean;
 };
 
 export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: string } | { removed: true };
@@ -364,7 +382,9 @@ export function encodePayload(payload: MessagePayload): string {
     !payload.sticker &&
     !payload.linkPreview &&
     !payload.profile &&
-    !payload.groupPhoto
+    !payload.groupPhoto &&
+    !payload.keyNotice &&
+    payload.quietRequest === undefined
   ) {
     // Unchanged wire format for the overwhelmingly common case.
     return payload.text;
@@ -409,6 +429,8 @@ export function encodePayload(payload: MessagePayload): string {
   }
 
   if (payload.sticker) encoded.m = payload.sticker;
+  if (payload.keyNotice) encoded.j = 1;
+  if (payload.quietRequest !== undefined) encoded.b = payload.quietRequest ? 1 : 0;
   if (payload.forwarded) encoded.o = 1;
   if (payload.groupPhoto) {
     encoded.h = 'removed' in payload.groupPhoto ? { x: 1 } : { i: payload.groupPhoto.photoBase64 };
@@ -466,7 +488,8 @@ export const ACCESS_KEY_SHAPE = /^[A-Za-z0-9+/]{21}[AQgw]==$/;
  */
 export function withMailboxFields(
   raw: string,
-  fields: { accessKey: string; groupId?: string; sharedMessageId?: string },
+  // Optional: a copy for someone this person blocked carries no key (step 6).
+  fields: { accessKey?: string; groupId?: string; sharedMessageId?: string },
 ): string {
   let encoded: Encoded | null = null;
   if (raw.startsWith('{')) {
@@ -478,7 +501,8 @@ export function withMailboxFields(
     }
   }
   encoded ??= { k: MARKER, t: raw };
-  const extended: Encoded = { ...encoded, y: fields.accessKey };
+  const extended: Encoded = { ...encoded };
+  if (fields.accessKey) extended.y = fields.accessKey;
   if (fields.groupId) extended.c = fields.groupId;
   if (fields.sharedMessageId) extended.u = fields.sharedMessageId;
   if (typeof extended.p === 'string') {
@@ -528,6 +552,8 @@ export function decodePayload(raw: string): MessagePayload {
       accessKey: typeof parsed.y === 'string' && ACCESS_KEY_SHAPE.test(parsed.y) ? parsed.y : undefined,
       groupId: typeof parsed.c === 'string' && UUID_SHAPE.test(parsed.c) ? parsed.c : undefined,
       sharedMessageId: typeof parsed.u === 'string' && UUID_SHAPE.test(parsed.u) ? parsed.u : undefined,
+      keyNotice: parsed.j === 1 ? true : undefined,
+      quietRequest: parsed.b === 1 ? true : parsed.b === 0 ? false : undefined,
       sticker: typeof parsed.m === 'string' && /^[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}$/.test(parsed.m) ? parsed.m : undefined,
     };
   } catch {

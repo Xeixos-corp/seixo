@@ -1,3 +1,4 @@
+import { announceQuiet } from '../messaging/controlMessages';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { showMenu } from '../components/MenuSheet';
@@ -343,6 +344,10 @@ export function ConversationListScreen({ navigation }: Props) {
     const next = conversation.muted !== true;
     try {
       await setChannelMuted(conversation.channelId, next);
+      // Seixo 2.0: mailbox deliveries carry no conversation, so the people
+      // in it are told instead (D6). Throws only where nothing else would
+      // make muting work: then the bell is left as it was.
+      await announceQuiet(conversation, next);
       setConversationMuted(conversation.channelId, next);
     } catch (error) {
       console.error('[ConversationListScreen] failed to change muting', error);

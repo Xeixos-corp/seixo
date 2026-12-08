@@ -1,3 +1,4 @@
+import { rotateKeyAfterBlock } from '../messaging/controlMessages';
 import { Alert } from 'react-native';
 import { showActionSheet } from '../components/actionSheet';
 import i18n from '../i18n';
@@ -23,6 +24,7 @@ async function blockNow(peerUserId: string): Promise<void> {
   const { userId } = await registerIdentity();
   await blockPeer(userId, peerUserId);
   useBlockedPeersStore.getState().addBlockedPeer(peerUserId);
+  rotateKeyAfterBlock(peerUserId).catch((error) => console.warn('[block] key rotation failed', error));
 }
 
 function confirmBlock(peerUserId: string): void {

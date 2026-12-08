@@ -1,4 +1,5 @@
 import { rememberPeerAccessKey } from '../transport/peerAccessKeys';
+import { noteQuietRequest } from './quietRequests';
 import { decryptMessage, isUntrustedIdentityError } from '../crypto';
 import { usePeerProfilesStore } from '../store/peerProfilesStore';
 import { fetchImageInBackground, fetchFileInBackground } from './attachments';
@@ -187,6 +188,8 @@ export function applyDecryptedMessage(
       profile,
       groupPhoto,
       accessKey,
+      keyNotice,
+      quietRequest,
     } = decodePayload(raw);
 
     // Their mailbox key, so this phone can write back sealed. A group copy
@@ -211,6 +214,19 @@ export function applyDecryptedMessage(
       // and writes the line about the call itself when it is over. Calls are
       // one to one; a signal arriving in a group is ignored.
       if (!inGroup) handleCallSignal(channelId, sender, call, fetched.createdAt);
+      rememberControlMessage(channelId, fetched);
+      return;
+    }
+
+    // Control messages with nothing to show (Seixo 2.0, step 6): a new key,
+    // already stored above, and a request to deliver silently because the
+    // sender muted this conversation.
+    if (quietRequest !== undefined) {
+      noteQuietRequest(sender, quietRequest, inGroup ? channelId : undefined).catch((error) =>
+        console.warn('[ingest] could not store a mute request', error),
+      );
+    }
+    if (keyNotice || quietRequest !== undefined) {
       rememberControlMessage(channelId, fetched);
       return;
     }

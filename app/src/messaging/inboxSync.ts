@@ -18,6 +18,7 @@ import {
 } from '../transport/mailbox';
 import { fetchChannelKind, fetchChannelMembers } from '../transport/channels';
 import { applyDecryptedMessage } from './ingest';
+import { tellIfMuted } from './controlMessages';
 import { readMailboxFields } from './payload';
 
 /**
@@ -203,6 +204,7 @@ async function take(row: InboxRow, selfUserId: string): Promise<void> {
       opened.plaintext,
       true,
     );
+    void tellIfMuted(groupId, sender).catch((error) => console.warn('[inbox] could not pass on muting', error));
     return discard(row, 'delivered');
   }
 
@@ -214,6 +216,7 @@ async function take(row: InboxRow, selfUserId: string): Promise<void> {
     opened.plaintext,
     false,
   );
+  void tellIfMuted(channelId, sender).catch((error) => console.warn('[inbox] could not pass on muting', error));
   await discard(row, 'delivered');
 }
 

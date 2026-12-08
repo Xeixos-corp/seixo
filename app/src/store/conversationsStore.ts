@@ -263,7 +263,8 @@ export const useConversationsStore = create<ConversationsState>()(
         // Never from a phone that cannot take calls: the server would push
         // calls to it that it cannot ring.
         // A conversation only on this phone has nothing on the server to
-        // record it against; calls on the mailbox path are step 6 of 2.0.
+        // record it against, and needs nothing: it is rung with the access
+        // key instead (calls/callPush.ts, migration 0050).
         if (conversation.talked !== true && CALLS_SUPPORTED && !isLocalOnlyConversationId(channelId)) {
           supabase.rpc('accept_calls', { channel: channelId }).then(({ error }) => {
             if (error) console.warn('[conversations] could not record accepts_calls', error.message);

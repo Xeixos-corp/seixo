@@ -73,6 +73,23 @@ export async function ensureMailbox(userId: string): Promise<void> {
   registeredFor = userId;
 }
 
+/**
+ * A new access key, for when someone who holds the old one must lose it
+ * (blocking, step 6). The new hash is on the server before this returns, so
+ * from that moment the old key opens nothing; contacts learn the new one
+ * from the next message this phone sends them (keyRotation.ts tells them
+ * at once). Should the upload fail, the new key is already stored and
+ * `registeredFor` is cleared, so the next launch's ensureMailbox puts it up.
+ */
+export async function rotateOwnAccessKey(userId: string): Promise<void> {
+  const fresh = bytesToBase64(Crypto.getRandomBytes(16));
+  await SecureStore.setItemAsync(ACCESS_KEY_STORAGE, fresh, SECURE_OPTIONS);
+  const readBack = await SecureStore.getItemAsync(ACCESS_KEY_STORAGE, SECURE_OPTIONS);
+  if (readBack !== fresh) throw new Error('could not store the new mailbox access key');
+  registeredFor = null;
+  await ensureMailbox(userId);
+}
+
 /** Called when the account is deleted. The mailbox itself goes with the identity (cascade). */
 export async function forgetMailbox(): Promise<void> {
   registeredFor = null;

@@ -17,6 +17,7 @@ import { useMessagesStore } from '../store/messagesStore';
 import { stopInboxSync } from '../messaging/inboxSync';
 import { forgetMailbox } from '../transport/mailbox';
 import { forgetAllPeerAccessKeys } from '../transport/peerAccessKeys';
+import { forgetQuietRequests } from '../messaging/quietRequests';
 import { forgetMailboxRoutes } from '../messaging/sendDirect';
 import { forgetSenderCertificate } from '../crypto/senderCertificate';
 
@@ -72,5 +73,6 @@ export async function deleteAccountAndAllLocalData(): Promise<void> {
   await forgetMailbox();
   await forgetSenderCertificate();
   await forgetAllPeerAccessKeys();
+  await forgetQuietRequests();
   setCurrentUserId(null);
 }

@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { sealMessage, sealedSenderAvailable } from '../crypto';
 import { getSenderCertificate } from '../crypto/senderCertificate';
 import { getCurrentUserId } from '../identity/currentUser';
+import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { isLocalOnlyConversationId, useConversationsStore } from '../store/conversationsStore';
 import {
   BadAccessKeyError,
@@ -16,6 +17,7 @@ import { DEFAULT_MESSAGE_TTL_SECONDS, sendMessage } from '../transport/messages'
 import { forgetPeerAccessKey, getPeerAccessKey } from '../transport/peerAccessKeys';
 import { encryptForPeer, REMOTE_DEVICE_ID, withSession } from './encryptForPeer';
 import { withMailboxFields } from './payload';
+import { quietMembersOf, wantsQuietDirect } from './quietRequests';
 
 /**
  * Sends one already-encoded payload to one person or to a group's members
@@ -184,9 +186,14 @@ export async function sendDirect(
     return viaOldConversation(channelId, peerUserId, plaintext, ttlSeconds, options);
   }
 
-  const withKey = withMailboxFields(plaintext, { accessKey: await getOwnAccessKey() });
+  // Never hand the key to someone blocked: rotating it on block (keyRotation.ts)
+  // would be undone by the next message that reached them.
+  const blocked = useBlockedPeersStore.getState().isBlocked(peerUserId);
+  const withKey = withMailboxFields(plaintext, { accessKey: blocked ? undefined : await getOwnAccessKey() });
   const expiresAt = serverExpiry(ttlSeconds, options);
-  const row = await sealAndDeliver(peerUserId, withKey, certificate, expiresAt, options.silent ?? false);
+  // Silent also when they muted this conversation (D6, quietRequests.ts).
+  const silent = (options.silent ?? false) || (await wantsQuietDirect(peerUserId));
+  const row = await sealAndDeliver(peerUserId, withKey, certificate, expiresAt, silent);
 
   if (!local) {
     // From now on this conversation lives on the phones: kept by the launch
@@ -236,8 +243,14 @@ export async function sendGroupThroughMailboxes(
     groupId,
     sharedMessageId,
   });
+  // A group can hold someone this person blocked. Their copy goes without
+  // the key, so blocking (which changes it) is not undone through the group:
+  // they can still deliver, but only identified, where blocking is enforced.
+  const blockedIds = useBlockedPeersStore.getState().blockedPeerIds;
+  const withoutKey = withMailboxFields(plaintext, { groupId, sharedMessageId });
   const expiresAt = serverExpiry(ttlSeconds, options);
-  const silent = options.silent ?? false;
+  // Members who muted this group get their copy silent (D6).
+  const quiet = await quietMembersOf(groupId);
 
   let delivered = 0;
   let lastError: unknown = null;
@@ -246,7 +259,8 @@ export async function sendGroupThroughMailboxes(
   // and a group is at most ten people.
   for (const member of recipients) {
     try {
-      await sealAndDeliver(member, withFields, certificate, expiresAt, silent);
+      const copy = blockedIds.includes(member) ? withoutKey : withFields;
+      await sealAndDeliver(member, copy, certificate, expiresAt, (options.silent ?? false) || quiet.has(member));
       delivered += 1;
     } catch (error) {
       lastError = error;
