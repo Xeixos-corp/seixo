@@ -453,3 +453,12 @@ phones, and two App Store reviews.
   library (EAS), the Android `.so` (cargo-ndk) and the demo account's wasm;
   the Expo module's Swift/Kotlin glue for the three new functions; making
   the real trust root (Bruno, on his machine).
+- **2026-12-08, step 3 (server, first half) live:** migration
+  `0047_mailboxes` applied with Bruno's yes, after a full run in a
+  rolled-back transaction on the live database (26 checks: ownership, the
+  logged-in sealed delivery refused, identical answers for wrong key and
+  unknown mailbox, expiry and size limits, no direct writes, key rotation,
+  the 120-per-minute limit). No app uses it yet; old messages untouched.
+  Not testable that way, so still to prove with the app: Realtime on
+  `inbox`. **Still to do in step 3:** the `sender-certificate` Edge
+  Function (needs the trust root and server key from Bruno's machine).
