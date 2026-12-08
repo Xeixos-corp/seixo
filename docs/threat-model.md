@@ -14,7 +14,8 @@ underlying implementation (linked file) changes without this doc being updated.
 - **The backend operator** (us, or Supabase Inc. if Cloud is used during dev)
   should never see plaintext message content. On *who sent what*, the honest
   claim is narrower than this document used to make — see "What 'sealed
-  sender' here does and does not mean" below.
+  sender' here does and does not mean" below, and, from 2.0, "Seixo 2.0:
+  sealed sender built" at the end.
 - **A device compromise after the fact** should not retroactively expose past
   conversations forever — this is why messages carry `expires_at` and are
   purged server-side by `pg_cron` regardless of whether the recipient ever
@@ -36,6 +37,9 @@ underlying implementation (linked file) changes without this doc being updated.
   - Which opaque `channel_id`s exist and which `user_id`s belong to them
     (`channel_members` table) — this is unavoidable; the server has to know
     who is authorized to read a channel to enforce RLS and route delivery.
+    From 2.0 this holds only for conversations on the old path and for
+    groups: a one-to-one conversation started between two 2.0 apps has no
+    channel at all (see the 2.0 section at the end).
   - **Connection IP and request timing, always.** There is no Tor toggle and
     no other IP-hiding path in the app today (see below), so the backend —
     and Supabase Inc. while Cloud is in use — sees the real client IP of
@@ -1323,6 +1327,8 @@ otherwise: the notification trigger excludes the sender
 (`0013`). A backend operator who wanted this could log it in a line of SQL.
 
 So what this project has is **unlogged sender metadata**, not sealed sender.
+(Until 2.0, which builds the real thing: see "Seixo 2.0: sealed sender
+built" at the end. Everything in this section still describes the old path.)
 The distinction is between *observing* and *retaining*, and it is worth
 something — but far less than the name suggested, and nobody should decide
 anything on the strength of the stronger claim.
@@ -2013,3 +2019,51 @@ policy at all. The `moderate` function makes a ten-minute signed URL only
 after checking the report token. A daily job removes evidence whose report is
 gone, through purge-attachments with the same vault secret. Without this, a
 reported photo reached the developer as "[photo]", which cannot be judged.
+
+### Seixo 2.0: sealed sender built (2026-12-08)
+
+The design and its decisions are in `docs/seixo-2.0.md`; this records what
+changes in the claims above.
+
+**What is now true, between two 2.0 apps.** Each message goes to the
+recipient's mailbox (`inbox`, migration 0047) through `deliver_sealed`, made
+without a session: the request carries only the public anon key and the
+recipient's access key (16 random bytes, of which the server holds a SHA-256).
+The envelope is libsignal sealed sender: the sender's identity is inside,
+checked by the recipient against a 24-hour sender certificate, signed by a
+server certificate (a Supabase secret, used by `sender-certificate`), itself
+signed by a trust root whose private half is offline and whose public half
+ships in the app. So the
+server, at the moment of delivery, does not know who sent it, and nothing
+stored says which conversation it belongs to. A one-to-one conversation
+started between two 2.0 apps has no channel. Calls ring the same way
+(`call_push_target_sealed`, 0050). Muting and blocking, which the server used
+to do from the channel row, are done by the phones (quiet requests; key
+rotation on block).
+
+**What is still not true.**
+
+- *The first message to someone new goes identified*: there is no key yet.
+  So does the first one after they rotate their key.
+- *Recipient, time and size are visible*, as in Signal.
+- *The hosting logs keep the IP of every request*, including the sender's
+  authenticated ones (fetching their own inbox, renewing the certificate).
+  An operator watching in real time could try to correlate a sealed delivery
+  with an IP and a moment. What 2.0 protects is what is stored: the
+  database, backups, a subpoena on stored data. It does not blind a live
+  operator to traffic. Signal has the same limit; a VPN or Tor raises it.
+- *The certificate request is authenticated*: the server learns when each
+  account renews one, roughly daily, not what it is used for.
+- *Groups and old-path conversations* keep the old properties, including the
+  sender of group messages, until release B moves them.
+- *The demo account* stays on the old path until release B: the server is
+  its phone and reads what is written to it, as before.
+
+**Trust, old and new.** Whoever controls the server can mint a sender
+certificate for any account, with the server certificate's key. That is not
+new: the server already hands out everyone's identity key, so it could
+already have lied about who is who (`docs/seixo-2.0.md`, 3.2). What is new
+is the trust root's private key, which signs server certificates and so
+outlives any one of them. It is kept offline, outside this repository and
+outside Supabase; a leaked server certificate is replaced with it and the
+old id refused by the app.

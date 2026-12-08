@@ -60,6 +60,11 @@ export type RootStackParamList = {
     sentAt: string;
     /** What the stored object is, which only the phone knows: the server sees opaque bytes. */
     attachment?: 'photo' | 'file';
+    /**
+     * Seixo 2.0: this message went through a mailbox, which the server keeps
+     * only until the recipient collects it, so there is no row to read back.
+     */
+    throughMailbox?: boolean;
   };
   ScanQr: undefined;
   Invites: undefined;

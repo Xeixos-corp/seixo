@@ -229,6 +229,35 @@ export function ServerFootprintScreen() {
               />
             </SettingsGroup>
 
+            {/* Seixo 2.0. Shown even before there is one, so its absence is
+                stated rather than left for the reader to infer. */}
+            <SettingsGroup
+              title={t('serverFootprint.mailboxSection')}
+              footer={footprint.mailbox ? t('serverFootprint.mailboxFooter') : undefined}
+            >
+              {footprint.mailbox
+                ? [
+                    <SettingsRow
+                      key="key"
+                      label={t('serverFootprint.mailboxKey')}
+                      hint={t('serverFootprint.mailboxKeyHint')}
+                      value={`${footprint.mailbox.keyPrint}…`}
+                    />,
+                    <SettingsRow
+                      key="changed"
+                      label={t('serverFootprint.mailboxChanged')}
+                      value={day(footprint.mailbox.updatedAt)}
+                    />,
+                    <SettingsRow
+                      key="waiting"
+                      label={t('serverFootprint.mailboxWaiting')}
+                      hint={t('serverFootprint.mailboxWaitingHint')}
+                      value={String(footprint.mailbox.waiting)}
+                    />,
+                  ]
+                : <SettingsRow label={t('serverFootprint.noMailbox')} />}
+            </SettingsGroup>
+
             <SettingsGroup title={t('serverFootprint.absentSection')}>
               <SettingsRow label={t('serverFootprint.absentList')} />
             </SettingsGroup>

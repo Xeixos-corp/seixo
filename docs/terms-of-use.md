@@ -1,6 +1,6 @@
 # Seixo: Termos de utilização
 
-**Última atualização: 5 de dezembro de 2026**
+**Última atualização: 8 de dezembro de 2026**
 
 > Fonte de revisão. A versão publicada (também em inglês e espanhol) vive no
 > repositório público `Xeixos-corp/Seixo-Legal`, ao lado da política de
@@ -51,7 +51,7 @@ As mensagens são cifradas ponta-a-ponta: **ninguém as consegue ler além das p
 - **Filtro**: no teu telemóvel, as mensagens recebidas com linguagem ofensiva aparecem ocultadas, e as fotografias recebidas aparecem desfocadas, até tocares nelas.
 - **Bloquear**: podes bloquear qualquer pessoa, a qualquer momento. Deixa de te poder contactar.
 - **Denunciar**: podes denunciar uma mensagem (mantém o dedo sobre ela), uma pessoa, o perfil que ela te mostra ou a fotografia de um grupo. A denúncia chega-nos de imediato, com a mensagem que escolheste mostrar (o texto, a fotografia ou a mensagem de voz; de um ficheiro, só o nome), e o identificador de quem a enviou.
-- **Analisamos cada denúncia em menos de 24 horas.** Quando confirmamos uma violação destes termos, **expulsamos a conta**: deixa de poder enviar mensagens, sai de todas as conversas, e o que enviou e ainda está no servidor é apagado.
+- **Analisamos cada denúncia em menos de 24 horas.** Quando confirmamos uma violação destes termos, **expulsamos a conta**: deixa de poder enviar mensagens, sai de todas as conversas, e o que enviou e ainda está no servidor é apagado. Com quem já usa a versão 2.0, pode ainda conseguir enviar durante até um dia, o tempo que dura o certificado que o telemóvel dela já tinha, e o que deixou nas caixas de correio de outras pessoas não é apagado, porque aí o servidor não sabe quem o enviou.
 - **Suspensão automática**: se três pessoas diferentes denunciarem a mesma conta, ela fica suspensa até analisarmos o caso.
 - Se uma autoridade competente nos pedir dados, só podemos entregar o pouco que o servidor guarda e que está descrito na política de privacidade. Nunca o conteúdo das mensagens, que não temos: exceto o conteúdo de mensagens que alguém nos tenha denunciado nos últimos 90 dias.
 

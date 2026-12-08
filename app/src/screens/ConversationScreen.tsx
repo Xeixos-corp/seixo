@@ -31,6 +31,7 @@ import {
   useConversationsStore,
   conversationDisplayName,
   DEFAULT_TTL_SECONDS,
+  isLocalOnlyConversationId,
 } from '../store/conversationsStore';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
 import { fetchMessages, deleteMessage } from '../transport/messages';
@@ -1095,13 +1096,19 @@ export function ConversationScreen({ route, navigation }: Props) {
    * everyone receiving has a mailbox; otherwise the old way, named after the
    * message's row. Returns the name, or undefined for the old way.
    */
-  const mailboxObjectNameFor = useCallback(async (): Promise<string | undefined> => {
+  const mailboxObjectNameFor = useCallback(async (ttlSeconds: number): Promise<string | undefined> => {
     const selfUserId = getCurrentUserId();
     const recipients = isGroup
       ? (groupMemberIds ?? []).filter((id) => id !== selfUserId)
       : [peerUserId];
     try {
-      return (await attachmentsGoByMailbox(channelId, recipients)) ? newMailboxObjectName() : undefined;
+      // The name carries its own expiry, and the purge goes by that alone.
+      // Kept to the message's: a photo in a 30-second conversation must not
+      // sit on the server for a day. The minute on top is the old path's
+      // grace (an object outlived its row by about a minute there), so the
+      // other phone still has time to fetch what it was just told about.
+      const lifetime = Math.min(ttlSeconds + 60, IMAGE_SERVER_TTL_SECONDS);
+      return (await attachmentsGoByMailbox(channelId, recipients)) ? newMailboxObjectName(lifetime) : undefined;
     } catch {
       return undefined;
     }
@@ -1179,7 +1186,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       // Mailbox recipients: the picture goes up first, under its own name,
       // and the message follows carrying that name. If the upload fails,
       // nothing was sent.
-      const objectName = await mailboxObjectNameFor();
+      const objectName = await mailboxObjectNameFor(ttlSeconds);
       if (objectName) {
         try {
           await uploadSealed(objectName, sealed.sealedUri);
@@ -1301,7 +1308,7 @@ export function ConversationScreen({ route, navigation }: Props) {
       });
 
       // As for a photo: mailbox recipients get the file uploaded first.
-      const objectName = await mailboxObjectNameFor();
+      const objectName = await mailboxObjectNameFor(ttlSeconds);
       if (objectName) {
         try {
           await uploadSealed(objectName, sealed.sealedUri);
@@ -2384,6 +2391,11 @@ export function ConversationScreen({ route, navigation }: Props) {
               isMine: message.isMine === true,
               sentAt: message.createdAt,
               attachment: message.file ? 'file' : message.image ? 'photo' : undefined,
+              // A one-to-one conversation marked local has carried messages
+              // through mailboxes; one that is not cannot have. Groups can
+              // go either way message by message, and the phone does not
+              // keep which, so they are left undecided.
+              throughMailbox: !isGroup && (isLocalOnlyConversationId(channelId) || conversation?.local === true),
             }),
           ),
       });
@@ -2404,7 +2416,18 @@ export function ConversationScreen({ route, navigation }: Props) {
       onPress: () => closeMenuThen(() => handleDeleteMessage(messageId)),
     });
     return items;
-  }, [menuFor, closeMenuThen, copyToClipboard, handleDeleteMessage, handleReportMessage, navigation, t]);
+  }, [
+    menuFor,
+    closeMenuThen,
+    copyToClipboard,
+    handleDeleteMessage,
+    handleReportMessage,
+    navigation,
+    t,
+    isGroup,
+    channelId,
+    conversation?.local,
+  ]);
 
   // The message as it looked, lifted above the frosted screen. A copy rather
   // than the real bubble: drawn again here, so the long text, a photo or a

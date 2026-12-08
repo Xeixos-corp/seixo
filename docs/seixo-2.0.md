@@ -705,3 +705,55 @@ phones, and two App Store reviews.
   account went as `messages` rows in its channel, with no mailbox question
   and no delivery to an inbox, and the demo account answered each within
   three seconds, through the old path as before.
+- **2026-12-08, step 8, old build with new build** (the store app, build 39,
+  on the iPhone, with the Huawei's 2.0 dev build). The Huawei asked
+  `mailbox_accepts_sealed`, got no, and everything went the old way: text
+  both ways as `messages` rows, a photo each way stored under its message
+  id, and a call each way through call-push's channel path (98-byte
+  bodies, `channel_id` + `call_id`; 112 with `cancel`), because the Huawei
+  holds no key for an account without a mailbox. No inbox traffic. Still to
+  do in step 8: a mixed group, a fresh account (the demo account's photo),
+  an invite carrying the key, and a restore from a recovery backup.
+  Bruno, 2026-12-08: no time for those now; to be run before the builds
+  are submitted (step 9). The ones with real risk are the restore (a new
+  access key, contacts falling back to identified, messages sealed to the
+  old session lost as on the old path) and the invite link, whose web page
+  still rejects the `.key` form until the invite site change is published.
+- **2026-12-08, restore attempt on the Huawei (2534ac81).** The recovery
+  backup was made correctly (link-recovery-credentials 200, the derived
+  login worked at once). The account was then deleted from the app (Delete
+  account, 18:45:57) rather than the app's data cleared, so the restore at
+  18:57 was refused with invalid credentials: correct, a deleted account
+  cannot come back, and the app's "account gone" path applies. The
+  deletion took the mailbox, inbox, identity, memberships and VoIP token
+  with it (all zero afterwards), which proves account deletion on 2.0. The
+  restore itself is still untested; it needs a new test account, a backup,
+  and Android's "Clear data" (not Delete account) before restoring.
+- **2026-12-08, restore on the Huawei, second try (eb3fe988, a new test
+  account).** Made 19:00:29, mailbox at once. Restored 19:11:28 after a
+  reinstall: login with the recovery credentials, identity written back,
+  signed prekey republished, and the mailbox's hash replaced with a new
+  access key (19:11:34); a sender certificate was fetched. No errors in the
+  Metro log. Not yet seen: messages after the restore (none were exchanged,
+  and the account had no conversation with the iPhone before the backup, so
+  the "old key, fall back to identified" case was not exercised).
+  Bruno, 2026-12-08: the remaining step 8 tests (mixed group, fresh account
+  with the demo photo, invite with the key, messages after a restore) are
+  left untested by his choice; he expects them to work. Moving on to step 9.
+- **2026-12-08, step 9 (texts).** Privacy policy and FAQ rewritten for the
+  two paths (Portuguese approved by Bruno), dated 8 December, and carried
+  into the nine published pages on Seixo-Legal branch `v2.0.0` (not yet
+  merged or published): the Portuguese policy regenerated from the source,
+  checked line for line against the converter; the FAQ and the English and
+  Spanish pages edited in place so nothing else moves, with the same list
+  structure in all three languages. Terms: an expelled account can still
+  send sealed for up to a day (its certificate) and what it left in other
+  mailboxes is not deleted; said in all three. Threat model: a 2.0 section,
+  and pointers from the old "unlogged sender" claims. App: "What the server
+  saw" explains a mailbox message instead of calling it gone (certain only
+  for one-to-one conversations marked local; groups get both possibilities
+  in the "gone" footer); "What the server knows" reads the mailbox (key
+  fingerprint, last change, deliveries waiting) and lists sealed senders and
+  the access key among what is not there. App Privacy labels: no change for
+  release A (nothing new is held in readable form, and the social graph
+  still exists for groups and old conversations); revisit at release B.

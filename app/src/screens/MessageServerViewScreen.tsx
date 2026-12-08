@@ -23,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MessageServerView'>;
  * database would be the most misleading thing here.
  */
 export function MessageServerViewScreen({ route }: Props) {
-  const { messageId, isMine, attachment } = route.params;
+  const { messageId, isMine, attachment, throughMailbox } = route.params;
   const isDocument = attachment === 'file';
   const { colors } = useAppTheme();
   const { t, i18n } = useTranslation();
@@ -77,7 +77,31 @@ export function MessageServerViewScreen({ route }: Props) {
           </View>
         ) : null}
 
-        {view && !view.found && !loading ? (
+        {view && !view.found && !loading && throughMailbox ? (
+          // Nothing to read back: a mailbox delivery is deleted the moment
+          // the recipient's phone collects it, and the sender could never
+          // read the recipient's mailbox anyway. So this says what the
+          // server saw of it while it waited, from what the design lets it
+          // see (docs/seixo-2.0.md), rather than show "gone" as if the
+          // message had simply expired.
+          <SettingsGroup title={t('messageServerView.mailboxSection')} footer={t('messageServerView.mailboxFooter')}>
+            <SettingsRow label={t('messageServerView.content')} value={t('messageServerView.unreadable')} />
+            <SettingsRow
+              label={t('messageServerView.mailboxRecipient')}
+              hint={t('messageServerView.mailboxRecipientHint')}
+              value={t('messageServerView.seen')}
+            />
+            <SettingsRow label={t('messageServerView.mailboxTimeSize')} value={t('messageServerView.seen')} />
+            <SettingsRow label={t('messageServerView.conversation')} value={t('messageServerView.notSeen')} />
+            <SettingsRow
+              label={t('messageServerView.sender')}
+              hint={t('messageServerView.mailboxSenderHint')}
+              value={t('messageServerView.notSeen')}
+            />
+          </SettingsGroup>
+        ) : null}
+
+        {view && !view.found && !loading && !throughMailbox ? (
           <SettingsGroup title={t('messageServerView.databaseSection')} footer={t('messageServerView.goneFooter')}>
             <SettingsRow label={t('messageServerView.gone')} />
           </SettingsGroup>
@@ -155,9 +179,13 @@ export function MessageServerViewScreen({ route }: Props) {
           <SettingsGroup title={t('messageServerView.hostingSection')}>
             <SettingsRow
               label={
-                isMine
-                  ? t('messageServerView.hostingMine')
-                  : t('messageServerView.hostingTheirs')
+                throughMailbox && view && !view.found
+                  ? isMine
+                    ? t('messageServerView.hostingMineMailbox')
+                    : t('messageServerView.hostingTheirsMailbox')
+                  : isMine
+                    ? t('messageServerView.hostingMine')
+                    : t('messageServerView.hostingTheirs')
               }
               // No date. This used to count down a day from the send, taken
               // from the provider's advertised retention; its logs turned out

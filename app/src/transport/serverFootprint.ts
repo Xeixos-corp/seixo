@@ -46,6 +46,14 @@ export type ServerFootprint = {
   } | null;
   blockedPeers: number;
   /**
+   * Seixo 2.0: the account's mailbox, or null before this phone made one.
+   * `keyPrint` is the start of the stored hash of the access key, shown as
+   * it is so the person can see that the key itself is not there.
+   * `waiting` counts deliveries not yet collected; each is deleted as soon
+   * as this phone collects it, so it is usually 0.
+   */
+  mailbox: { keyPrint: string; acceptsSealed: boolean; updatedAt: string; waiting: number } | null;
+  /**
    * Encrypted pictures stored for this account's conversations. `downloaded`
    * counts those the storage service has recorded a download for -- which it
    * does on its own, and which is close to a read receipt. Shown so it is not
@@ -71,7 +79,7 @@ export async function fetchServerFootprint(userId: string): Promise<ServerFootpr
     throw new Error(identityError?.message ?? 'no identity row');
   }
 
-  const [signed, oneTime, blocked, memberships, pushTokens] = await Promise.all([
+  const [signed, oneTime, blocked, memberships, pushTokens, mailbox, inbox] = await Promise.all([
     supabase.from('signed_prekeys').select('id', { count: 'exact', head: true }).eq('owner_id', userId),
     supabase.from('one_time_prekeys').select('id', { count: 'exact', head: true }).eq('owner_id', userId),
     supabase.from('blocked_peers').select('blocked_user_id', { count: 'exact', head: true }).eq('owner_id', userId),
@@ -81,6 +89,8 @@ export async function fetchServerFootprint(userId: string): Promise<ServerFootpr
       .select('notification_title, notification_body, notification_group_body, notification_direct_body, notification_sound, updated_at')
       .eq('user_id', userId)
       .maybeSingle(),
+    supabase.from('mailboxes').select('access_key_hash, accepts_sealed, updated_at').eq('owner_id', userId).maybeSingle(),
+    supabase.from('inbox').select('id', { count: 'exact', head: true }).eq('recipient_id', userId),
   ]);
 
   // Every failure is fatal here, and that is the whole design. A supabase
@@ -103,6 +113,8 @@ export async function fetchServerFootprint(userId: string): Promise<ServerFootpr
     'blocked peers': blocked.error,
     memberships: memberships.error,
     'push token': pushTokens.error,
+    mailbox: mailbox.error,
+    inbox: inbox.error,
   });
 
   const channelIds = (memberships.data ?? []).map((row) => row.channel_id as string);
@@ -180,6 +192,15 @@ export async function fetchServerFootprint(userId: string): Promise<ServerFootpr
         }
       : null,
     blockedPeers: blocked.count ?? 0,
+    mailbox: mailbox.data
+      ? {
+          // bytea arrives as "\x" followed by hex.
+          keyPrint: String(mailbox.data.access_key_hash).replace(/^\\x/, '').slice(0, 16),
+          acceptsSealed: mailbox.data.accepts_sealed === true,
+          updatedAt: mailbox.data.updated_at as string,
+          waiting: inbox.count ?? 0,
+        }
+      : null,
     images: summariseImages(listing.data ?? []),
   };
 }
