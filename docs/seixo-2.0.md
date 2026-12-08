@@ -376,6 +376,17 @@ The disclosure stays true and needs one more line: messages sent *to* the demo
 account are read by the server, so the server also learns who sent them,
 because it is the recipient.
 
+**Decided 2026-12-08 (Bruno): not in release A.** The demo account keeps no
+mailbox and stays on the old path until release B, when the old path closes
+and this section becomes necessary. In release A every phone chooses the path
+per person, and a person with no mailbox is reached through the old channel,
+so App Review meets the demo account exactly as it was approved: the
+conversation opens through a channel, the account speaks first, the photo
+goes the old way. Nothing in the disclosure changes in release A. The app
+also refuses to treat the demo account as having a mailbox
+(`peerHasMailbox`), so a mailbox made for it by mistake would change
+nothing.
+
 ## 12. Everything else that touches channels
 
 From the code as of 2026-12-08, each needs a change; listed so none is
@@ -433,7 +444,7 @@ the stores without Bruno's yes.
 5. **App, sending**: access keys (make, share, rotate), choice of path per
    peer, groups by mailbox, invites with the key.
 6. **Calls, blocking, muting, reports** on the new path.
-7. **Demo account** on the new path.
+7. **Demo account** on the new path: moved to release B (section 11).
 8. **Two-phone tests** on each platform: old-to-new and new-to-new, one to
    one, groups mixed, calls, block, invite, reinstall from recovery backup.
 9. **Texts**: threat model, privacy policy, terms, FAQ, three languages,
@@ -688,3 +699,9 @@ phones, and two App Store reviews.
     Bruno confirmed: with the conversation muted, the message arrived
     without a notification; and the Huawei's message sent while blocked
     never appeared on the iPhone. **Step 6 done and proven on two phones.**
+- **2026-12-08, step 7 settled: the demo account stays on the old path
+  until release B** (section 11). The app refuses to treat it as having a
+  mailbox. Tested from the iPhone (2.0 dev build): two messages to the demo
+  account went as `messages` rows in its channel, with no mailbox question
+  and no delivery to an inbox, and the demo account answered each within
+  three seconds, through the old path as before.

@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { sealMessage, sealedSenderAvailable } from '../crypto';
+import { DEMO_ACCOUNT_ID } from '../config/support';
 import { getSenderCertificate } from '../crypto/senderCertificate';
 import { getCurrentUserId } from '../identity/currentUser';
 import { useBlockedPeersStore } from '../store/blockedPeersStore';
@@ -67,6 +68,12 @@ const checkedWithout = new Map<string, number>();
  * which reads both paths until release B.
  */
 export async function peerHasMailbox(peerUserId: string): Promise<boolean> {
+  // The demo account stays on the old path until release B (decided
+  // 2026-12-08, docs/seixo-2.0.md section 11): App Review reaches it the way
+  // it was approved, and its WebAssembly has no sealed sender yet. It has no
+  // mailbox, so the server would answer no anyway; this keeps it that way
+  // even if one were ever made by mistake, and spares the question.
+  if (peerUserId === DEMO_ACCOUNT_ID) return false;
   if (hasMailbox.has(peerUserId)) return true;
   // Holding their key means they sent it, from a mailbox.
   if (await getPeerAccessKey(peerUserId)) {
