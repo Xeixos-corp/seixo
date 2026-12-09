@@ -26,6 +26,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useKeyboardSpacer } from '../hooks/useKeyboardSpacer';
 import { useAppTheme } from '../theme/ThemeProvider';
+import { useThemeStore } from '../store/themeStore';
+import { ChatBackdrop } from '../components/ChatBackdrop';
 import { useMessagesStore, type DecryptedMessage } from '../store/messagesStore';
 import {
   useConversationsStore,
@@ -275,6 +277,7 @@ export function ConversationScreen({ route, navigation }: Props) {
     state.conversations.find((item) => item.channelId === channelId),
   );
   const isGroup = conversation?.isGroup === true;
+  const showBackdrop = useThemeStore((state) => state.chatBackdrop);
   const groupMemberIds = conversation?.memberIds;
   // Returns a string, so this selector compares by value and stays stable.
   const conversationName = useConversationsStore((state) => {
@@ -2837,6 +2840,8 @@ export function ConversationScreen({ route, navigation }: Props) {
           empty screen above the disappearing-message row -- which is why that
           setting sat far lower than it should. */}
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
+        {/* First, so everything else is drawn over it. */}
+        {showBackdrop ? <ChatBackdrop /> : null}
         {loadError ? (
           <Text style={[styles.errorText, { color: colors.danger }]}>{loadError}</Text>
         ) : null}

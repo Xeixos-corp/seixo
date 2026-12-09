@@ -7,6 +7,13 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 type ThemeState = {
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
+  /**
+   * The drawings behind conversations (ChatBackdrop, 2.0). On by default, so
+   * people who update see it; one switch in Settings for a plain background.
+   * Absent from what older versions stored, so it starts on for them too.
+   */
+  chatBackdrop: boolean;
+  setChatBackdrop: (on: boolean) => void;
 };
 
 /**
@@ -30,6 +37,8 @@ export const useThemeStore = create<ThemeState>()(
     (set) => ({
       preference: 'light',
       setPreference: (preference) => set({ preference }),
+      chatBackdrop: true,
+      setChatBackdrop: (chatBackdrop) => set({ chatBackdrop }),
     }),
     {
       name: 'theme-store',

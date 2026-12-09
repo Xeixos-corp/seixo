@@ -42,6 +42,8 @@ export function SettingsScreen({ navigation }: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const themePreference = useThemeStore((state) => state.preference);
   const setThemePreference = useThemeStore((state) => state.setPreference);
+  const chatBackdrop = useThemeStore((state) => state.chatBackdrop);
+  const setChatBackdrop = useThemeStore((state) => state.setChatBackdrop);
   const appLockEnabled = useAppLockStore((state) => state.enabled);
   const appLockMethod = useAppLockStore((state) => state.method);
   const showMessagePreviews = usePrivacyPreferencesStore((state) => state.showMessagePreviews);
@@ -178,6 +180,11 @@ export function SettingsScreen({ navigation }: Props) {
               );
             })}
           </View>
+          <SettingsRow
+            label={t('settings.chatBackdropLabel')}
+            hint={t('settings.chatBackdropHint')}
+            toggle={{ value: chatBackdrop, onValueChange: setChatBackdrop }}
+          />
         </SettingsGroup>
 
         <SettingsGroup title={t('settings.notificationsSection')}>

@@ -338,6 +338,8 @@
     },
     "appLockUnavailable": "This device has no Face ID, Touch ID or passcode set, so there is nothing for Seixo to check against.",
     "appearanceSection": "Appearance",
+    "chatBackdropLabel": "Drawings behind conversations",
+    "chatBackdropHint": "Pebbles, sealed letters and padlocks, kept faint. Turn off for a plain background.",
     "theme": {
       "system": "Automatic",
       "light": "Light",

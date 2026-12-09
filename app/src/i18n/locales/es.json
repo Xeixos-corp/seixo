@@ -338,6 +338,8 @@
     },
     "appLockUnavailable": "Este dispositivo no tiene Face ID, Touch ID ni código configurado, así que no hay nada que Seixo pueda comprobar.",
     "appearanceSection": "Aspecto",
+    "chatBackdropLabel": "Dibujos en el fondo de las conversaciones",
+    "chatBackdropHint": "Guijarros, cartas selladas y candados, discretos. Desactívalo para un fondo liso.",
     "theme": {
       "system": "Automático",
       "light": "Claro",

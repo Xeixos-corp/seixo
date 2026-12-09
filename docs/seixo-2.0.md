@@ -783,3 +783,9 @@ phones, and two App Store reviews.
   closed account), and the conversation shows "you can no longer send
   messages to this person" in all three languages, without saying whether
   they left or were expelled. Seen on the iPhone.
+- **2026-12-09, drawings behind conversations (Bruno's idea for 2.0).** Our
+  own line drawings (pebbles, a sealed letter, a padlock, a mailbox, a key,
+  a speech bubble), one 180-unit SVG pattern tile at 9 % (light) or 11 %
+  (dark) opacity in the secondary text colour, behind every conversation
+  (`ChatBackdrop`). On by default; Settings, Appearance has a switch for a
+  plain background. Seen on the iPhone; Bruno kept it as drawn.

@@ -338,6 +338,8 @@
     },
     "appLockUnavailable": "Este telemóvel não tem Face ID, Touch ID nem código definido, por isso não há nada que o Seixo possa verificar.",
     "appearanceSection": "Aspeto",
+    "chatBackdropLabel": "Desenhos no fundo das conversas",
+    "chatBackdropHint": "Seixos, cartas seladas e cadeados, discretos. Desliga para um fundo liso.",
     "theme": {
       "system": "Automático",
       "light": "Claro",
