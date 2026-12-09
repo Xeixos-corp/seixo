@@ -260,6 +260,7 @@
     "hiddenMessage": "Mensagem ocultada por conter linguagem ofensiva. Toca para ver.",
     "imageTapToView": "Toca para ver a fotografia",
     "accountRestricted": "A tua conta foi suspensa após denúncias e não pode enviar mensagens. Se achas que é um engano, escreve-nos para seixo.app@proton.me.",
+    "peerNoMailbox": "Já não é possível enviar mensagens a esta pessoa: a conta dela já não recebe mensagens.",
     "reportPhotoBody": "Esta fotografia e o identificador de quem a enviou são enviados à equipa do Seixo. É a única forma de a vermos: tu escolhes mostrá-la. Analisamos todas as denúncias em menos de 24 horas e expulsamos quem violar os termos.",
     "reportFileBody": "O nome deste ficheiro e o identificador de quem o enviou são enviados à equipa do Seixo. O ficheiro em si não é enviado. Analisamos todas as denúncias em menos de 24 horas e expulsamos quem violar os termos.",
     "reportLocationBody": "Esta mensagem é denunciada sem a localização: só segue o identificador de quem a enviou. Analisamos todas as denúncias em menos de 24 horas e expulsamos quem violar os termos.",

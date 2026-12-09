@@ -771,3 +771,15 @@ phones, and two App Store reviews.
   that no function, trigger or test row remained. No account is banned
   today, so the backfill at the end changes nothing.  Applied 2026-12-08: the three triggers enabled, their functions not
   callable by anon or authenticated, both existing mailboxes still open.
+- **2026-12-09, the two step 9 screens and a closed account, on the
+  iPhone** (JS through Metro). "What the server saw" and "What the server
+  knows" opened without errors (Bruno looked at both). Sending to the
+  deleted Huawei test account (2534ac81) failed with no explanation: in a
+  conversation that started on the server and was later marked local, the
+  app fell back to the old channel, which went with the account, and got a
+  row-level security error. Now `sendDirect` says `no_mailbox` when a
+  conversation marked local reaches someone who no longer has a mailbox
+  (asked once more directly, so a dropped connection is not taken for a
+  closed account), and the conversation shows "you can no longer send
+  messages to this person" in all three languages, without saying whether
+  they left or were expelled. Seen on the iPhone.

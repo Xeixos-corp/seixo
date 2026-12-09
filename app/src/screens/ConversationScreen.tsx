@@ -139,7 +139,13 @@ import { blockPeer } from '../transport/blocking';
 import { registerIdentity } from '../identity/registerIdentity';
 import { isUntrustedIdentityError } from '../crypto';
 import { attachmentsGoByMailbox, sendDirect } from '../messaging/sendDirect';
-import { sendReport, ReportLimitError, isAccountRestrictedError, type ReportEvidence } from '../transport/reports';
+import {
+  sendReport,
+  ReportLimitError,
+  isAccountRestrictedError,
+  isNoMailboxError,
+  type ReportEvidence,
+} from '../transport/reports';
 import { materialiseForPlayback, discard as discardVoiceFile } from '../audio/voiceFiles';
 import { isObjectionable } from '../messaging/contentFilter';
 import type { RootStackParamList } from '../navigation/RootNavigator';
@@ -1018,6 +1024,9 @@ export function ConversationScreen({ route, navigation }: Props) {
         // an account that was suspended or expelled can no longer send --
         // rather than leaving it with a row of silent "not sent" marks.
         if (isAccountRestrictedError(error)) setSendError(t('conversation.accountRestricted'));
+        // Worded so it does not say whether they left or were expelled:
+        // that is not this person's to learn.
+        else if (!isGroup && isNoMailboxError(error)) setSendError(t('conversation.peerNoMailbox'));
         throw error;
       }
     },

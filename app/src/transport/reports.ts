@@ -115,3 +115,21 @@ export function isAccountRestrictedError(error: unknown): boolean {
         : String(error);
   return text.includes('account_restricted');
 }
+
+/**
+ * Whether a send was refused because the other person no longer has a
+ * mailbox: their account was deleted (by them, or after 6 months unused) or
+ * expelled (migration 0051 answers the same way, on purpose). In a
+ * conversation that lives only on the phones there is no other way to reach
+ * them, so the person sending should be told rather than left with "not
+ * sent" marks.
+ */
+export function isNoMailboxError(error: unknown): boolean {
+  const text =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : String(error);
+  return text.includes('no_mailbox');
+}

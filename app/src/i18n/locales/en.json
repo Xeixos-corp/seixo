@@ -260,6 +260,7 @@
     "hiddenMessage": "Message hidden because it contains offensive language. Tap to view.",
     "imageTapToView": "Tap to view the photo",
     "accountRestricted": "Your account was suspended after reports and cannot send messages. If you think this is a mistake, write to us at seixo.app@proton.me.",
+    "peerNoMailbox": "You can no longer send messages to this person: their account no longer receives messages.",
     "reportPhotoBody": "This photo and the ID of whoever sent it are sent to the Seixo team. It is the only way we can ever see it: you choose to show it to us. We review every report within 24 hours and expel anyone who breaks the terms.",
     "reportFileBody": "The name of this file and the ID of whoever sent it are sent to the Seixo team. The file itself is not sent. We review every report within 24 hours and expel anyone who breaks the terms.",
     "reportLocationBody": "This message is reported without the location: only the ID of whoever sent it goes. We review every report within 24 hours and expel anyone who breaks the terms.",

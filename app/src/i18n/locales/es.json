@@ -260,6 +260,7 @@
     "hiddenMessage": "Mensaje oculto por contener lenguaje ofensivo. Toca para verlo.",
     "imageTapToView": "Toca para ver la foto",
     "accountRestricted": "Tu cuenta fue suspendida tras varias denuncias y no puede enviar mensajes. Si crees que es un error, escríbenos a seixo.app@proton.me.",
+    "peerNoMailbox": "Ya no es posible enviar mensajes a esta persona: su cuenta ya no recibe mensajes.",
     "reportPhotoBody": "Esta foto y el identificador de quien la envió se envían al equipo de Seixo. Es la única forma de que la veamos: tú decides mostrárnosla. Revisamos todas las denuncias en menos de 24 horas y expulsamos a quien incumpla los términos.",
     "reportFileBody": "El nombre de este archivo y el identificador de quien lo envió se envían al equipo de Seixo. El archivo en sí no se envía. Revisamos todas las denuncias en menos de 24 horas y expulsamos a quien incumpla los términos.",
     "reportLocationBody": "Este mensaje se denuncia sin la ubicación: solo se envía el identificador de quien lo envió. Revisamos todas las denuncias en menos de 24 horas y expulsamos a quien incumpla los términos.",

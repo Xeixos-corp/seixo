@@ -171,6 +171,27 @@ export async function sendDirect(
   // has no old channel to fall back to.
   const local = isLocalOnlyConversationId(channelId);
 
+  // A conversation that began on the server but has since carried mailbox
+  // messages (`local`, conversationsStore) is kept even after its server
+  // channel goes. If the other person no longer has a mailbox, they did
+  // have one, and accounts do not lose theirs: it was deleted, or expelled
+  // (migration 0051). Their old channel went with it, so the old path
+  // would only fail on a policy error nobody can read. Said as the mailbox
+  // door says it, so the conversation can explain it (ConversationScreen).
+  // Asked once more, directly: peerHasMailbox answers "no" when it cannot
+  // reach the server, and a dropped connection is not a closed account.
+  if (
+    !local &&
+    canSendSealed() &&
+    selfUserId &&
+    !options.oldPathOnly &&
+    useConversationsStore.getState().conversations.find((c) => c.channelId === channelId)?.local === true &&
+    !(await peerHasMailbox(peerUserId)) &&
+    !(await mailboxAcceptsSealed(peerUserId))
+  ) {
+    throw new Error('no_mailbox');
+  }
+
   if (
     !canSendSealed() ||
     !selfUserId ||
