@@ -789,3 +789,25 @@ phones, and two App Store reviews.
   (dark) opacity in the secondary text colour, behind every conversation
   (`ChatBackdrop`). On by default; Settings, Appearance has a switch for a
   plain background. Seen on the iPhone; Bruno kept it as drawn.
+- **2026-12-09, two 2.0 apps that had never talked could not start
+  (migration 0052, applied).** Starting a conversation reads the other
+  person's identity key, and `identities` shows a row only to people who
+  share a server channel; a conversation between two 2.0 apps makes none,
+  so the first contact failed with "Could not find identity". The step 5
+  tests missed it because those two phones already shared a channel.
+  `peer_identity(peer)` returns only the identity key and registration id
+  to any logged-in account, and nothing (as for an unknown id) to a
+  restricted caller, about an expelled account, or across a block. The app
+  reads it there, for sessions and for the safety number. Tested in a
+  rolled-back transaction, then on the two phones: iPhone to Huawei
+  (eb3fe988), no server channel made, identified, identified, then sealed.
+- **2026-12-09, the seal in one-to-one conversations.** A small letter in
+  the header says how messages to this person go: sealed (closed, accent
+  colour), almost sealed (closed, grey: they have a mailbox but their key
+  has not arrived) or the old route (open, grey: an older version). Tapping
+  it explains, in three languages. Not shown for groups, the demo account,
+  a closed account, or when the server could not be asked
+  (`directRoute` in `sendDirect.ts`). Beside the name on iOS; with the
+  buttons on the right on Android, whose header draws only the plain title
+  text over a custom title (the colour and initial beside the name are not
+  seen there either, which predates this). Seen on both phones.

@@ -310,7 +310,15 @@
     "stickerAdded": "Adicionado aos teus stickers.",
     "stickerFailed": "Não foi possível preparar o sticker.",
     "stickerRemoveTitle": "Apagar este sticker dos teus?",
-    "stickerRemove": "Apagar"
+    "stickerRemove": "Apagar",
+    "route": {
+      "sealedTitle": "Conversa selada",
+      "sealedBody": "As mensagens para esta pessoa vão seladas para a caixa de correio dela: o servidor vê a quem se destinam, a hora e o tamanho, mas não quem as envia. O conteúdo vai sempre cifrado de ponta a ponta.",
+      "firstIdentifiedTitle": "Quase selada",
+      "firstIdentifiedBody": "Esta pessoa já tem a versão 2.0, mas a chave de acesso dela ainda não chegou a este telemóvel. A próxima mensagem vai identificada (o servidor sabe que é tua); quando ela responder, passam a ir seladas. O conteúdo vai sempre cifrado de ponta a ponta.",
+      "oldTitle": "Ainda pelo caminho antigo",
+      "oldBody": "Esta pessoa ainda usa uma versão anterior do Seixo. As mensagens continuam cifradas de ponta a ponta, mas o servidor vê de que conversa é cada uma. Pede-lhe para atualizar e passam a ir seladas."
+    }
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

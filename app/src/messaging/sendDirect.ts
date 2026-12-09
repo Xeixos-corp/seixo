@@ -326,3 +326,41 @@ export function forgetMailboxRoutes(): void {
   checkedWithout.clear();
   notedChannels.clear();
 }
+
+/**
+ * How messages to this person go right now, for the seal at the top of a
+ * one-to-one conversation (Seixo 2.0, ConversationScreen):
+ *
+ * - `sealed`: through their mailbox, sender sealed. This phone holds their
+ *   access key, so the next message goes the way the next one will.
+ * - `firstIdentified`: they have a mailbox, but their key has not reached
+ *   this phone yet (no message from them since they updated, or they changed
+ *   it). The next message goes identified; sealed from their reply on.
+ * - `old`: they are on a version without a mailbox; the old path.
+ * - `null`: nothing worth saying, or nothing certain. The demo account (old
+ *   path on purpose, not "an older version"); this phone unable to seal; a
+ *   conversation that moved to mailboxes whose person no longer has one
+ *   (account gone: the send itself explains that); and any failure to ask
+ *   the server, so a dropped connection never reads as "older version".
+ */
+export type DirectRoute = 'sealed' | 'firstIdentified' | 'old' | null;
+
+export async function directRoute(channelId: string, peerUserId: string): Promise<DirectRoute> {
+  const self = getCurrentUserId();
+  if (!self || peerUserId === self || peerUserId === DEMO_ACCOUNT_ID || !canSendSealed()) return null;
+  let viaMailbox = isLocalOnlyConversationId(channelId) || (await peerHasMailbox(peerUserId));
+  if (!viaMailbox) {
+    // peerHasMailbox also says no when it could not ask; ask once more,
+    // letting a failure through as "say nothing".
+    try {
+      viaMailbox = await mailboxAcceptsSealed(peerUserId);
+    } catch {
+      return null;
+    }
+  }
+  if (!viaMailbox) {
+    const marked = useConversationsStore.getState().conversations.find((c) => c.channelId === channelId)?.local;
+    return marked ? null : 'old';
+  }
+  return (await getPeerAccessKey(peerUserId)) ? 'sealed' : 'firstIdentified';
+}

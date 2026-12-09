@@ -289,3 +289,24 @@ export function FlagIcon({ size, color }: IconProps) {
     </Svg>
   );
 }
+
+/**
+ * A letter, for the seal at the top of a one-to-one conversation (2.0).
+ * `sealed`: closed, with a wax seal on the flap. Otherwise the flap is open:
+ * the old path, where the server sees who sends.
+ */
+export function SealIcon({ size, color, sealed }: IconProps & { sealed: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Rect x={2.5} y={6} width={19} height={13} rx={2} stroke={color} strokeWidth={1.8} fill="none" />
+      {sealed ? (
+        <>
+          <Path d="M3.5 7l8.5 6.5L20.5 7" stroke={color} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx={12} cy={13.5} r={3.2} fill={color} />
+        </>
+      ) : (
+        <Path d="M3.5 7L12 1.5 20.5 7" stroke={color} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+    </Svg>
+  );
+}

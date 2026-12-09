@@ -139,15 +139,26 @@ export async function publishPrekeyBundle(
   if (oneTimeError) throw oneTimeError;
 }
 
-export async function claimPeerPrekeyBundle(peerUserId: string): Promise<PreKeyBundleData> {
-  const { data: identity, error: identityError } = await supabase
-    .from('identities')
-    .select('identity_public_key, registration_id')
-    .eq('user_id', peerUserId)
-    .single();
-  if (identityError || !identity) {
-    throw new Error(`Could not find identity for ${peerUserId}: ${identityError?.message ?? 'not found'}`);
+/**
+ * A person's identity key and registration id, through `peer_identity`
+ * (migration 0052) rather than the table: the table shows a row only to
+ * people who share a server channel, and a conversation between two 2.0
+ * apps has none. Empty for an id that does not exist, an expelled account,
+ * or a pair where one blocked the other, all alike.
+ */
+async function readPeerIdentity(
+  peerUserId: string,
+): Promise<{ identity_public_key: string; registration_id: number }> {
+  const { data, error } = await supabase.rpc('peer_identity', { peer: peerUserId });
+  const row = (data as { identity_public_key: string; registration_id: number }[] | null)?.[0];
+  if (error || !row) {
+    throw new Error(`Could not find identity for ${peerUserId}: ${error?.message ?? 'not found'}`);
   }
+  return row;
+}
+
+export async function claimPeerPrekeyBundle(peerUserId: string): Promise<PreKeyBundleData> {
+  const identity = await readPeerIdentity(peerUserId);
 
   const { data: signedPrekey, error: signedError } = await supabase
     .from('signed_prekeys')
@@ -239,13 +250,5 @@ export async function replaceSignedPrekey(
  * point of checking.
  */
 export async function fetchPeerIdentityKey(peerUserId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from('identities')
-    .select('identity_public_key')
-    .eq('user_id', peerUserId)
-    .single();
-  if (error || !data) {
-    throw new Error(`Could not read identity for ${peerUserId}: ${error?.message ?? 'not found'}`);
-  }
-  return data.identity_public_key as string;
+  return (await readPeerIdentity(peerUserId)).identity_public_key;
 }

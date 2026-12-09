@@ -310,7 +310,15 @@
     "stickerAdded": "Añadido a tus stickers.",
     "stickerFailed": "No se pudo preparar el sticker.",
     "stickerRemoveTitle": "¿Borrar este sticker de los tuyos?",
-    "stickerRemove": "Borrar"
+    "stickerRemove": "Borrar",
+    "route": {
+      "sealedTitle": "Conversación sellada",
+      "sealedBody": "Los mensajes para esta persona van sellados a su buzón: el servidor ve a quién van dirigidos, la hora y el tamaño, pero no quién los envía. El contenido va siempre cifrado de extremo a extremo.",
+      "firstIdentifiedTitle": "Casi sellada",
+      "firstIdentifiedBody": "Esta persona ya tiene la versión 2.0, pero su clave de acceso aún no ha llegado a este teléfono. El próximo mensaje va identificado (el servidor sabe que es tuyo); cuando responda, pasan a ir sellados. El contenido va siempre cifrado de extremo a extremo.",
+      "oldTitle": "Aún por el camino antiguo",
+      "oldBody": "Esta persona aún usa una versión anterior de Seixo. Los mensajes siguen cifrados de extremo a extremo, pero el servidor ve de qué conversación es cada uno. Pídele que actualice y pasarán a ir sellados."
+    }
   },
   "blockedPeers": {
     "unblockButton": "Desbloquear",

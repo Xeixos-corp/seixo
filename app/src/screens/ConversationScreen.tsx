@@ -90,6 +90,7 @@ import {
   PencilIcon,
   ServerIcon,
   FlagIcon,
+  SealIcon,
 } from '../components/icons';
 import { MessageMenu, type MessageMenuAnchor, type MessageMenuItem } from '../components/MessageMenu';
 import { forwardItemFor, type ForwardItem } from '../messaging/forward';
@@ -140,7 +141,7 @@ import * as ScreenCapture from 'expo-screen-capture';
 import { blockPeer } from '../transport/blocking';
 import { registerIdentity } from '../identity/registerIdentity';
 import { isUntrustedIdentityError } from '../crypto';
-import { attachmentsGoByMailbox, sendDirect } from '../messaging/sendDirect';
+import { attachmentsGoByMailbox, directRoute, sendDirect, type DirectRoute } from '../messaging/sendDirect';
 import {
   sendReport,
   ReportLimitError,
@@ -651,11 +652,61 @@ export function ConversationScreen({ route, navigation }: Props) {
     showActionSheet(items, t('conversation.cancel'));
   }, [isGroup, handleReport, handleLeaveGroup, handleBlock, receivedProfile, profileHidden, peerUserId, handleReportProfile, handleReportGroupPhoto, conversation?.groupPhotoBase64, conversation?.ownerId, t]);
 
+  // The seal beside the name (2.0): how messages to this person go. Asked
+  // again as messages arrive, because their key comes inside one.
+  const [sendRoute, setSendRoute] = useState<DirectRoute>(null);
+  useEffect(() => {
+    if (isGroup) {
+      setSendRoute(null);
+      return;
+    }
+    let cancelled = false;
+    directRoute(channelId, peerUserId)
+      .then((next) => {
+        if (!cancelled) setSendRoute(next);
+      })
+      .catch(() => {
+        if (!cancelled) setSendRoute(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isGroup, channelId, peerUserId, orderedMessages.length]);
+
+  const explainRoute = useCallback(() => {
+    if (!sendRoute) return;
+    Alert.alert(t(`conversation.route.${sendRoute}Title`), t(`conversation.route.${sendRoute}Body`));
+  }, [sendRoute, t]);
+
   useEffect(() => {
     // The person's colour and initial beside their name (1.20.0 design), as
     // in the list, so the conversation is recognisable at a glance.
     const headerAvatar = avatarColorFor(isGroup ? channelId : peerUserId, colorScheme === 'dark');
     const headerPhoto = isGroup ? conversation?.groupPhotoBase64 : peerProfile?.photoBase64;
+    // The seal: beside the name on iOS; on Android with the buttons on the
+    // right. Android lays the custom title out (it reports a size and a
+    // place for the seal) but the header draws only the plain title text
+    // over it, so anything in it is never seen there, the person's colour
+    // and initial included. The buttons on the right are drawn.
+    const sealOnTitle = Platform.OS !== 'android';
+    const sealButton = sendRoute ? (
+      <Pressable
+        onPress={explainRoute}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t(`conversation.route.${sendRoute}Title`)}
+      >
+        {/* As with the other header icons: on Android an SVG can keep the
+            press from reaching the button around it. */}
+        <View pointerEvents="none">
+          <SealIcon
+            size={sealOnTitle ? 18 : 22}
+            color={sendRoute === 'sealed' ? colors.accent : colors.textSecondary}
+            sealed={sendRoute !== 'old'}
+          />
+        </View>
+      </Pressable>
+    ) : null;
     navigation.setOptions({
       title: conversationName,
       headerTitle: () => (
@@ -681,10 +732,12 @@ export function ConversationScreen({ route, navigation }: Props) {
           <Text style={[styles.headerName, { color: colors.textPrimary }]} numberOfLines={1}>
             {conversationName}
           </Text>
+          {sealOnTitle ? sealButton : null}
         </View>
       ),
       headerRight: () => (
         <View style={styles.headerButtons}>
+          {sealOnTitle ? null : sealButton}
           {/* Calls are one to one. */}
           {!isGroup && CALLS_SUPPORTED ? (
             <Pressable
@@ -732,6 +785,9 @@ export function ConversationScreen({ route, navigation }: Props) {
     conversation?.nickname,
     peerProfile,
     conversation?.groupPhotoBase64,
+    sendRoute,
+    explainRoute,
+    colors.textSecondary,
   ]);
 
   // Drives the per-message countdown labels. Coarse on purpose (10s): the

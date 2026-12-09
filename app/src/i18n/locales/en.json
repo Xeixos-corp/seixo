@@ -310,7 +310,15 @@
     "stickerAdded": "Added to your stickers.",
     "stickerFailed": "The sticker could not be prepared.",
     "stickerRemoveTitle": "Delete this sticker from yours?",
-    "stickerRemove": "Delete"
+    "stickerRemove": "Delete",
+    "route": {
+      "sealedTitle": "Sealed conversation",
+      "sealedBody": "Messages to this person go sealed to their mailbox: the server sees whom they are for, the time and the size, but not who sends them. The content is always end-to-end encrypted.",
+      "firstIdentifiedTitle": "Almost sealed",
+      "firstIdentifiedBody": "This person already has version 2.0, but their access key has not reached this phone yet. The next message goes identified (the server knows it is yours); once they reply, messages go sealed. The content is always end-to-end encrypted.",
+      "oldTitle": "Still on the old route",
+      "oldBody": "This person still uses an older version of Seixo. Messages are still end-to-end encrypted, but the server sees which conversation each one belongs to. Ask them to update and messages will go sealed."
+    }
   },
   "blockedPeers": {
     "unblockButton": "Unblock",
