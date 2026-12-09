@@ -766,5 +766,17 @@
     "someTitle": "Quién lo ve",
     "someEmpty": "Aún no tienes conversaciones a dos.",
     "photoView": "Ver foto"
+  },
+  "welcome2": {
+    "title": "Te damos la bienvenida a Seixo 2.0",
+    "lead": "La mayor actualización desde que empezó Seixo: el servidor pasa a saber mucho menos sobre quién habla con quién.",
+    "sealedTitle": "Mensajes sellados",
+    "sealedBody": "Cada mensaje va sellado al buzón de la otra persona: el servidor ve a quién va dirigido, pero no quién lo envía, y lo borra cuando ella lo recoge. El sello en la parte superior de cada conversación te muestra cómo van los tuyos.",
+    "phonesTitle": "Conversaciones solo en los teléfonos",
+    "phonesBody": "Las conversaciones nuevas ya no quedan registradas en el servidor: existen solo en vuestros teléfonos.",
+    "drawingsTitle": "Dibujos en el fondo",
+    "drawingsBody": "Guijarros, cartas selladas y candados detrás de las conversaciones. Si prefieres un fondo liso, desactívalos en Ajustes.",
+    "note": "Esto funciona con quien también tenga la versión 2.0. Con quien aún no haya actualizado, los mensajes siguen cifrados de extremo a extremo, por el camino antiguo.",
+    "start": "Empezar"
   }
 }

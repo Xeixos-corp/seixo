@@ -49,6 +49,7 @@ import { lastVisibleMessage } from '../messaging/lastMessage';
 import { useRegisterPushToken } from '../notifications/usePushRegistration';
 import { usePendingShareStore } from '../store/pendingShareStore';
 import { useBackupPromptStore, shouldOfferBackup } from '../store/backupPromptStore';
+import { Welcome2 } from '../components/Welcome2';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import { DEMO_ACCOUNT_ID } from '../config/support';
 
@@ -851,6 +852,7 @@ export function ConversationListScreen({ navigation }: Props) {
           </View>
         </View>
       </Modal>
+      <Welcome2 />
     </SafeAreaView>
   );
 }

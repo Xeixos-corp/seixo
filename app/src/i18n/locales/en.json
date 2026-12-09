@@ -766,5 +766,17 @@
     "someTitle": "Who sees it",
     "someEmpty": "You have no one-to-one conversations yet.",
     "photoView": "View photo"
+  },
+  "welcome2": {
+    "title": "Welcome to Seixo 2.0",
+    "lead": "The biggest update since Seixo began: the server now knows far less about who talks to whom.",
+    "sealedTitle": "Sealed messages",
+    "sealedBody": "Each message goes sealed to the other person's mailbox: the server sees whom it is for, but not who sends it, and deletes it once they collect it. The seal at the top of each conversation shows you how yours go.",
+    "phonesTitle": "Conversations only on the phones",
+    "phonesBody": "New conversations are no longer recorded on the server: they exist only on your two phones.",
+    "drawingsTitle": "Drawings in the background",
+    "drawingsBody": "Pebbles, sealed letters and padlocks behind your conversations. If you prefer a plain background, turn them off in Settings.",
+    "note": "This works with people who also have version 2.0. With those who have not updated yet, messages are still end-to-end encrypted, on the old route.",
+    "start": "Get started"
   }
 }

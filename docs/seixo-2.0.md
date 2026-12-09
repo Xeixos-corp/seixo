@@ -811,3 +811,11 @@ phones, and two App Store reviews.
   buttons on the right on Android, whose header draws only the plain title
   text over a custom title (the colour and initial beside the name are not
   seen there either, which predates this). Seen on both phones.
+- **2026-12-09, a welcome to 2.0, once.** Over the conversation list, to
+  someone who used Seixo before and updated: sealed messages (and the
+  seal), new conversations only on the phones, the drawings and where to
+  turn them off, and that all this works with people who also have 2.0.
+  "Get started" closes it for good (`welcomeStore`, persisted). An account
+  created on 2.0 never sees it (onboarding marks it seen); someone
+  restoring a backup does. Waits for the store to load, so it does not
+  flash for someone who closed it. Seen on both phones.

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { registerIdentity } from '../identity/registerIdentity';
 import { supabase } from '../transport/supabaseClient';
+import { useWelcomeStore } from '../store/welcomeStore';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -66,6 +67,8 @@ export function OnboardingScreen({ navigation }: Props) {
       // The one place allowed to create an account: the person just asked for
       // it. Everywhere else, registerIdentity() only loads an existing one.
       await registerIdentity({ allowCreate: true });
+      // A new account has no earlier version to compare with.
+      useWelcomeStore.getState().markWelcome2Seen();
       navigation.replace('ConversationList');
     } catch (error) {
       setStatus('error');
