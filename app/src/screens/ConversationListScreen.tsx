@@ -51,6 +51,8 @@ import { usePendingShareStore } from '../store/pendingShareStore';
 import { useBackupPromptStore, shouldOfferBackup } from '../store/backupPromptStore';
 import { Welcome2 } from '../components/Welcome2';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { usePioneersStore, pioneerHash } from '../pioneers/pioneers';
+import { getCurrentUserId } from '../identity/currentUser';
 import { DEMO_ACCOUNT_ID } from '../config/support';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ConversationList'>;
@@ -493,6 +495,31 @@ export function ConversationListScreen({ navigation }: Props) {
     });
     return () => subscription.remove();
   }, [refreshSeixoNews, i18n.language]);
+
+  // The Pioneiro badges (pioneers/pioneers.ts), read like the notices above.
+  // When this account is newly on the list, it is told once; if it is taken
+  // off, it will be told again should it ever be given back.
+  const refreshPioneers = usePioneersStore((state) => state.refresh);
+  const pioneersVersion = usePioneersStore((state) => state.version);
+  useEffect(() => {
+    void refreshPioneers();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshPioneers();
+    });
+    return () => subscription.remove();
+  }, [refreshPioneers]);
+  useEffect(() => {
+    const self = getCurrentUserId();
+    if (!self) return;
+    const { pioneers, toldSelf, markToldSelf } = usePioneersStore.getState();
+    const isPioneer = pioneers.includes(pioneerHash(self));
+    if (isPioneer && !toldSelf) {
+      markToldSelf();
+      Alert.alert(t('pioneer.becameTitle'), t('pioneer.becameBody'));
+    } else if (!isPioneer && toldSelf) {
+      usePioneersStore.setState({ toldSelf: false });
+    }
+  }, [pioneersVersion, t]);
 
   const showDemoCard = useMemo(
     () =>

@@ -130,6 +130,12 @@ O perfil vai cifrado, dentro da conversa com cada pessoa que escolheste: o servi
 
 Se o perfil de alguém te incomodar, no botão **«⋯»** da conversa podes **escondê-lo** ou **denunciá-lo**.
 
+## O que é a pequena pedra ao lado do nome de algumas pessoas?
+
+É o distintivo de **Pioneiro do Seixo**, para quem ajuda a comunidade a crescer, por exemplo trazendo amigos e família para o Seixo. É atribuído por nós: não se pede nem se compra. Toca na pedra para veres o que significa.
+
+Quem o tem vê uma linha no seu **Perfil**, e todas as pessoas com quem fala veem a pedra ao lado do seu nome. Se o tiveres e não o quiseres, escreve-nos para **seixo.app@proton.me** e retiramo-lo. O servidor guarda só uma lista com impressões irreversíveis dos IDs, assinada por nós (ver a política de privacidade).
+
 ## O que é a pré-visualização de um link?
 
 Quando envias um link, aparece por cima da mensagem um cartão com o título e uma imagem da página. É **o teu telemóvel** que vai buscar isso, antes de enviar, e o cartão vai cifrado com a mensagem: quem recebe não contacta o site, e o servidor nunca vê o link. O site vê o teu pedido, como se tivesses aberto o link. Podes tirar o cartão com o **×** antes de enviar, ou desligar as pré-visualizações em **Definições → «Pré-visualizar links»**. Alguns sites (o Facebook, por exemplo) só mostram a página a quem tem sessão iniciada, e aí não há cartão.

@@ -10,6 +10,9 @@ import { useConversationsStore, conversationDisplayName } from '../store/convers
 import { pickProfilePhoto } from '../profile/profilePhoto';
 import { showMenu } from '../components/MenuSheet';
 import { DEMO_ACCOUNT_ID } from '../config/support';
+import { PioneerStone } from '../components/PioneerStone';
+import { useIsPioneer } from '../pioneers/pioneers';
+import { getCurrentUserId } from '../identity/currentUser';
 import { avatarColorFor, initialsFor } from '../theme/avatarColors';
 
 /**
@@ -79,11 +82,22 @@ export function ProfileScreen() {
   ];
 
   const placeholder = avatarColorFor('own-profile', colorScheme === 'dark');
+  const selfId = getCurrentUserId();
+  const selfIsPioneer = useIsPioneer(selfId);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('profile.intro')}</Text>
+
+        {/* The Pioneiro badge, if this account has it: given from Bruno's
+            PC, not chosen here, so it is said rather than offered. */}
+        {selfIsPioneer ? (
+          <View style={[styles.pioneerRow, { backgroundColor: colors.surface }]}>
+            <PioneerStone userId={selfId} size={18} />
+            <Text style={[styles.pioneerText, { color: colors.textPrimary }]}>{t('pioneer.profileLine')}</Text>
+          </View>
+        ) : null}
 
         <Pressable onPress={photoMenu} style={styles.photoWrap} accessibilityRole="button" accessibilityLabel={t('profile.photoTitle')}>
           {photoBase64 ? (
@@ -153,6 +167,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
   intro: { fontSize: 14, lineHeight: 20 },
+  pioneerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 12, borderRadius: 12 },
+  pioneerText: { flex: 1, fontSize: 14, lineHeight: 20 },
   photoWrap: { alignItems: 'center', marginTop: 22, gap: 8 },
   photo: { width: 112, height: 112, borderRadius: 56 },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },

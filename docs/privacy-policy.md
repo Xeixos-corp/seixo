@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 8 de dezembro de 2026**
+**Última atualização: 11 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -64,6 +64,13 @@ A versão 2.0 muda a forma como as mensagens chegam, mas só entre pessoas que j
 - **Os convites usados ou expirados são apagados** um dia depois.
 - **Totais por dia.** Contamos, por dia e só em totais, quantos convites são criados, quantas vezes a página de um convite é aberta e quantos são aceites, para sabermos se os convites funcionam. Sem conta, sem convite e sem hora. Para a contagem das aberturas, a página avisa o nosso servidor de que foi aberta: esse aviso não leva o código, nem cookies, nem identificadores, mas, como qualquer pedido, fica nos registos do alojamento com o endereço IP de quem abriu a página.
 - **O link** aponta para uma página nossa alojada no GitHub. O código vai na parte do link depois de «#», que o navegador nunca envia a nenhum servidor: o GitHub vê que alguém abriu a página (com o IP, como em qualquer site), mas não vê o convite. A página não tem rastreio nem cookies.
+
+**Sobre o distintivo de Pioneiro (versão 2.1):**
+
+- **O que é.** Uma pequena pedra ao lado do nome de quem ajuda a comunidade do Seixo a crescer. Quem a recebe é escolhido por nós, e não por pedido nem por pagamento.
+- **O que o servidor guarda.** Uma única lista, igual para todos, assinada por nós com uma chave que não está no servidor. A lista não tem os IDs: tem uma impressão irreversível (hash) de cada um, e diz quantos pioneiros há, mas não quem são. A tua app descarrega a lista inteira de tempos a tempos e confere a assinatura; por isso o servidor não fica a saber de quem é que a tua app quer saber.
+- **O limite, dito com franqueza.** Quem tem acesso à base de dados do Seixo tem todos os IDs, e por isso pode calcular a impressão de cada um e ver quem está na lista. Na prática somos nós, que escolhemos os pioneiros.
+- **Quem o vê.** Quem tem o teu ID numa conversa contigo, ou num grupo em comum, vê a pedra ao lado do teu nome. Se não quiseres o distintivo, escreve-nos e retiramo-lo.
 
 **Sobre as chamadas de voz:**
 

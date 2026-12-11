@@ -75,6 +75,7 @@ import {
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
 import { GroupSenderFace, GROUP_FACE_SIZE } from '../components/GroupSenderFace';
+import { PioneerStone } from '../components/PioneerStone';
 import {
   MoreIcon,
   PaperclipIcon,
@@ -733,11 +734,15 @@ export function ConversationScreen({ route, navigation }: Props) {
           <Text style={[styles.headerName, { color: colors.textPrimary }]} numberOfLines={1}>
             {conversationName}
           </Text>
+          {!isGroup && sealOnTitle ? <PioneerStone userId={peerUserId} size={14} /> : null}
           {sealOnTitle ? sealButton : null}
         </View>
       ),
       headerRight: () => (
         <View style={styles.headerButtons}>
+          {/* Android draws only the plain title (see sealOnTitle), so the
+              stone joins the buttons there. */}
+          {!isGroup && !sealOnTitle ? <PioneerStone userId={peerUserId} size={18} /> : null}
           {sealOnTitle ? null : sealButton}
           {/* Calls are one to one. */}
           {!isGroup && CALLS_SUPPORTED ? (
@@ -3104,18 +3109,21 @@ export function ConversationScreen({ route, navigation }: Props) {
               (orderedMessages[index + 1]?.senderUserId !== item.senderUserId ||
                 orderedMessages[index + 1]?.isMine === true ||
                 Boolean(orderedMessages[index + 1]?.notice)) ? (
-                <Pressable onPress={() => askToNamePerson(item.senderUserId as string)} hitSlop={6}>
-                  <Text
-                    style={[
-                      styles.senderName,
-                      { color: avatarColorFor(item.senderUserId, colorScheme === 'dark').foreground },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {personName(allConversations, contactNames, item.senderUserId) ??
-                      `${item.senderUserId.slice(0, 8)}…`}
-                  </Text>
-                </Pressable>
+                <View style={styles.senderNameRow}>
+                  <Pressable onPress={() => askToNamePerson(item.senderUserId as string)} hitSlop={6} style={styles.senderNamePress}>
+                    <Text
+                      style={[
+                        styles.senderName,
+                        { color: avatarColorFor(item.senderUserId, colorScheme === 'dark').foreground },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {personName(allConversations, contactNames, item.senderUserId) ??
+                        `${item.senderUserId.slice(0, 8)}…`}
+                    </Text>
+                  </Pressable>
+                  <PioneerStone userId={item.senderUserId} size={11} />
+                </View>
               ) : null}
               {item.replyToId ? (
                 <Pressable
@@ -4371,8 +4379,14 @@ const styles = StyleSheet.create({
   senderName: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  senderNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     marginBottom: 3,
   },
+  senderNamePress: { flexShrink: 1 },
   // Rounder bubbles with one tighter corner on the speaker's side (1.20.0
   // design); the other person's in white on the cream background.
   messageBubble: {

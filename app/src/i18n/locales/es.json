@@ -778,5 +778,12 @@
     "drawingsBody": "Guijarros, cartas selladas y candados detrás de las conversaciones. Si prefieres un fondo liso, desactívalos en Ajustes.",
     "note": "Esto funciona con quien también tenga la versión 2.0. Con quien aún no haya actualizado, los mensajes siguen cifrados de extremo a extremo, por el camino antiguo.",
     "start": "Empezar"
+  },
+  "pioneer": {
+    "title": "Pionero de Seixo",
+    "body": "Otorgado por Seixo a quienes ayudan a que la comunidad crezca.",
+    "becameTitle": "Ahora eres Pionero de Seixo",
+    "becameBody": "Gracias por ayudar a que Seixo crezca. Tus contactos verán una pequeña piedra junto a tu nombre.",
+    "profileLine": "Eres Pionero de Seixo. Gracias por ayudar a que la comunidad crezca."
   }
 }

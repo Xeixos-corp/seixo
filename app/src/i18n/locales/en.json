@@ -778,5 +778,12 @@
     "drawingsBody": "Pebbles, sealed letters and padlocks behind your conversations. If you prefer a plain background, turn them off in Settings.",
     "note": "This works with people who also have version 2.0. With those who have not updated yet, messages are still end-to-end encrypted, on the old route.",
     "start": "Get started"
+  },
+  "pioneer": {
+    "title": "Seixo Pioneer",
+    "body": "Given by Seixo to people who help the community grow.",
+    "becameTitle": "You are now a Seixo Pioneer",
+    "becameBody": "Thank you for helping Seixo grow. Your contacts will now see a small stone beside your name.",
+    "profileLine": "You are a Seixo Pioneer. Thank you for helping the community grow."
   }
 }

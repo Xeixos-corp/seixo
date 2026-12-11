@@ -778,5 +778,12 @@
     "drawingsBody": "Seixos, cartas seladas e cadeados atrás das conversas. Se preferires um fundo liso, desliga-os em Definições.",
     "note": "Isto funciona com quem também já tem a versão 2.0. Com quem ainda não atualizou, as mensagens continuam cifradas de ponta a ponta, pelo caminho antigo.",
     "start": "Começar"
+  },
+  "pioneer": {
+    "title": "Pioneiro do Seixo",
+    "body": "Atribuído pelo Seixo a quem ajuda a comunidade a crescer.",
+    "becameTitle": "Agora és Pioneiro do Seixo",
+    "becameBody": "Obrigado por ajudares o Seixo a crescer. Os teus contactos passam a ver uma pequena pedra ao lado do teu nome.",
+    "profileLine": "És Pioneiro do Seixo. Obrigado por ajudares a comunidade a crescer."
   }
 }
