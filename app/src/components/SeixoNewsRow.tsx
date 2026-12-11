@@ -44,7 +44,7 @@ export function SeixoNewsRow({ onPress }: Props) {
     >
       {/* The app's own logo, so the conversation is recognisably Seixo's,
           with its ring and glint so it stands out from people's. */}
-      <SeixoAvatar size={44} unread={unread} />
+      <SeixoAvatar size={52} unread={unread} />
       <View style={styles.body}>
         <View style={styles.topLine}>
           <Text style={[styles.name, { color: colors.textPrimary }, unread ? styles.nameUnread : null]}>
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    // 8 rather than 11: the avatar with room for its ring is 52, not 46, and
+    // 8 rather than 11: the avatar with room for its ring is 60, not 54, and
     // the card keeps the height of the others.
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, minWidth: 0 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { fontSize: 16 },
+  name: { fontSize: 17 },
   nameUnread: { fontWeight: '700' },
   bottomLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   preview: { flex: 1, fontSize: 14 },

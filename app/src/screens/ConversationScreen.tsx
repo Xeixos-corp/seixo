@@ -74,6 +74,7 @@ import {
 } from '../../modules/audio-session-expo/src';
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
+import { GroupSenderFace, GROUP_FACE_SIZE } from '../components/GroupSenderFace';
 import {
   MoreIcon,
   PaperclipIcon,
@@ -3040,6 +3041,28 @@ export function ConversationScreen({ route, navigation }: Props) {
                   : null
               }
             >
+            {/* In a group, who wrote it as a face beside the bubble (2.0.x),
+                on the last of their run of messages; the others in the run
+                keep the same indent. The list is newest first, so the newer
+                neighbour is the previous item. */}
+            <View style={isGroup && item.isMine !== true && item.senderUserId ? styles.groupMessageRow : null}>
+            {isGroup && item.isMine !== true && item.senderUserId ? (
+              orderedMessages[index - 1]?.senderUserId !== item.senderUserId ||
+              orderedMessages[index - 1]?.isMine === true ||
+              Boolean(orderedMessages[index - 1]?.notice) ? (
+                <GroupSenderFace
+                  userId={item.senderUserId}
+                  name={personName(allConversations, contactNames, item.senderUserId) ?? null}
+                  dark={colorScheme === 'dark'}
+                  onPress={() => askToNamePerson(item.senderUserId as string)}
+                  accessibilityLabel={
+                    personName(allConversations, contactNames, item.senderUserId) ?? `${item.senderUserId.slice(0, 8)}…`
+                  }
+                />
+              ) : (
+                <View style={styles.groupFaceSpace} />
+              )
+            ) : null}
             <Pressable
               ref={(node) => {
                 if (node) bubbleRefs.current.set(item.id, node as unknown as View);
@@ -3056,6 +3079,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                 (item.sticker && hasSticker(item.sticker)) || item.image?.sticker || jumboSize(item) !== null
                   ? styles.stickerBubble
                   : null,
+                isGroup && item.isMine !== true && item.senderUserId ? styles.groupBubble : null,
               ]}
             >
               {item.forwarded ? (
@@ -3281,6 +3305,7 @@ export function ConversationScreen({ route, navigation }: Props) {
                 </Pressable>
               ) : null}
             </Pressable>
+            </View>
             {/* While selecting, a tap anywhere on the row marks it, rather
                 than opening the picture or the link under the finger. */}
             {selectedIds ? (
@@ -4360,6 +4385,15 @@ const styles = StyleSheet.create({
   messageBubbleTheirs: {
     borderBottomLeftRadius: 6,
   },
+  groupMessageRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  groupFaceSpace: { width: GROUP_FACE_SIZE },
+  // In the row beside the face: aligned by the row, and allowed to shrink so
+  // its 80% stays 80% of what is left.
+  groupBubble: { alignSelf: 'auto', flexShrink: 1 },
   stickerBubble: {
     backgroundColor: 'transparent',
     paddingHorizontal: 0,

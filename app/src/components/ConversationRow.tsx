@@ -143,7 +143,7 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
             accessibilityIgnoresInvertColors
           />
         ) : conversation.isGroup ? (
-          <PeopleIcon size={22} color={avatar.foreground} />
+          <PeopleIcon size={26} color={avatar.foreground} />
         ) : (
           <Text style={[styles.initials, { color: avatar.foreground }]}>{initialsFor(name, hasName)}</Text>
         )}
@@ -162,7 +162,13 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
           ) : null}
           <View style={styles.topSpacer} />
           {last ? (
-            <Text style={[styles.when, { color: isUnread && !isMuted ? colors.accent : colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.when,
+                { color: isUnread && !isMuted ? colors.accent : colors.textSecondary },
+                isUnread && !isMuted ? styles.whenUnread : null,
+              ]}
+            >
               {formatWhen(last.createdAt, i18n.language, t('conversationList.yesterday'))}
             </Text>
           ) : null}
@@ -199,20 +205,26 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginBottom: 8,
   },
+  // 54 rather than 46 (2.0.x): the profile photos people now share are
+  // worth seeing, and the list reads faster by face than by name.
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarPhoto: { width: 46, height: 46 },
-  initials: { fontSize: 16, fontWeight: '600' },
+  avatarPhoto: { width: 54, height: 54 },
+  initials: { fontSize: 18, fontWeight: '600' },
   body: { flex: 1, minWidth: 0 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flexShrink: 1, fontSize: 16 },
+  // 17 rather than 16, beside the larger avatar. Regular weight on
+  // purpose: semibold for every name was tried on the phone (2026-12-11)
+  // and Bruno preferred them plain, which also keeps bold meaning "unread".
+  name: { flexShrink: 1, fontSize: 17 },
   nameUnread: { fontWeight: '700' },
+  whenUnread: { fontWeight: '600' },
   topSpacer: { flex: 1 },
   when: { fontSize: 12 },
   bottomLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
