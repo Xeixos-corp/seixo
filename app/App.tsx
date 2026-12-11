@@ -29,10 +29,12 @@ import { startAndroidCallActions } from './src/calls/callManager';
 // consequence is the splash hiding on its own schedule.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// How long the launch screen stays up at minimum. Long enough to read the
-// name, short enough not to feel like a delay -- and the app is usually ready
-// well before it elapses, so this is what decides the duration in practice.
-const MINIMUM_SPLASH_MS = 1100;
+// How long the launch screen stays up at minimum: the light crossing the
+// pebble (SplashOverlay) ends at about 640 ms, and a moment after it the
+// app takes over. Shorter than the 1100 ms of the still screen before 2.0.x:
+// the movement is the point, not the wait. The app is usually ready well
+// before this, so this is what decides the duration in practice.
+const MINIMUM_SPLASH_MS = 780;
 
 export default function App() {
   useScreenshotProtection();
@@ -70,7 +72,7 @@ export default function App() {
   useEffect(() => {
     // Hand over from the native splash to SplashOverlay immediately. They are
     // drawn to look identical, so nothing changes on screen except that the
-    // app's name can now appear under the icon.
+    // light can now move across the pebble.
     void SplashScreen.hideAsync().catch(() => {});
     const timer = setTimeout(() => setSplashVisible(false), MINIMUM_SPLASH_MS);
     return () => clearTimeout(timer);
