@@ -32,12 +32,13 @@ export function PioneerStone({ userId, size = 14 }: Props) {
     >
       <View
         pointerEvents="none"
-        // In dark mode a black stone on a dark background needs a faint glow
-        // to be seen at all.
+        // Dark mode: a faint glow, or a black stone on a dark background is
+        // barely seen. Light mode: a soft shadow below instead, as the stone
+        // rests on one on the launch screen (Bruno, 2026-12-11).
         style={
           colorScheme === 'dark'
             ? { shadowColor: '#FFFFFF', shadowOpacity: 0.5, shadowRadius: 1.5, shadowOffset: { width: 0, height: 0 } }
-            : null
+            : { shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 1.5, shadowOffset: { width: 0, height: 1 } }
         }
       >
         <Image source={require('../../assets/splash-pebble.png')} style={{ width, height: size }} />
