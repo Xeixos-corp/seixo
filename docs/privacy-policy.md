@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 11 de dezembro de 2026**
+**Última atualização: 12 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -16,7 +16,7 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 - Não pedimos número de telefone, nome, email nem acesso aos teus contactos. Se quiseres, podes mostrar um nome e uma fotografia a quem escolheres: vão cifrados e o servidor não os vê.
 - O servidor nunca consegue ler as tuas mensagens nem ouvir as tuas chamadas: são cifradas no teu telemóvel antes de saírem. As únicas excepções são uma mensagem que alguém denuncie (quem a recebeu escolhe mostrá-la), e o que escreveres à nossa conta automática de demonstração.
 - **A partir da versão 2.0, entre duas pessoas que já a tenham, o servidor deixa de saber quem envia cada mensagem e quem fala com quem.** Continua a saber a quem se destina cada mensagem e quando. Explicamos abaixo o que isto protege e o que não protege.
-- Quase tudo o que o servidor guarda apaga-se sozinho: dizemos abaixo quando.
+- Quase tudo o que o servidor guarda apaga-se sozinho: dizemos abaixo quando. Nas cópias diárias da base de dados, o que foi apagado ainda pode ficar até 7 dias.
 - Não usamos publicidade, análise nem rastreio de terceiros.
 
 ## O que o servidor guarda
@@ -158,6 +158,7 @@ Número de telefone, nome (o do teu perfil, se o criares, vai cifrado e não o c
 - **Lista de bloqueados, tokens de notificações e de chamadas, caixa de correio e impressão da chave de acesso, e credenciais da cópia de segurança**: enquanto a conta existir.
 - **Denúncias**: 90 dias. A marca de conta suspensa ou expulsa: enquanto a conta existir.
 - **Endereços IP**: ver a secção acima.
+- **Cópias da base de dados**: o nosso fornecedor de alojamento, a Supabase, faz todos os dias uma cópia da base de dados e guarda cada uma durante **7 dias**, para podermos repor o serviço se os dados se perderem. Por isso, o que é apagado do servidor, por ti ou por um dos prazos acima, ainda pode existir nessas cópias até 7 dias depois. As mensagens continuam lá cifradas, e o conteúdo das denúncias está como está na base de dados, legível por nós. Os ficheiros enviados (fotografias, voz e documentos) não entram nas cópias. Só as usamos para repor o serviço. Se isso acontecer, volta o que existia no dia da cópia: as mensagens fora de prazo são apagadas de novo automaticamente, mas uma conta eliminada depois desse dia pode reaparecer no servidor. Nesse caso avisamos nas novidades do Seixo, e podes escrever-nos para a apagarmos outra vez.
 
 ## Quem mais tem acesso aos teus dados
 
@@ -192,7 +193,7 @@ Existe uma conta automática de demonstração, para que a app possa ser experim
 
 ## Os teus direitos
 
-- **Eliminar a tua conta e todos os dados**: a qualquer momento, em Definições → «Eliminar conta e todos os dados». Apaga do servidor a tua identidade, chaves, participação em conversas, lista de bloqueados, tokens de notificações e de chamadas, a tua caixa de correio com o que lá estiver à espera, e credenciais da cópia de segurança, e limpa os dados do teu telemóvel. As mensagens que já enviaste continuam cifradas até o temporizador as apagar, e qualquer cópia de segurança que tenhas guardado deixa de funcionar.
+- **Eliminar a tua conta e todos os dados**: a qualquer momento, em Definições → «Eliminar conta e todos os dados». Apaga do servidor a tua identidade, chaves, participação em conversas, lista de bloqueados, tokens de notificações e de chamadas, a tua caixa de correio com o que lá estiver à espera, e credenciais da cópia de segurança, e limpa os dados do teu telemóvel. As mensagens que já enviaste continuam cifradas até o temporizador as apagar, e qualquer cópia de segurança que tenhas guardado deixa de funcionar. Nas cópias diárias da base de dados, os teus dados ainda podem ficar até 7 dias.
 - **Aceder, corrigir ou pedir uma cópia dos teus dados**: escreve para seixo.app@proton.me. Como não sabemos quem és, podemos pedir-te o ID que aparece na app para encontrar os dados.
 - Se estiveres na União Europeia, estes direitos correspondem aos direitos de acesso, retificação, apagamento e portabilidade previstos no RGPD.
 

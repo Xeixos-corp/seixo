@@ -1307,6 +1307,19 @@ it keeps working with plain audio rather than crashing -- the same guard, for
 the same reason, as the app lock and push registration.
 
 
+### Provider backups: deleted is not gone for 7 days (2026-12-12)
+
+Moving the project to Supabase Pro turns on daily database backups, kept for
+7 days. They are a safety net for the service, and they cost something: a
+row this document calls deleted (an expired message, a collected inbox row, a
+deleted account, its channel memberships) can survive in a backup for up to a
+week, where a legal demand on the provider could reach it. Message content is
+ciphertext there as here; report content is readable, as in the live table.
+A snapshot can also catch the short-lived fields before they are cleared: the
+session IP (cleared every minute) and the last hour of the auth audit log.
+Storage objects are not in the backups. Chosen knowingly over having no
+backup at all, and stated in the privacy policy.
+
 ### What "sealed sender" here does and does not mean (corrected 2026-09-10)
 
 This document claimed the backend "should never see the raw sender-recipient
