@@ -250,6 +250,8 @@ Se o servidor não confirmar a eliminação, nada é apagado localmente: ficas c
 
 O que não podemos apagar são as mensagens que já foram entregues ao telemóvel de outra pessoa. Essas ficam com ela até o temporizador delas acabar.
 
+E há um prazo que convém saberes: o fornecedor do alojamento faz uma cópia diária da base de dados, para o caso de alguma coisa se perder, e guarda-a 7 dias. Até lá, o que apagaste do servidor ainda pode existir nessas cópias. As mensagens estão lá cifradas, como sempre estiveram.
+
 ## Se eu não usar a app durante muito tempo, perco a conta?
 
 Sim. Uma conta que passe **seis meses sem ser aberta é apagada**, com tudo o que lhe pertence.
