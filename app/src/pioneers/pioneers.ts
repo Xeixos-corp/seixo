@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -77,6 +78,15 @@ export function readSignedList(
 const REFRESH_EVERY_MS = 30 * 60 * 1000;
 let lastRefreshAt = 0;
 
+/**
+ * The badge is shown on Android only. Apple rejected iOS 2.1.0 under
+ * guideline 4.3(a) on 2026-12-14 and kept the rejection after our reply;
+ * the badge was the one new thing a reviewer could take for a reward or for
+ * Signal's donor badges, so Bruno took it out of the iPhone app (2.1.1)
+ * rather than argue. On iOS the list is never fetched and nobody has it.
+ */
+export const PIONEER_BADGE_SHOWN = Platform.OS !== 'ios';
+
 type PioneersState = {
   version: number;
   pioneers: string[];
@@ -93,6 +103,7 @@ export const usePioneersStore = create<PioneersState>()(
       pioneers: [],
       toldSelf: false,
       refresh: async () => {
+        if (!PIONEER_BADGE_SHOWN) return;
         if (Date.now() - lastRefreshAt < REFRESH_EVERY_MS) return;
         lastRefreshAt = Date.now();
         const { data, error } = await supabase.from('pioneer_list').select('list, signature').maybeSingle();
@@ -114,6 +125,6 @@ export const usePioneersStore = create<PioneersState>()(
 /** Whether this account holds the badge, as of the last list this phone checked. */
 export function useIsPioneer(userId: string | null | undefined): boolean {
   return usePioneersStore((state) =>
-    userId ? state.pioneers.length > 0 && state.pioneers.includes(pioneerHash(userId)) : false,
+    PIONEER_BADGE_SHOWN && userId ? state.pioneers.length > 0 && state.pioneers.includes(pioneerHash(userId)) : false,
   );
 }

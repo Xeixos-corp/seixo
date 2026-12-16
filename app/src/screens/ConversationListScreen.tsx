@@ -51,7 +51,7 @@ import { usePendingShareStore } from '../store/pendingShareStore';
 import { useBackupPromptStore, shouldOfferBackup } from '../store/backupPromptStore';
 import { Welcome2 } from '../components/Welcome2';
 import type { RootStackParamList } from '../navigation/RootNavigator';
-import { usePioneersStore, pioneerHash } from '../pioneers/pioneers';
+import { usePioneersStore, pioneerHash, PIONEER_BADGE_SHOWN } from '../pioneers/pioneers';
 import { getCurrentUserId } from '../identity/currentUser';
 import { DEMO_ACCOUNT_ID } from '../config/support';
 
@@ -510,7 +510,7 @@ export function ConversationListScreen({ navigation }: Props) {
   }, [refreshPioneers]);
   useEffect(() => {
     const self = getCurrentUserId();
-    if (!self) return;
+    if (!self || !PIONEER_BADGE_SHOWN) return;
     const { pioneers, toldSelf, markToldSelf } = usePioneersStore.getState();
     const isPioneer = pioneers.includes(pioneerHash(self));
     if (isPioneer && !toldSelf) {
