@@ -1431,6 +1431,15 @@ sees this device talking to this backend. Only the copy kept in the database
 is gone. Tor remains the thing that would address the rest, and remains
 unimplemented.
 
+### Session renewals were a history of activity (2026-12-23)
+
+The list of retained metadata above missed one: `auth.refresh_tokens` kept
+every token ever issued, with its exact time, so it recorded when each account
+had been active since 2026-07-25 (2097 rows, up to 475 for one account), while
+the policy said "the day, never the time". Migration 0054 deletes all but the
+live token and the one before it, every minute. What remains is the time of
+the last two renewals per session, and daily backups for up to 7 days.
+
 ### Group conversations (2026-09-10)
 
 Groups reuse the existing model rather than introducing a second one: channels

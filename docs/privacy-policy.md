@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 12 de dezembro de 2026**
+**Última atualização: 23 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -25,7 +25,7 @@ Responsável pelo tratamento de dados: Bruno, developer individual da app Seixo.
 
 - **Um identificador aleatório**, criado quando abres a app pela primeira vez. Não está ligado a nenhum dado teu.
 - **A tua chave pública de identidade e chaves públicas temporárias** (protocolo Signal), para outras pessoas poderem iniciar conversas cifradas contigo. As chaves privadas nunca saem do teu telemóvel.
-- **A data do último uso** (só o dia, nunca a hora) para podermos apagar contas abandonadas.
+- **A data do último uso** (só o dia) para podermos apagar contas abandonadas. O serviço de autenticação guarda também a hora das duas últimas renovações da sessão: ver «Endereços IP».
 - **A lista de pessoas que bloqueaste**, visível só para ti. Continua no servidor por causa das pessoas que ainda usam uma versão anterior à 2.0. Com quem já usa a 2.0, o bloqueio é feito pelo teu telemóvel (ver «Sobre a tua caixa de correio»).
 - **A tua caixa de correio** (a partir da versão 2.0): que é tua, e uma impressão irreversível (hash) da tua chave de acesso. Ver «Sobre a tua caixa de correio».
 - **Um token de notificações** do teu telemóvel e os textos genéricos que o teu telemóvel escolheu mostrar (por exemplo, «Tens uma mensagem nova.»). Nunca incluem o conteúdo nem quem enviou.
@@ -113,6 +113,7 @@ Como qualquer serviço na internet, o servidor vê o endereço IP de onde te lig
 **Na nossa base de dados**, onde temos poder para agir:
 
 - O serviço de autenticação regista o IP e o tipo de dispositivo em cada sessão. **Apagamos esses dois campos a cada minuto.**
+- O serviço de autenticação guarda a hora a que a app renova a sessão, o que acontece quando a usas. **Apagamos esse histórico a cada minuto** e ficam só as duas últimas renovações de cada sessão, necessárias para não perderes a conta se a rede falhar.
 - O registo de auditoria da autenticação é apagado ao fim de **uma hora**.
 
 **Nos registos do alojamento**, onde não temos. Antes de um pedido chegar ao nosso código, a camada de entrada do fornecedor regista-o. Esse registo guarda:
