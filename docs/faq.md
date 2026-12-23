@@ -254,7 +254,7 @@ O que não podemos apagar são as mensagens que já foram entregues ao telemóve
 
 Sim. Uma conta que passe **seis meses sem ser aberta é apagada**, com tudo o que lhe pertence.
 
-É deliberado: o que nunca se apaga acaba por ser um arquivo, e um arquivo é uma coisa que alguém pode um dia exigir que se entregue. Para isto funcionar guardamos apenas o dia do último uso: nunca a hora.
+É deliberado: o que nunca se apaga acaba por ser um arquivo, e um arquivo é uma coisa que alguém pode um dia exigir que se entregue. Para isto funcionar, basta-nos o dia do último uso.
 
 Basta abrires a app de vez em quando. E repara que isto também se aplica a uma conta de que tenhas cópia de segurança: se a conta for apagada, a cópia deixa de servir para voltar a entrar.
 
