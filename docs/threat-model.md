@@ -1440,6 +1440,14 @@ the policy said "the day, never the time". Migration 0054 deletes all but the
 live token and the one before it, every minute. What remains is the time of
 the last two renewals per session, and daily backups for up to 7 days.
 
+### Days instead of hours (2026-12-23)
+
+Migration 0055: account creation, mailbox and call-token refreshes, blocks and
+published prekeys keep only their day, and so do the authentication service's
+creation, sign-in and session times (rounded every minute, since that service
+writes its own). Exact times remain where they do a job: messages, inbox,
+attachments, invites, reports, and the last two session renewals.
+
 ### Group conversations (2026-09-10)
 
 Groups reuse the existing model rather than introducing a second one: channels
