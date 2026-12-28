@@ -1,0 +1,10 @@
+{
+  "name": "app-cover-expo",
+  "version": "1.0.0",
+  "description": "Local Expo Module that covers the app while it is not in front",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

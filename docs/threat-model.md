@@ -2078,6 +2078,15 @@ Since 2.2 a reported video goes the same way (migration 0058), uploaded in the
 background from a copy that is deleted afterwards. Other files still send only
 their name.
 
+### The App Switcher's miniature on the iPhone (2.2)
+
+iOS keeps a picture of the last screen of every app to show when changing
+apps. For Seixo that could be an open conversation, app lock or not, because
+the lock closes only once the app has left the screen. A native cover
+(`app/modules/app-cover-expo`) now takes its place as soon as the app stops
+being active. It does nothing about screenshots, and nothing here claims to
+stop an assistant that reads the screen while the app is in front.
+
 ### Seixo 2.0: sealed sender built (2026-12-08)
 
 The design and its decisions are in `docs/seixo-2.0.md`; this records what
