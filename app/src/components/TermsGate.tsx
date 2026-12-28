@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useTermsStore } from '../store/termsStore';
-import { PRIVACY_POLICY_URL, TERMS_URL, TERMS_VERSION } from '../config/support';
+import { publishedPage, TERMS_VERSION } from '../config/support';
 
 const RULE_KEYS = ['terms.rule1', 'terms.rule2', 'terms.rule3', 'terms.rule4', 'terms.rule5'] as const;
 
@@ -23,7 +23,7 @@ const RULE_KEYS = ['terms.rule1', 'terms.rule2', 'terms.rule3', 'terms.rule4', '
  */
 export function TermsGate({ children }: { children: React.ReactNode }) {
   const { colors } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const acceptedVersion = useTermsStore((state) => state.acceptedVersion);
   const accept = useTermsStore((state) => state.accept);
 
@@ -58,10 +58,10 @@ export function TermsGate({ children }: { children: React.ReactNode }) {
           ))}
         </View>
 
-        <Pressable onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8}>
+        <Pressable onPress={() => Linking.openURL(publishedPage('terms', i18n.language))} hitSlop={8}>
           <Text style={[styles.link, { color: colors.accent }]}>{t('terms.readFull')}</Text>
         </Pressable>
-        <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} hitSlop={8}>
+        <Pressable onPress={() => Linking.openURL(publishedPage('privacy', i18n.language))} hitSlop={8}>
           <Text style={[styles.link, { color: colors.accent }]}>{t('terms.readPrivacy')}</Text>
         </Pressable>
       </ScrollView>

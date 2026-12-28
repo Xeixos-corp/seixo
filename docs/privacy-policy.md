@@ -4,7 +4,7 @@
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
-> `Xeixos-corp/Seixo-Legal` (GitHub Pages). As quatro versões são geradas
+> `Xeixos-corp/seixo.net` (GitHub Pages, seixo.net). As quatro versões são geradas
 > a partir do mesmo texto, para não se desencontrarem.
 
 Esta política descreve, de forma exata e verificável em relação ao código-fonte real da app, que dados a app Seixo recolhe, quem mais tem acesso a eles, durante quanto tempo, e como podes pedir a sua eliminação.

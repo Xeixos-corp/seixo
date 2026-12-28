@@ -45,8 +45,12 @@ type Row = {
   [key: string]: string | number | boolean | null | undefined;
 };
 
-/** Our published pages only, as the table's own constraint insists. */
-const ALLOWED_PREFIX = 'https://xeixos-corp.github.io/Seixo-Legal/';
+/**
+ * Our published pages only, as the table's own constraint insists. The table
+ * still takes only the first of these: versions before 2.2 know no other, so
+ * a notice meant for them must use it.
+ */
+const ALLOWED_PREFIXES = ['https://xeixos-corp.github.io/Seixo-Legal/', 'https://seixo.net/'];
 
 /**
  * The public bucket of the notices, on the server that already sent the text.
@@ -128,7 +132,7 @@ export async function fetchAnnouncementFeed(language: string, appVersion: string
       const media = readMedia(row, lang);
       // The button to a page with the same video is for apps that cannot show
       // it here; beside the video itself it would only be a second copy.
-      const safeUrl = url && url.startsWith(ALLOWED_PREFIX) && media?.kind !== 'video' ? url : undefined;
+      const safeUrl = url && ALLOWED_PREFIXES.some((prefix) => url.startsWith(prefix)) && media?.kind !== 'video' ? url : undefined;
       feed.push({
         id: row.id,
         startsAt: row.starts_at,

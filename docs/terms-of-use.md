@@ -3,7 +3,7 @@
 **Última atualização: 8 de dezembro de 2026**
 
 > Fonte de revisão. A versão publicada (também em inglês e espanhol) vive no
-> repositório público `Xeixos-corp/Seixo-Legal`, ao lado da política de
+> repositório público `Xeixos-corp/seixo.net`, ao lado da política de
 > privacidade. A app pede a aceitação em `app/src/components/TermsGate.tsx`;
 > se estes termos mudarem de forma significativa, sobe `TERMS_VERSION` em
 > `app/src/config/support.ts` para todos os telemóveis voltarem a perguntar.

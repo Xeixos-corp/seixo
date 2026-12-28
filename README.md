@@ -8,7 +8,7 @@
 
 [Português](README.pt.md) · English
 
-[App Store](https://apps.apple.com/app/id6799254811) · [Android (APK)](https://github.com/Xeixos-corp/seixo/releases/latest) · [Privacy policy](https://xeixos-corp.github.io/Seixo-Legal/en.html) · [FAQ](https://xeixos-corp.github.io/Seixo-Legal/faq-en.html) · [For developers](docs/development.md)
+[App Store](https://apps.apple.com/app/id6799254811) · [Android (APK)](https://github.com/Xeixos-corp/seixo/releases/latest) · [Privacy policy](https://seixo.net/privacy) · [FAQ](https://seixo.net/faq) · [For developers](docs/development.md)
 
 </div>
 
@@ -60,7 +60,7 @@ and keeps your account.
 ## Privacy, in short
 
 What the server sees, and for how long, is in the
-[privacy policy](https://xeixos-corp.github.io/Seixo-Legal/en.html). The short version: which
+[privacy policy](https://seixo.net/privacy). The short version: which
 conversations exist and which random IDs belong to them, when a message was sent and how big it
 is, never what it says. Messages are deleted from the server when their timer ends. What Seixo
 protects against, and what it does not, is in the [threat model](docs/threat-model.md).

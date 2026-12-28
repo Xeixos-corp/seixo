@@ -4,7 +4,7 @@
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
-> `Xeixos-corp/Seixo-Legal` (GitHub Pages). As versões são geradas a partir
+> `Xeixos-corp/seixo.net` (GitHub Pages, seixo.net). As versões são geradas a partir
 > deste texto, para não se desencontrarem.
 >
 > Regra para manter isto útil: só entra aqui o que **não cabe dentro da app**.

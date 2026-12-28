@@ -31,7 +31,7 @@ assuming.
 
 **The published documents are part of the product.** `docs/privacy-policy.md`,
 `docs/terms-of-use.md` and `docs/faq.md` are the sources; the published pages
-live in the separate public repo `Xeixos-corp/Seixo-Legal` (GitHub Pages) in
+live in the separate public repo `Xeixos-corp/seixo.net` (GitHub Pages, seixo.net) in
 three languages. Changing what the app does with anyone's data, or where a
 setting lives, can make those pages false — they have said "Settings →
 Blocked" while that screen was somewhere else. Check them when behaviour moves.

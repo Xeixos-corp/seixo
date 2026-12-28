@@ -9,20 +9,29 @@ export const SUPPORT_CONTACT_EMAIL: string | null = 'seixo.app@proton.me';
 // App Store Guideline 5.1.1 and Google Play both require a hosted privacy
 // policy URL, linked both in the app and in the respective developer
 // console. Source content lives at docs/privacy-policy.md (this repo) and
-// is published (PT/EN/ES) from the separate public Xeixos-corp/Seixo-Legal
-// repo via GitHub Pages — kept separate so the app's own source stays
-// private without needing a paid GitHub plan for Pages.
-export const PRIVACY_POLICY_URL = 'https://xeixos-corp.github.io/Seixo-Legal/';
+// is published at seixo.net (repo Xeixos-corp/seixo.net) since 2.2. Up to 2.1
+// the app opened xeixos-corp.github.io/Seixo-Legal, always in Portuguese;
+// those addresses must keep forwarding for as long as those versions exist.
+const PAGES = {
+  pt: { privacy: 'privacidade', terms: 'termos', faq: 'perguntas' },
+  en: { privacy: 'privacy', terms: 'terms', faq: 'faq' },
+  es: { privacy: 'privacidad', terms: 'terminos', faq: 'preguntas' },
+};
 
-// Terms of use, published beside the privacy policy (Xeixos-corp/Seixo-Legal)
-// with the source at docs/terms-of-use.md. TermsGate asks for acceptance once
+/** A published page, in the language the app is shown in. */
+export function publishedPage(page: 'privacy' | 'terms' | 'faq', language: string): string {
+  const lang = language === 'pt' || language === 'es' ? language : 'en';
+  return `https://seixo.net/${PAGES[lang][page]}`;
+}
+
+// Terms of use, published beside the privacy policy with the source at
+// docs/terms-of-use.md. TermsGate asks for acceptance once
 // per version: raise TERMS_VERSION when the terms change significantly and
 // every device asks again.
-export const TERMS_URL = 'https://xeixos-corp.github.io/Seixo-Legal/terms.html';
 export const TERMS_VERSION = 2;
 
-// Frequently asked questions, published beside the privacy policy and the
-// terms (Xeixos-corp/Seixo-Legal) with the source at docs/faq.md. Also the
+// The frequently asked questions (publishedPage('faq')) are published beside
+// the privacy policy and the terms with the source at docs/faq.md. Also the
 // answer to App Store Connect's mandatory "Support URL" field, which is why
 // it exists as a page rather than only as an email address.
 //
@@ -31,7 +40,6 @@ export const TERMS_VERSION = 2;
 // without a phone number, what happens when a phone is lost, what the server
 // can see. Anything explainable in place belongs in place; a growing FAQ is
 // where documentation goes to rot.
-export const FAQ_URL = 'https://xeixos-corp.github.io/Seixo-Legal/faq.html';
 
 // The automatic demo account (supabase/migrations/0032_demo_account.sql): an
 // ordinary account whose replies come from the server, so someone with nobody

@@ -8,7 +8,7 @@ import * as Application from 'expo-application';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import type { RootStackParamList } from '../navigation/RootNavigator';
-import { SUPPORT_CONTACT_EMAIL, PRIVACY_POLICY_URL, TERMS_URL, FAQ_URL } from '../config/support';
+import { SUPPORT_CONTACT_EMAIL, publishedPage } from '../config/support';
 import { deleteAccountAndAllLocalData } from '../identity/deleteAccount';
 import { MyIdCard } from '../components/MyIdCard';
 import { SettingsGroup, SettingsRow } from '../components/SettingsGroup';
@@ -37,7 +37,7 @@ function appVersionLabel(): string {
 
 export function SettingsScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [deleting, setDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const themePreference = useThemeStore((state) => state.preference);
@@ -222,7 +222,7 @@ export function SettingsScreen({ navigation }: Props) {
         ) : null}
 
         <SettingsGroup title={t('settings.aboutSection')}>
-          <SettingsRow label={t('settings.faq')} onPress={() => Linking.openURL(FAQ_URL)} opensScreen />
+          <SettingsRow label={t('settings.faq')} onPress={() => Linking.openURL(publishedPage('faq', i18n.language))} opensScreen />
           {SUPPORT_CONTACT_EMAIL ? (
             <SettingsRow
               label={t('settings.contact')}
@@ -234,12 +234,12 @@ export function SettingsScreen({ navigation }: Props) {
           )}
           <SettingsRow
             label={t('settings.privacyPolicy')}
-            onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+            onPress={() => Linking.openURL(publishedPage('privacy', i18n.language))}
             opensScreen
           />
           <SettingsRow
             label={t('settings.termsOfUse')}
-            onPress={() => Linking.openURL(TERMS_URL)}
+            onPress={() => Linking.openURL(publishedPage('terms', i18n.language))}
             opensScreen
           />
           <SettingsRow
