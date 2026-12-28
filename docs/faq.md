@@ -94,6 +94,14 @@ Três coisas mais que convém saberes:
 - **As fotografias desaparecem como as mensagens.** No servidor ficam no máximo 24 horas, e são apagadas cerca de um minuto depois da mensagem a que pertencem.
 - **Não há botão para guardar uma fotografia recebida.** Seria a forma mais fácil de a tirar do alcance do temporizador. Quem quiser mesmo guardá-la pode tirar uma captura de ecrã, mas aí é uma decisão, não um toque por engano, e a outra pessoa fica a saber. No Android nem isso: as capturas estão bloqueadas dentro das conversas.
 
+## Posso enviar vídeos?
+
+Sim, a partir da versão 2.2, até **um minuto** cada. Carrega no clipe e escolhe **«Gravar vídeo»** ou **«Escolher da galeria»**. Se o vídeo for mais comprido, a app pergunta se queres enviar só o primeiro minuto.
+
+Antes de sair, o vídeo é **refeito no teu telemóvel**, tal como uma fotografia: fica mais leve e sem a localização, o modelo do telemóvel nem a data. Por isso demora um pouco a ficar pronto. Se a app encontrar alguma coisa que não conhece, recusa enviar.
+
+Depois é cifrado, fica no servidor no máximo 24 horas e desaparece com o temporizador da conversa. Quem o recebe vê-o desfocado até lhe tocar, e não há botão para o guardar. Quem ainda não tiver a versão 2.2 recebe-o como um ficheiro, que pode abrir e guardar.
+
 ## Posso enviar ficheiros, como um PDF ou um Excel?
 
 Sim, até **10 MB** cada. Carrega no clipe ao lado da caixa de texto e escolhe **«Escolher ficheiro»**.
@@ -129,12 +137,6 @@ Sim, se quiseres. Em **Definições → Perfil** escolhes um nome, uma fotografi
 O perfil vai cifrado, dentro da conversa com cada pessoa que escolheste: o servidor não vê o nome nem a fotografia. Se tirares alguém da lista, o teu perfil desaparece do telemóvel dessa pessoa. Se ela já te tiver dado um nome no telemóvel dela, continua a ver esse. Quem ainda tem uma versão antiga da app não vê perfis.
 
 Se o perfil de alguém te incomodar, no botão **«⋯»** da conversa podes **escondê-lo** ou **denunciá-lo**.
-
-## O que é a pequena pedra ao lado do nome de algumas pessoas?
-
-É o distintivo de **Pioneiro do Seixo**, para quem ajuda a comunidade a crescer, por exemplo trazendo amigos e família para o Seixo. É atribuído por nós: não se pede nem se compra. Toca na pedra para veres o que significa.
-
-Quem o tem vê uma linha no seu **Perfil**, e todas as pessoas com quem fala veem a pedra ao lado do seu nome. Se o tiveres e não o quiseres, escreve-nos para **seixo.app@proton.me** e retiramo-lo. O servidor guarda só uma lista com impressões irreversíveis dos IDs, assinada por nós (ver a política de privacidade).
 
 ## O que é a pré-visualização de um link?
 
@@ -188,7 +190,7 @@ O que ele **vê**, e que dizemos por inteiro na [política de privacidade](index
 
 A partir da versão 2.0, isto depende de quem está do outro lado. **Entre duas pessoas que já tenham a 2.0**:
 
-- Cada mensagem vai para a caixa de correio de quem a recebe. O servidor vê **a quem se destina**, a hora e o tamanho. **Não vê de que conversa é, nem quem a enviou**, e uma conversa a dois começada entre duas apps 2.0 não existe no servidor. A primeira mensagem a alguém novo é a excepção: vai identificada, porque ainda não tens a chave dessa pessoa.
+- Cada mensagem vai para a caixa de correio de quem a recebe. O servidor vê **a quem se destina**, a hora e o tamanho (arredondado a partir da versão 2.2, para não distinguir um «ok» de várias frases). **Não vê de que conversa é, nem quem a enviou**, e uma conversa a dois começada entre duas apps 2.0 não existe no servidor. A primeira mensagem a alguém novo é a excepção: vai identificada, porque ainda não tens a chave dessa pessoa.
 - De cada chamada: que alguém pediu para fazer tocar uma conta, e quando, mas não quem.
 - O limite: os registos do alojamento guardam o endereço IP de cada pedido. Quem operasse o servidor em tempo real poderia tentar ligar uma entrega a um IP e a uma hora. O Signal tem o mesmo limite.
 

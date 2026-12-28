@@ -1796,7 +1796,8 @@ The picker's own copy of the original -- full size, location included -- is
 deleted as soon as the clean one exists.
 
 **Deliberately absent:** saving to the photo library (one tap past the timer),
-video and documents (containers that cannot be rebuilt from scratch), and any
+documents (containers that cannot be rebuilt from scratch; sent since, with a
+warning), video (sent since 2.2, below), and any
 photo-library permission in practice: on iOS 14+ the picker runs outside the
 app and returns only the chosen photo.
 
@@ -1807,6 +1808,30 @@ key is inside the envelope and AES-GCM rejects anything else -- so the worst
 case is an image shown as unavailable. Uploads are limited to two minutes
 after the message is created, which makes that a race against a sender who
 uploads in seconds.
+
+### Video messages (2.2)
+
+A video is re-encoded on the phone (`app/modules/video-prep-expo`: the
+system's reader and writer on iOS, Media3 Transformer on Android), at most a
+minute at 720p, and then travels as a file with video details in the envelope
+(`EncodedFile.v` in `payload.ts`). Builds before 2.2 ignore the details and
+show a file called "video.mp4", which they can open and save.
+
+**Metadata.** Same rule as photos: the re-encode is a claim, so the result is
+read back. `clean_video` (`packages/signal-native/rust/src/video.rs`) walks
+the MP4's boxes against a closed list. `udta`, `meta` and `uuid` boxes, where
+location, model and comments live, are blanked; creation times and handler
+names are zeroed; an unknown box, or a track that is neither picture nor
+sound (iPhones record one of positions), refuses the send. The picker's copy
+of the original is deleted as for photos.
+
+**What is not hidden.** The H.264 stream itself may say which encoder made it,
+which can suggest iPhone or Android to the person who receives it. And the
+stored size, rounded to 64 KiB, suggests how long a video is; above 10 MiB it
+can only be a video.
+
+**Limits.** 25 MiB per attachment instead of 10 (migration 0057); other files
+still stop at 10 MiB, but in the app only: the server cannot tell them apart.
 
 ### Sharing a photo into Seixo (2026-09-21)
 
@@ -2075,7 +2100,18 @@ rotation on block).
 
 - *The first message to someone new goes identified*: there is no key yet.
   So does the first one after they rotate their key.
-- *Recipient, time and size are visible*, as in Signal.
+- *Recipient, time and size are visible*, as in Signal. Since 2.2 the size of
+  everything sent to a mailbox is rounded up (`payload.ts`, `paddedSize`):
+  512 bytes for a reaction, a sticker, a mute request and a text of up to
+  about 400 characters, then doubling to 64 KB, voice in steps of 64 KB as
+  before. What still shows is the band: a long text, a photo's reference, a
+  profile and a recording are told apart from a short text. Messages from
+  2.0 and 2.1, and everything on the old path, keep their exact size.
+- *There are no delivery or read receipts*, so receiving a message sends
+  nothing back to its sender. Two things do leave a phone without a tap
+  soon after a message arrives, each about once per person: the profile, for
+  whoever shares it with all contacts, and the note that a conversation is
+  muted.
 - *The hosting logs keep the IP of every request*, including the sender's
   authenticated ones (fetching their own inbox, renewing the certificate).
   An operator watching in real time could try to correlate a sealed delivery
