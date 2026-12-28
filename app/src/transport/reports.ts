@@ -3,12 +3,12 @@ import * as FileSystem from 'expo-file-system';
 import { isLocalOnlyConversationId } from '../store/conversationsStore';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient';
 
-/** A received photo or recording the reporter chooses to send with the report. */
+/** A received photo, recording or video the reporter chooses to send with the report. */
 export type ReportEvidence = {
-  kind: 'photo' | 'voice';
+  kind: 'photo' | 'voice' | 'video';
   /** A file on this phone, already decrypted. */
   uri: string;
-  contentType: 'image/jpeg' | 'audio/mp4';
+  contentType: 'image/jpeg' | 'audio/mp4' | 'video/mp4';
 };
 
 export type ReportInput = {
@@ -24,9 +24,12 @@ export type ReportInput = {
    */
   content?: string;
   /**
-   * The photo or recording itself (migration 0031). Without it a report of a
+   * The photo, recording or video itself (migrations 0031 and 0058). Without it a report of a
    * picture reached the developer as the word "[photo]", which nobody can
    * judge. Kept in a private bucket and deleted with the report.
+   *
+   * A video is uploaded after this returns, because it can take a minute, and
+   * its file must be a copy made for the report: it is deleted here.
    */
   evidence?: ReportEvidence;
 };
@@ -54,6 +57,7 @@ export async function sendReport(report: ReportInput): Promise<void> {
   // go as null (migration 0050). The report then rests on what the reporter
   // chose to send, as it always has.
   const onPhonesOnly = isLocalOnlyConversationId(report.channelId);
+  const video = report.evidence?.kind === 'video' ? report.evidence : undefined;
   const { error } = await supabase.from('reports').insert({
     id,
     channel_id: onPhonesOnly ? null : report.channelId,
@@ -64,6 +68,7 @@ export async function sendReport(report: ReportInput): Promise<void> {
     evidence_kind: report.evidence?.kind ?? null,
   });
   if (error) {
+    if (video) void FileSystem.deleteAsync(video.uri, { idempotent: true });
     if (error.message.includes('report_limit')) throw new ReportLimitError();
     throw new Error(error.message);
   }
@@ -72,12 +77,18 @@ export async function sendReport(report: ReportInput): Promise<void> {
   // named after one of the reporter's own recent reports. A failed upload
   // leaves the report standing -- the developer's page says the file did not
   // arrive -- rather than throwing away the report itself.
-  if (report.evidence) {
-    try {
-      await uploadEvidence(id, report.evidence);
-    } catch (uploadError) {
-      console.warn('[report] evidence did not upload', uploadError instanceof Error ? uploadError.message : 'error');
-    }
+  if (video) {
+    void tryUploadEvidence(id, video).finally(() => FileSystem.deleteAsync(video.uri, { idempotent: true }));
+  } else if (report.evidence) {
+    await tryUploadEvidence(id, report.evidence);
+  }
+}
+
+async function tryUploadEvidence(reportId: string, evidence: ReportEvidence): Promise<void> {
+  try {
+    await uploadEvidence(reportId, evidence);
+  } catch (uploadError) {
+    console.warn('[report] evidence did not upload', uploadError instanceof Error ? uploadError.message : 'error');
   }
 }
 

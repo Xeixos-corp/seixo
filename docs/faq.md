@@ -220,7 +220,7 @@ Uma conta automática, nossa, que responde sozinha com mensagens de exemplo. Exi
 
 - **Numa conversa a dois:** abre a conversa, carrega em **«⋯»** no topo e escolhe **«Bloquear»**. Essa pessoa deixa de te conseguir escrever e ligar. Na versão 2.0, a app muda também a tua chave de acesso e entrega a nova aos teus outros contactos, em silêncio. Durante uma chamada, o mesmo está no **«⋯»** do ecrã da chamada.
 - **Num grupo:** abre **«Membros»** e bloqueia essa pessoa. As mensagens dela deixam de te chegar (no grupo e em qualquer conversa) enquanto ela continua no grupo e não fica a saber. Se preferires sair, carrega em **«⋯»** no topo da conversa e escolhe **«Sair do grupo»**.
-- **Para nos dizeres:** mantém o dedo sobre a mensagem e escolhe **«Denunciar»**. A denúncia chega-nos de imediato, com essa mensagem (texto, fotografia ou áudio), e é a única forma de a vermos, porque não conseguimos ler as mensagens. Numa conversa a dois, também podes denunciar a pessoa no **«⋯»** no topo da conversa, ou no ecrã de uma chamada.
+- **Para nos dizeres:** mantém o dedo sobre a mensagem e escolhe **«Denunciar»**. A denúncia chega-nos de imediato, com essa mensagem (texto, fotografia, vídeo ou áudio), e é a única forma de a vermos, porque não conseguimos ler as mensagens. Numa conversa a dois, também podes denunciar a pessoa no **«⋯»** no topo da conversa, ou no ecrã de uma chamada.
 - **O que fazemos:** analisamos cada denúncia em **menos de 24 horas** e expulsamos quem violar os termos. Se três pessoas diferentes denunciarem a mesma conta, ela fica suspensa de imediato, até decidirmos.
 
 Mensagens recebidas com linguagem ofensiva aparecem ocultadas, e as fotografias e os vídeos recebidos aparecem desfocados, até tocares neles.

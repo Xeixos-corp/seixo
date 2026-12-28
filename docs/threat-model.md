@@ -2074,6 +2074,9 @@ policy at all. The `moderate` function makes a ten-minute signed URL only
 after checking the report token. A daily job removes evidence whose report is
 gone, through purge-attachments with the same vault secret. Without this, a
 reported photo reached the developer as "[photo]", which cannot be judged.
+Since 2.2 a reported video goes the same way (migration 0058), uploaded in the
+background from a copy that is deleted afterwards. Other files still send only
+their name.
 
 ### Seixo 2.0: sealed sender built (2026-12-08)
 

@@ -128,6 +128,7 @@ import { DEMO_ACCOUNT_ID } from '../config/support';
 import {
   IMAGE_SERVER_TTL_SECONDS,
   ImageMetadataError,
+  copyVideoForReport,
   imageUri,
   keepOwnCopy,
   keepOwnFileCopy,
@@ -433,6 +434,9 @@ export function ConversationScreen({ route, navigation }: Props) {
         } else if (message?.audioBase64) {
           voiceFile = await materialiseForPlayback(`report-${message.id}`, message.audioBase64);
           evidence = { kind: 'voice', uri: voiceFile, contentType: 'audio/mp4' };
+        } else if (message?.file?.video && message.file.fileName) {
+          const uri = await copyVideoForReport(message.file.fileName);
+          evidence = { kind: 'video', uri, contentType: 'video/mp4' };
         }
       } catch (error) {
         console.warn('[ConversationScreen] could not prepare report evidence', error);
@@ -449,7 +453,9 @@ export function ConversationScreen({ route, navigation }: Props) {
             ? message.image
               ? t('conversation.reportPhotoPlaceholder')
               : message.file
-                ? t('conversation.reportFilePlaceholder', { name: message.file.name })
+                ? message.file.video
+                  ? t('conversation.reportVideoPlaceholder')
+                  : t('conversation.reportFilePlaceholder', { name: message.file.name })
                 : message.location
                   ? t('conversation.reportLocationPlaceholder')
                   : message.audioBase64
@@ -458,7 +464,12 @@ export function ConversationScreen({ route, navigation }: Props) {
             : undefined,
         });
         if (alsoBlock) await alsoBlock();
-        Alert.alert(t('conversation.reportSentTitle'), t('conversation.reportSentBody'));
+        Alert.alert(
+          t('conversation.reportSentTitle'),
+          evidence?.kind === 'video'
+            ? `${t('conversation.reportSentVideoNote')}\n\n${t('conversation.reportSentBody')}`
+            : t('conversation.reportSentBody'),
+        );
       } catch (error) {
         console.error('[ConversationScreen] failed to send report', error);
         setSendError(
@@ -589,7 +600,10 @@ export function ConversationScreen({ route, navigation }: Props) {
       const body = message.image
         ? t('conversation.reportPhotoBody')
         : message.file
-          ? t('conversation.reportFileBody')
+          ? // A video that never finished arriving has nothing to show us.
+            message.file.video && message.file.fileName
+            ? t('conversation.reportVideoBody')
+            : t('conversation.reportFileBody')
           : message.location
             ? t('conversation.reportLocationBody')
             : message.audioBase64

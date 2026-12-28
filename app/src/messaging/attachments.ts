@@ -644,6 +644,18 @@ export function imageUri(fileName: string): string {
 }
 
 /**
+ * A copy of a received video for a report to upload, since the message's own
+ * file goes with its timer and may not outlast the upload. Kept among the
+ * opened files, where nothing refers to it, so the sweep at the next start
+ * removes it if the app closes before the upload ends.
+ */
+export async function copyVideoForReport(fileName: string): Promise<string> {
+  const to = `${OPENED_DIR}report-${randomName()}.mp4`;
+  await FileSystem.copyAsync({ from: OPENED_DIR + fileName, to });
+  return to;
+}
+
+/**
  * Deletes decrypted pictures as soon as nothing refers to them.
  *
  * Messages leave the store by many routes -- their timer, the person deleting
