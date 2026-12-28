@@ -1,4 +1,4 @@
-import type { DecryptedMessage } from '../store/messagesStore';
+import type { DecryptedMessage, VideoDetails } from '../store/messagesStore';
 import type { LinkPreview } from './linkPreview';
 
 /**
@@ -16,7 +16,7 @@ export type ForwardItem =
   | { kind: 'location'; latitude: number; longitude: number; accuracyMeters?: number }
   | { kind: 'voice'; audioBase64: string; durationMs: number }
   | { kind: 'image'; fileName: string; width: number; height: number; animated?: boolean; sticker?: boolean }
-  | { kind: 'file'; fileName: string; name: string; size: number; mimeType?: string };
+  | { kind: 'file'; fileName: string; name: string; size: number; mimeType?: string; video?: VideoDetails };
 
 /**
  * What can be forwarded from this message, or null. A photo or file that is
@@ -50,6 +50,7 @@ export function forwardItemFor(message: DecryptedMessage): ForwardItem | null {
           name: message.file.name,
           size: message.file.size,
           mimeType: message.file.mimeType,
+          video: message.file.video,
         }
       : null;
   }

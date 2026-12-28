@@ -1,0 +1,12 @@
+{
+  "name": "video-prep-expo",
+  "version": "1.0.0",
+  "description": "Local Expo Module that re-encodes a video on the phone before it is sent",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

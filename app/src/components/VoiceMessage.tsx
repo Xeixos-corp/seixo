@@ -9,7 +9,7 @@ import {
   stopEarpieceRouting,
 } from '../../modules/audio-session-expo/src';
 
-function formatDuration(ms: number): string {
+export function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }

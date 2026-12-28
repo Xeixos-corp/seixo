@@ -21,6 +21,18 @@ export type Announcement = {
   body: string;
   actionLabel?: string;
   actionUrl?: string;
+  media?: AnnouncementMedia;
+};
+
+/** A picture, a silent looping animation or a video (migration 0056). */
+export type AnnouncementMedia = {
+  kind: 'image' | 'animation' | 'video';
+  url: string;
+  /** Shown until a video or animation plays. */
+  posterUrl?: string;
+  width: number;
+  height: number;
+  hasSound: boolean;
 };
 
 type Row = {
@@ -30,11 +42,37 @@ type Row = {
   /** 'ios', 'android', or null for both (migration 0044). */
   platform?: string | null;
   max_app_version?: string | null;
-  [key: string]: string | null | undefined;
+  [key: string]: string | number | boolean | null | undefined;
 };
 
 /** Our published pages only, as the table's own constraint insists. */
 const ALLOWED_PREFIX = 'https://xeixos-corp.github.io/Seixo-Legal/';
+
+/**
+ * The public bucket of the notices, on the server that already sent the text.
+ * The rows hold only file names, checked here as the table checks them, so a
+ * notice can never make every phone load something from somewhere else.
+ */
+const MEDIA_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/news/`;
+const MEDIA_NAME = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+function readMedia(row: Row, lang: string): AnnouncementMedia | undefined {
+  const kind = row.media_kind;
+  if (kind !== 'image' && kind !== 'animation' && kind !== 'video') return undefined;
+  const file = row[`media_file_${lang}`];
+  const poster = row[`media_poster_${lang}`];
+  const { media_width: width, media_height: height } = row;
+  if (typeof file !== 'string' || !MEDIA_NAME.test(file)) return undefined;
+  if (typeof width !== 'number' || typeof height !== 'number' || width <= 0 || height <= 0) return undefined;
+  return {
+    kind,
+    url: MEDIA_PREFIX + file,
+    posterUrl: typeof poster === 'string' && MEDIA_NAME.test(poster) ? MEDIA_PREFIX + poster : undefined,
+    width,
+    height,
+    hasSound: row.media_has_sound === true,
+  };
+}
 
 /** "1.16.0" against "1.15.2": negative, zero or positive, numerically. */
 export function compareVersions(a: string, b: string): number {
@@ -78,12 +116,19 @@ export async function fetchAnnouncementFeed(language: string, appVersion: string
       if (row.min_app_version && compareVersions(appVersion, row.min_app_version) < 0) continue;
       if (row.platform && row.platform !== Platform.OS) continue;
       if (row.max_app_version && compareVersions(appVersion, row.max_app_version) > 0) continue;
-      const title = row[`title_${lang}`];
-      const body = row[`body_${lang}`];
+      const text = (column: string) => {
+        const value = row[`${column}_${lang}`];
+        return typeof value === 'string' && value ? value : undefined;
+      };
+      const title = text('title');
+      const body = text('body');
       if (!title || !body) continue;
-      const url = row[`action_url_${lang}`] ?? undefined;
-      const label = row[`action_label_${lang}`] ?? undefined;
-      const safeUrl = url && url.startsWith(ALLOWED_PREFIX) ? url : undefined;
+      const url = text('action_url');
+      const label = text('action_label');
+      const media = readMedia(row, lang);
+      // The button to a page with the same video is for apps that cannot show
+      // it here; beside the video itself it would only be a second copy.
+      const safeUrl = url && url.startsWith(ALLOWED_PREFIX) && media?.kind !== 'video' ? url : undefined;
       feed.push({
         id: row.id,
         startsAt: row.starts_at,
@@ -91,6 +136,7 @@ export async function fetchAnnouncementFeed(language: string, appVersion: string
         body,
         actionLabel: safeUrl ? label : undefined,
         actionUrl: safeUrl,
+        media,
       });
     }
     return feed;

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Seixo",
     "slug": "seixo",
-    "version": "2.1.1",
+    "version": "2.2.0",
     "orientation": "portrait",
     "locales": {
       "en": "./ios-locales/en.json",
@@ -17,7 +17,7 @@
       "bundleIdentifier": "com.xeixos.seixo",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSMicrophoneUsageDescription": "Seixo uses the microphone only for voice messages and voice calls, when you record or are on a call. Your voice is encrypted on your phone before it leaves.",
+        "NSMicrophoneUsageDescription": "Seixo uses the microphone only for voice messages, voice calls and videos you record to send, when you record or are on a call. The sound is encrypted on your phone before it leaves.",
         "LSApplicationQueriesSchemes": [
           "comgooglemaps",
           "waze"
@@ -85,15 +85,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos you choose to send and, if you want them, your profile or group photo. Photos are encrypted on your phone before they leave it."
+          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos and videos you choose to send and, if you want them, your profile or group photo. Photos and videos are encrypted on your phone before they leave it."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Seixo only sees the photo you choose (to send, as a sticker, or as your profile or group photo), never your library. The image is encrypted on your phone before it leaves, without its location or other photo data.",
-          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos you choose to send and, if you want them, your profile or group photo. Photos are encrypted on your phone before they leave it.",
-          "microphonePermission": "Seixo uses the microphone only for voice messages and voice calls, when you record or are on a call. Your voice is encrypted on your phone before it leaves."
+          "photosPermission": "Seixo only sees the photo or video you choose (to send, as a sticker, or as your profile or group photo), never your library. What you choose is encrypted on your phone before it leaves, without its location or other hidden data.",
+          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos and videos you choose to send and, if you want them, your profile or group photo. Photos and videos are encrypted on your phone before they leave it.",
+          "microphonePermission": "Seixo uses the microphone only for voice messages, voice calls and videos you record to send, when you record or are on a call. The sound is encrypted on your phone before it leaves."
         }
       ],
       [
@@ -105,14 +105,14 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Seixo uses the microphone only for voice messages and voice calls, when you record or are on a call. Your voice is encrypted on your phone before it leaves."
+          "microphonePermission": "Seixo uses the microphone only for voice messages, voice calls and videos you record to send, when you record or are on a call. The sound is encrypted on your phone before it leaves."
         }
       ],
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos you choose to send and, if you want them, your profile or group photo. Photos are encrypted on your phone before they leave it.",
-          "microphonePermission": "Seixo uses the microphone only for voice messages and voice calls, when you record or are on a call. Your voice is encrypted on your phone before it leaves."
+          "cameraPermission": "Seixo uses the camera to scan a contact's QR code, to take photos and videos you choose to send and, if you want them, your profile or group photo. Photos and videos are encrypted on your phone before they leave it.",
+          "microphonePermission": "Seixo uses the microphone only for voice messages, voice calls and videos you record to send, when you record or are on a call. The sound is encrypted on your phone before it leaves."
         }
       ],
       [

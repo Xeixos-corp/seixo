@@ -180,9 +180,23 @@
     "linkCopied": "Enlace copiado.",
     "copyFailed": "No se pudo copiar.",
     "memberYou": "Tú",
-    "attachImage": "Adjuntar foto o archivo",
+    "attachImage": "Adjuntar foto, vídeo o archivo",
     "attachTitle": "Adjuntar",
     "attachCamera": "Hacer foto",
+    "attachFilm": "Grabar vídeo",
+    "videoQuote": "Vídeo",
+    "videoPlay": "Ver el vídeo",
+    "videoSendingPercent": "Enviando… {{percent}}%",
+    "videoNotSent": "No enviado",
+    "videoUnavailable": "Vídeo no disponible",
+    "videoPreparing": "Preparando el vídeo… {{percent}}%",
+    "videoPreparingHint": "Más ligero y sin la ubicación.",
+    "videoPrepareFailed": "No se pudo preparar el vídeo. No se envió nada.",
+    "videoBusy": "Espera a que el otro vídeo esté listo.",
+    "videoDuringCall": "Durante una llamada no se puede grabar vídeo.",
+    "videoLongTitle": "Vídeo de más de un minuto",
+    "videoLongBody": "Seixo envía vídeos de hasta un minuto. ¿Quieres enviar solo el primer minuto?",
+    "videoLongSend": "Enviar el primer minuto",
     "attachLibrary": "Elegir de la galería",
     "attachFile": "Elegir un archivo",
     "attachLocation": "Enviar mi ubicación",
@@ -213,6 +227,7 @@
     "fileUnavailable": "ya no está disponible",
     "fileOpen": "toca para abrir",
     "fileOpenFailed": "No se pudo abrir el archivo.",
+    "fileShare": "Compartir o guardar",
     "filePrepareFailed": "No se pudo preparar el archivo. No se envió nada.",
     "filePickFailed": "No se pudo abrir el selector de archivos.",
     "fileTooLargeTitle": "Archivo demasiado grande",
@@ -649,7 +664,6 @@
   },
   "invite": {
     "button": "Invitar a alguien",
-    "shareMessage": "¿Hablamos por Seixo? Es privado de verdad: sin número de teléfono, cifrado, y los mensajes desaparecen. Para iPhone y Android.\n{{link}}",
     "acceptTitle": "¿Empezar una conversación?",
     "acceptBody": "Alguien te invitó a hablar en Seixo. Al aceptar, la conversación se abre en ambos lados y la invitación deja de servir.",
     "acceptLater": "Ahora no",
@@ -746,6 +760,8 @@
     "welcomeTitle": "Bienvenido a Seixo",
     "welcomeBody": "Aquí están las novedades de Seixo: lo que cambia en la app y consejos para usarla. Esta conversación es solo de lectura y no envía notificaciones.",
     "footer": "Solo Seixo escribe aquí. Lo que lees en esta conversación se queda en tu teléfono.",
+    "playVideo": "Ver el vídeo",
+    "videoFailed": "No se pudo abrir. Toca para volver a intentarlo.",
     "badgeLabel": "Conversación oficial de Seixo"
   },
   "profile": {
@@ -778,12 +794,5 @@
     "drawingsBody": "Guijarros, cartas selladas y candados detrás de las conversaciones. Si prefieres un fondo liso, desactívalos en Ajustes.",
     "note": "Esto funciona con quien también tenga la versión 2.0. Con quien aún no haya actualizado, los mensajes siguen cifrados de extremo a extremo, por el camino antiguo.",
     "start": "Empezar"
-  },
-  "pioneer": {
-    "title": "Pionero de Seixo",
-    "body": "Otorgado por Seixo a quienes ayudan a que la comunidad crezca.",
-    "becameTitle": "Ahora eres Pionero de Seixo",
-    "becameBody": "Gracias por ayudar a que Seixo crezca. Tus contactos verán una pequeña piedra junto a tu nombre.",
-    "profileLine": "Eres Pionero de Seixo. Gracias por ayudar a que la comunidad crezca."
   }
 }

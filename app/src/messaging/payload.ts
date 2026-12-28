@@ -1,3 +1,4 @@
+import type { VideoDetails } from '../store/messagesStore';
 import type { LinkPreview } from './linkPreview';
 
 /**
@@ -100,6 +101,9 @@ type Encoded = {
    * of the ciphertext would otherwise be the duration of the recording --
    * telling the server "these two exchanged 47 seconds of speech at 21:14".
    * Rounding the payload up to a fixed bucket reduces that to a range.
+   *
+   * Since 2.2 everything that goes into a mailbox has it, not only voice
+   * (see paddedSize), so the size no longer tells "ok" from a long answer.
    *
    * Never read. Costs bandwidth and storage, buys back a piece of metadata.
    */
@@ -242,6 +246,13 @@ type EncodedFile = {
   m?: string;
   /** Where it is stored, for a mailbox message (see EncodedImage.o). */
   o?: string;
+  /**
+   * A video message (2.2): width, height, duration in milliseconds, and a
+   * tiny blurred preview as in EncodedImage.b. Kept inside the file rather
+   * than as a kind of its own so that builds before 2.2, which ignore it,
+   * still receive a "video.mp4" they can open.
+   */
+  v?: { w: number; h: number; d: number; b?: string };
 };
 
 type EncodedImage = {
@@ -281,6 +292,7 @@ export type FilePayload = {
   size: number;
   mimeType?: string;
   objectName?: string;
+  video?: VideoDetails;
 };
 
 /** A mailbox attachment's object name: its expiry in Unix seconds, then a random UUID. */
@@ -365,6 +377,58 @@ export type ProfilePayload = { name?: string; photoBase64?: string; updatedAt: s
  */
 const PADDING_BUCKET = 64 * 1024;
 
+/**
+ * The smallest size of anything else. Big enough that an ordinary message
+ * (up to roughly 300 characters), a reaction, a sticker and a "muted"
+ * request all come out the same, with the fields a mailbox copy carries.
+ */
+const SMALLEST_SIZE = 512;
+
+/**
+ * The size a payload is rounded up to: voice to a multiple of 64 KB as
+ * always, anything else to 512 bytes, 1 KB, 2 KB... doubling up to 64 KB and
+ * in steps of 64 KB from there. Doubling rather than one fixed step because
+ * these range from a word to a profile photo: a small step would leave
+ * hundreds of telling sizes, and a large one would make every "ok" weigh
+ * as much as a picture.
+ */
+function paddedSize(size: number, isVoice: boolean): number {
+  if (isVoice || size > PADDING_BUCKET) return Math.ceil(size / PADDING_BUCKET) * PADDING_BUCKET;
+  let target = SMALLEST_SIZE;
+  while (target < size) target *= 2;
+  return target;
+}
+
+/**
+ * Bytes, not characters: what the server sees is the size of the encrypted
+ * UTF-8, where an accent takes two and an emoji four. Counting characters
+ * would let the size still say how many of those a message has.
+ */
+function utf8Size(text: string): number {
+  let size = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) size += 1;
+    else if (code < 0x800) size += 2;
+    else if (code >= 0xd800 && code < 0xdc00 && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+      size += 4;
+      i += 1;
+    } else size += 3;
+  }
+  return size;
+}
+
+/** Serialises with exactly the padding that reaches the next size. Any earlier padding is replaced. */
+function stringifyPadded(encoded: Encoded): string {
+  const { p: _earlier, ...fields } = encoded;
+  const bare = JSON.stringify({ ...fields, p: '' });
+  const size = utf8Size(bare);
+  const fill = paddedSize(size, typeof encoded.a === 'string') - size;
+  // The empty padding is the last field, so filling it in place spares
+  // serialising a recording a second time.
+  return `${bare.slice(0, -2)}${'0'.repeat(fill)}"}`;
+}
+
 export function encodePayload(payload: MessagePayload): string {
   if (
     !payload.replyToId &&
@@ -417,6 +481,12 @@ export function encodePayload(payload: MessagePayload): string {
       s: payload.file.size,
       m: payload.file.mimeType,
       o: payload.file.objectName,
+      v: payload.file.video && {
+        w: payload.file.video.width,
+        h: payload.file.video.height,
+        d: payload.file.video.durationMs,
+        b: payload.file.video.previewBase64,
+      },
     };
   }
 
@@ -463,13 +533,7 @@ export function encodePayload(payload: MessagePayload): string {
   if (!payload.audioBase64) return JSON.stringify(encoded);
 
   encoded.a = payload.audioBase64;
-  const unpadded = JSON.stringify(encoded);
-  const target = Math.ceil(unpadded.length / PADDING_BUCKET) * PADDING_BUCKET;
-  // The padding field costs a few characters of its own, so the fill is
-  // measured against the string that will actually be produced.
-  const overhead = JSON.stringify({ ...encoded, p: '' }).length;
-  const fill = Math.max(0, target - overhead);
-  return JSON.stringify({ ...encoded, p: '0'.repeat(fill) });
+  return stringifyPadded(encoded);
 }
 
 /** 16 bytes in base64: 22 characters and the padding. */
@@ -482,9 +546,11 @@ export const ACCESS_KEY_SHAPE = /^[A-Za-z0-9+/]{21}[AQgw]==$/;
  * in the app hands over a finished string, and only the transport knows
  * which path the message will take.
  *
- * A voice message is padded to a fixed bucket so its size does not tell its
- * length; the padding is shortened by exactly what the fields add, so the
- * bucket holds.
+ * This is also where the size is rounded (paddedSize), after the fields, so
+ * that they count too: a group copy and a copy without the key come out the
+ * same size as any other. Old builds with a mailbox (2.0, 2.1) skip the
+ * padding field like any they do not know. The old conversation path does
+ * not come through here and stays as it was: it goes away with release B.
  */
 export function withMailboxFields(
   raw: string,
@@ -505,11 +571,7 @@ export function withMailboxFields(
   if (fields.accessKey) extended.y = fields.accessKey;
   if (fields.groupId) extended.c = fields.groupId;
   if (fields.sharedMessageId) extended.u = fields.sharedMessageId;
-  if (typeof extended.p === 'string') {
-    const excess = JSON.stringify(extended).length - raw.length;
-    if (excess > 0 && extended.p.length >= excess) extended.p = extended.p.slice(excess);
-  }
-  return JSON.stringify(extended);
+  return stringifyPadded(extended);
 }
 
 /** The group id and shared message id of a mailbox copy, without decoding the rest. */
@@ -613,6 +675,25 @@ function decodeFile(raw: unknown): FilePayload | undefined {
     size: file.s,
     mimeType: typeof file.m === 'string' ? file.m : undefined,
     objectName: typeof file.o === 'string' && MAILBOX_OBJECT_NAME.test(file.o) ? file.o : undefined,
+    video: decodeVideo(file.v),
+  };
+}
+
+/**
+ * Half-formed details leave an ordinary file, which can still be opened. The
+ * sides are bounded because they decide the size of the bubble, and the
+ * preview because it is drawn without asking.
+ */
+function decodeVideo(raw: unknown): VideoDetails | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { w, h, d, b } = raw as Record<string, unknown>;
+  const side = (value: unknown): value is number => typeof value === 'number' && value >= 1 && value <= 8192;
+  if (!side(w) || !side(h) || typeof d !== 'number' || !(d >= 0 && d <= 3_600_000)) return undefined;
+  return {
+    width: w,
+    height: h,
+    durationMs: d,
+    previewBase64: typeof b === 'string' && b.length <= 8_000 && /^[A-Za-z0-9+/=]+$/.test(b) ? b : undefined,
   };
 }
 

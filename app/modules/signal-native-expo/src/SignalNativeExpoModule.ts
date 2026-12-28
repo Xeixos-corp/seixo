@@ -61,6 +61,8 @@ declare class SignalNativeExpoModule extends NativeModule<{}> {
   // the bytes. React Native has no usable Blob, and routing a photo through a
   // base64 string would cost memory and time for nothing.
   sealAttachmentFile(inputUri: string): Promise<SealedAttachmentFile>;
+  /** Removes a video's metadata in place, or rejects. Returns its size. */
+  cleanVideoFile(uri: string): Promise<number>;
   openAttachmentFile(sealedUri: string, keyBase64: string): Promise<string>;
   /** As openAttachmentFile, for a file: written under its own (sanitised) name. */
   openAttachmentFileNamed(sealedUri: string, keyBase64: string, fileName: string): Promise<string>;

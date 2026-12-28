@@ -1,9 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  Ellipse,
+  G,
+  Image as SvgImage,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import { useAppTheme } from '../theme/ThemeProvider';
+import { PEBBLE_OUTLINE } from './SplashOverlay';
 
-/** The app icon's pebble, whole, on grey, for a round avatar. */
-export const SEIXO_AVATAR = require('../../assets/seixo-avatar.png');
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 const RING_BLUE = '#378ADD';
 const RING_TERRACOTTA = '#CC785C';
@@ -40,12 +53,13 @@ export function SeixoAvatar({ size, unread }: Props) {
 
   useEffect(() => {
     if (reduceMotion) return;
+    // Not the native driver: it moves views, and this moves inside a drawing.
     glint.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(2500),
-        Animated.timing(glint, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(glint, { toValue: 0, duration: 0, useNativeDriver: true }),
+        Animated.timing(glint, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        Animated.timing(glint, { toValue: 0, duration: 0, useNativeDriver: false }),
         Animated.delay(3500),
       ]),
     );
@@ -54,7 +68,6 @@ export function SeixoAvatar({ size, unread }: Props) {
   }, [reduceMotion, glint]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const glintX = glint.interpolate({ inputRange: [0, 1], outputRange: [-size, size] });
 
   return (
     <View style={{ width: outer, height: outer, alignItems: 'center', justifyContent: 'center' }}>
@@ -71,27 +84,51 @@ export function SeixoAvatar({ size, unread }: Props) {
           </Svg>
         </Animated.View>
       ) : null}
-      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}>
-        <Image source={SEIXO_AVATAR} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
-        {reduceMotion ? null : (
-          <Animated.View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { transform: [{ translateX: glintX }, { rotate: '20deg' }] }]}
-          >
-            <Svg width={size} height={size}>
-              <Defs>
-                <LinearGradient id="seixoGlint" x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0.3" stopColor="#FFFFFF" stopOpacity={0} />
-                  <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.55} />
-                  <Stop offset="0.7" stopColor="#FFFFFF" stopOpacity={0} />
-                </LinearGradient>
-              </Defs>
-              <Rect x={0} y={-size / 2} width={size} height={size * 2} fill="url(#seixoGlint)" />
-            </Svg>
-          </Animated.View>
-        )}
-      </View>
+      <SeixoStone size={size} glint={reduceMotion ? undefined : glint} />
     </View>
+  );
+}
+
+/**
+ * The app icon's stone by itself, with nothing behind it (Bruno, 2026-12-28:
+ * the grey disc it used to sit on read as a photo still missing). Drawn in
+ * the launch picture's own pixels, so its outline fits as it does there.
+ */
+export function SeixoStone({ size, glint }: { size: number; glint?: Animated.Value }) {
+  const dark = useAppTheme().colorScheme === 'dark';
+  return (
+    <Svg width={size} height={size} viewBox="-30 -77 916 916">
+      <Defs>
+        <ClipPath id="seixoStone">
+          <Path d={PEBBLE_OUTLINE} />
+        </ClipPath>
+        <RadialGradient id="seixoShadow" cx="0.5" cy="0.5" rx="0.5" ry="0.5">
+          <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.5 : 0.3} />
+          <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id="seixoGlint" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.5} />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Ellipse cx={450} cy={762} rx={340} ry={62} fill="url(#seixoShadow)" />
+      <SvgImage href={require('../../assets/seixo-stone.png')} width={856} height={762} />
+      {/* A black stone on a dark screen needs its edge drawn to be seen. */}
+      {dark ? <Path d={PEBBLE_OUTLINE} fill="none" stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={14} /> : null}
+      {glint ? (
+        <G clipPath="url(#seixoStone)">
+          <AnimatedRect
+            x={glint.interpolate({ inputRange: [0, 1], outputRange: [-520, 1300] })}
+            y={-200}
+            width={300}
+            height={1162}
+            fill="url(#seixoGlint)"
+            transform="skewX(-22)"
+          />
+        </G>
+      ) : null}
+    </Svg>
   );
 }
 

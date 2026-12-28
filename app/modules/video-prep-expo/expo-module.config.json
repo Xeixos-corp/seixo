@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["VideoPrepExpoModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.videoprep.VideoPrepExpoModule"]
+  }
+}

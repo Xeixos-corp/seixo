@@ -180,9 +180,23 @@
     "linkCopied": "Link copied.",
     "copyFailed": "Could not copy.",
     "memberYou": "You",
-    "attachImage": "Attach a photo or file",
+    "attachImage": "Attach a photo, video or file",
     "attachTitle": "Attach",
     "attachCamera": "Take photo",
+    "attachFilm": "Record video",
+    "videoQuote": "Video",
+    "videoPlay": "Watch the video",
+    "videoSendingPercent": "Sending… {{percent}}%",
+    "videoNotSent": "Not sent",
+    "videoUnavailable": "Video unavailable",
+    "videoPreparing": "Preparing the video… {{percent}}%",
+    "videoPreparingHint": "Made smaller, and without its location.",
+    "videoPrepareFailed": "Could not prepare the video. Nothing was sent.",
+    "videoBusy": "Wait for the other video to be ready.",
+    "videoDuringCall": "A video cannot be recorded during a call.",
+    "videoLongTitle": "Video longer than a minute",
+    "videoLongBody": "Seixo sends videos of up to a minute. Send only the first minute?",
+    "videoLongSend": "Send the first minute",
     "attachLibrary": "Choose from library",
     "attachFile": "Choose a file",
     "attachLocation": "Send my location",
@@ -213,6 +227,7 @@
     "fileUnavailable": "no longer available",
     "fileOpen": "tap to open",
     "fileOpenFailed": "Could not open the file.",
+    "fileShare": "Share or save",
     "filePrepareFailed": "Could not prepare the file. Nothing was sent.",
     "filePickFailed": "Could not open the file picker.",
     "fileTooLargeTitle": "File too large",
@@ -649,7 +664,6 @@
   },
   "invite": {
     "button": "Invite someone",
-    "shareMessage": "Shall we talk on Seixo? It's truly private: no phone number, encrypted, and messages disappear. For iPhone and Android.\n{{link}}",
     "acceptTitle": "Start a conversation?",
     "acceptBody": "Someone invited you to talk on Seixo. If you accept, the conversation opens on both sides and the invite stops working.",
     "acceptLater": "Not now",
@@ -746,6 +760,8 @@
     "welcomeTitle": "Welcome to Seixo",
     "welcomeBody": "Seixo's news lives here: what changes in the app and tips for using it. This conversation is read-only and never notifies you.",
     "footer": "Only Seixo writes here. What you read in this conversation stays on your phone.",
+    "playVideo": "Play the video",
+    "videoFailed": "Could not open it. Tap to try again.",
     "badgeLabel": "Official Seixo conversation"
   },
   "profile": {
@@ -778,12 +794,5 @@
     "drawingsBody": "Pebbles, sealed letters and padlocks behind your conversations. If you prefer a plain background, turn them off in Settings.",
     "note": "This works with people who also have version 2.0. With those who have not updated yet, messages are still end-to-end encrypted, on the old route.",
     "start": "Get started"
-  },
-  "pioneer": {
-    "title": "Seixo Pioneer",
-    "body": "Given by Seixo to people who help the community grow.",
-    "becameTitle": "You are now a Seixo Pioneer",
-    "becameBody": "Thank you for helping Seixo grow. Your contacts will now see a small stone beside your name.",
-    "profileLine": "You are a Seixo Pioneer. Thank you for helping the community grow."
   }
 }

@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { withRenewalRetry } from './renewalFetch';
 
 // Points at a Supabase Cloud project during development (see app/.env.example).
 // Swap to the self-hosted stack in /supabase before launch — same schema,
@@ -50,6 +51,8 @@ export const SUPABASE_URL: string = supabaseUrl;
 export const SUPABASE_ANON_KEY: string = supabaseAnonKey;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  // Wrapped in a function so the global is looked up at each call, as the library does.
+  global: { fetch: withRenewalRetry((input, init) => fetch(input, init)) },
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,

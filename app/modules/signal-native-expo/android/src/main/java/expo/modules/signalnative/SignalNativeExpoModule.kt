@@ -18,6 +18,7 @@ import uniffi.signal_native.encryptBackup
 import uniffi.signal_native.generateRecoveryPhrase
 import uniffi.signal_native.isValidRecoveryPhrase
 import uniffi.signal_native.restoreIdentity
+import uniffi.signal_native.cleanVideo
 import uniffi.signal_native.openAttachment
 import uniffi.signal_native.sealAttachment
 import uniffi.signal_native.senderCertificateInfo
@@ -125,6 +126,15 @@ class SignalNativeExpoModule : Module() {
         "keyBase64" to Base64.encodeToString(result.key, Base64.NO_WRAP),
         "size" to result.sealed.size,
       )
+    }
+
+    // Takes where, when and with what a video was filmed out of the file, in
+    // place, or refuses it -- see packages/signal-native/rust/src/video.rs.
+    AsyncFunction("cleanVideoFile") { uri: String ->
+      val file = attachmentFile(uri)
+      val clean = cleanVideo(file.readBytes())
+      file.writeBytes(clean)
+      clean.size
     }
 
     AsyncFunction("openAttachmentFile") { sealedUri: String, keyBase64: String ->

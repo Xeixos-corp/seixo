@@ -10,7 +10,6 @@ import type { DecryptedMessage } from '../store/messagesStore';
 import { usePrivacyPreferencesStore } from '../store/privacyPreferencesStore';
 import { isObjectionable } from '../messaging/contentFilter';
 import { lastVisibleMessage } from '../messaging/lastMessage';
-import { PioneerStone } from './PioneerStone';
 import { callNoticeText } from '../calls/callNotice';
 
 type Props = {
@@ -95,7 +94,9 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
           ? t('conversation.stickerLabel')
           : t('conversationList.imagePreview')
       : last.file
-      ? last.file.name
+      ? last.file.video
+        ? t('conversation.videoQuote')
+        : last.file.name
       : isLocation
       ? t('conversation.locationTitle')
       : last.sticker
@@ -158,7 +159,6 @@ export function ConversationRow({ conversation, messages, unread, onPress, onLon
           >
             {name}
           </Text>
-          {conversation.isGroup ? null : <PioneerStone userId={conversation.peerUserId} size={14} />}
           {isMuted ? (
             <BellOffIcon size={14} color={colors.textSecondary} />
           ) : null}

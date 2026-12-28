@@ -26,7 +26,7 @@ export async function pickProfilePhoto(
   /** 384 for a group's photo: it goes once per member in one message. */
   side: number = SIDE,
 ): Promise<ProfilePhotoResult> {
-  const picked = await pickImage(source, true);
+  const picked = await pickImage(source, { square: true });
   if (picked.kind !== 'picked') return picked;
   try {
     const side = Math.min(picked.width, picked.height);

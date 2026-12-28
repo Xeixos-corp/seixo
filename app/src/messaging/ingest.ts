@@ -372,6 +372,7 @@ export function applyDecryptedMessage(
             name: file.name,
             size: file.size,
             mimeType: file.mimeType,
+            video: file.video,
           }
         : undefined,
       location,

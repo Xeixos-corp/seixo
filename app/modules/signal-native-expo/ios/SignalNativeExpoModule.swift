@@ -113,6 +113,15 @@ public class SignalNativeExpoModule: Module {
       ]
     }
 
+    // Takes where, when and with what a video was filmed out of the file, in
+    // place, or refuses it -- see packages/signal-native/rust/src/video.rs.
+    AsyncFunction("cleanVideoFile") { (uri: String) -> Int in
+      let url = try Self.fileURL(uri)
+      let clean = try cleanVideo(video: try Data(contentsOf: url))
+      try clean.write(to: url, options: [.atomic])
+      return clean.count
+    }
+
     AsyncFunction("openAttachmentFile") { (sealedUri: String, keyBase64: String) -> String in
       guard let key = Data(base64Encoded: keyBase64) else {
         throw SignalNativeExpoError.invalidEnvelope

@@ -15,8 +15,8 @@ type Props = {
 /**
  * A file in the conversation: its name, its size and what can be done with it.
  *
- * Pressing it opens the system's share sheet, from which it can be previewed
- * or opened in another app. Until it is on this phone it says why it cannot
+ * Pressing it shows the file; saving it or passing it on is in the message's
+ * menu. Until it is on this phone it says why it cannot
  * be opened yet, rather than looking pressable and doing nothing.
  */
 export function FileMessage({ file, tint, onOpen, onLongPress }: Props) {

@@ -29,6 +29,16 @@ import { rememberPeerAccessKey } from './peerAccessKeys';
  */
 export const INVITE_BASE_URL = 'https://xeixos-corp.github.io/c/#';
 
+/**
+ * What goes out with an invite link. English for everyone, and not in the
+ * locale files on purpose (Bruno, 2026-12-22): only the sender's language is
+ * known here, so a Portuguese phone was inviting Spanish speakers in
+ * Portuguese. The page behind the link uses the reader's own language.
+ */
+export function inviteMessage(link: string): string {
+  return `Let's talk on Seixo: ${link}`;
+}
+
 const CODES_KEY = 'invites.codes.v1';
 
 /**

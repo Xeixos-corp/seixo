@@ -6,8 +6,6 @@
   "dependencies": {
     "@config-plugins/react-native-webrtc": "10.0.0",
     "@expo/metro-runtime": "~4.0.1",
-    "@noble/curves": "1.9.7",
-    "@noble/hashes": "1.8.2",
     "@opentelemetry/api": "^1.9.1",
     "@react-native-async-storage/async-storage": "1.23.1",
     "@react-navigation/native": "^7.3.14",
@@ -41,6 +39,7 @@
     "expo-splash-screen": "~0.29.24",
     "expo-status-bar": "~2.0.1",
     "expo-system-ui": "~4.0.9",
+    "expo-video": "~2.0.6",
     "i18next": "^26.3.6",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -54,6 +53,7 @@
     "react-native-web": "~0.19.13",
     "react-native-webrtc": "124.0.8",
     "signal-native-expo": "file:./modules/signal-native-expo",
+    "video-prep-expo": "file:./modules/video-prep-expo",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

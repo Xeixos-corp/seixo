@@ -49,18 +49,19 @@ const MAGIC: &[u8] = b"SEIXOIMG1";
 /// enough that a typical photo does not grow by more than a small fraction.
 const PAD_UNIT: usize = 64 * 1024;
 
-/// The largest file the app offers to send: 10 MiB. Chosen for the cost that
-/// matters, which is not storage (everything is gone within a day) but
-/// download traffic, paid once per recipient. A photo, re-encoded to 1600
-/// pixels, is far below it.
-pub const MAX_FILE_BYTES: usize = 10 * 1024 * 1024;
+/// The largest attachment of any kind: 25 MiB, for a video of up to a minute.
+/// Chosen for the cost that matters, which is not storage (everything is gone
+/// within a day) but download traffic, paid once per recipient. A photo,
+/// re-encoded to 1600 pixels, is far below it, and the app itself stops other
+/// files at 10 MiB (MAX_FILE_BYTES in app/src/messaging/attachments.ts).
+pub const MAX_VIDEO_BYTES: usize = 25 * 1024 * 1024;
 
-/// The smallest whole number of units that holds the largest file and its
-/// length prefix: 161. The storage bucket allows one unit more than that
-/// sealed (migration 0035), so this, not the bucket, is the limit anyone
+/// The smallest whole number of units that holds the largest video and its
+/// length prefix: 401. The storage bucket allows one unit more than that
+/// sealed (migration 0057), so this, not the bucket, is the limit anyone
 /// meets, and it fails on the phone with a reason rather than as an
 /// unexplained upload error.
-const MAX_PADDED: usize = (MAX_FILE_BYTES + LENGTH_PREFIX).div_ceil(PAD_UNIT) * PAD_UNIT;
+const MAX_PADDED: usize = (MAX_VIDEO_BYTES + LENGTH_PREFIX).div_ceil(PAD_UNIT) * PAD_UNIT;
 pub const MAX_ATTACHMENT_BYTES: usize = MAX_PADDED - LENGTH_PREFIX;
 
 /// A sealed image and the key that opens it.
@@ -209,15 +210,15 @@ mod tests {
 
     #[test]
     fn largest_attachment_still_fits_the_bucket() {
-        // migration 0035: file_size_limit = 162 units of 64 KiB.
+        // migration 0057: file_size_limit = 402 units of 64 KiB.
         let sealed = seal_attachment(bytes(MAX_ATTACHMENT_BYTES)).unwrap().sealed;
-        assert!(sealed.len() <= 162 * PAD_UNIT, "sealed {} bytes", sealed.len());
+        assert!(sealed.len() <= 402 * PAD_UNIT, "sealed {} bytes", sealed.len());
     }
 
     #[test]
-    fn a_ten_megabyte_file_is_accepted() {
-        assert!(MAX_ATTACHMENT_BYTES >= MAX_FILE_BYTES);
-        let original = bytes(MAX_FILE_BYTES);
+    fn the_largest_video_is_accepted() {
+        assert!(MAX_ATTACHMENT_BYTES >= MAX_VIDEO_BYTES);
+        let original = bytes(MAX_VIDEO_BYTES);
         let sealed = seal_attachment(original.clone()).expect("seal");
         assert_eq!(open_attachment(sealed.key, sealed.sealed).expect("open"), original);
     }

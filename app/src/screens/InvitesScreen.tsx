@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Tex
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
-import { cancelInvite, listMyInvites, shareableInviteLink, type MyInvite } from '../transport/invites';
+import { cancelInvite, inviteMessage, listMyInvites, shareableInviteLink, type MyInvite } from '../transport/invites';
 
 /**
  * The invites this account made: open, used or expired.
@@ -108,7 +108,7 @@ export function InvitesScreen() {
                       <Pressable
                         onPress={() =>
                           void shareableInviteLink(invite.code as string).then((link) =>
-                            Share.share({ message: t('invite.shareMessage', { link }) }),
+                            Share.share({ message: inviteMessage(link) }),
                           )
                         }
                         hitSlop={6}

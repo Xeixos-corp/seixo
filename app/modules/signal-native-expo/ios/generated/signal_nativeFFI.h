@@ -331,6 +331,11 @@ RustBuffer uniffi_signal_native_fn_method_signaldevice_sealed_decrypt(void*_Nonn
 RustBuffer uniffi_signal_native_fn_method_signaldevice_sealed_encrypt(void*_Nonnull ptr, RustBuffer remote_user_id, uint32_t remote_device_id, RustBuffer plaintext, RustBuffer sender_certificate_base64, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_FN_FUNC_CLEAN_VIDEO
+#define UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_FN_FUNC_CLEAN_VIDEO
+RustBuffer uniffi_signal_native_fn_func_clean_video(RustBuffer video, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_FN_FUNC_DECRYPT_BACKUP
 #define UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_FN_FUNC_DECRYPT_BACKUP
 RustBuffer uniffi_signal_native_fn_func_decrypt_backup(RustBuffer phrase, RustBuffer blob, RustCallStatus *_Nonnull out_status
@@ -655,6 +660,12 @@ void ffi_signal_native_rust_future_free_void(uint64_t handle
 #ifndef UNIFFI_FFIDEF_FFI_SIGNAL_NATIVE_RUST_FUTURE_COMPLETE_VOID
 #define UNIFFI_FFIDEF_FFI_SIGNAL_NATIVE_RUST_FUTURE_COMPLETE_VOID
 void ffi_signal_native_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_CHECKSUM_FUNC_CLEAN_VIDEO
+#define UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_CHECKSUM_FUNC_CLEAN_VIDEO
+uint16_t uniffi_signal_native_checksum_func_clean_video(void
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SIGNAL_NATIVE_CHECKSUM_FUNC_DECRYPT_BACKUP

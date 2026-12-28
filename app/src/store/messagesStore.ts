@@ -33,8 +33,16 @@ export type StoredImage = {
   state?: 'uploading' | 'failed' | 'unavailable';
 };
 
+export type VideoDetails = {
+  width: number;
+  height: number;
+  durationMs: number;
+  /** A few hundred bytes of JPEG, drawn blurred until the video is here. */
+  previewBase64?: string;
+};
+
 /**
- * A file sent or received: a PDF, a spreadsheet, a document.
+ * A file sent or received: a PDF, a spreadsheet, a document, or a video.
  *
  * Fetched as soon as it arrives, like a picture, and for the same reason: the
  * server keeps it for a day at most, and a file someone only opens the next
@@ -47,6 +55,8 @@ export type StoredFile = {
   /** Real size in bytes, before padding. */
   size: number;
   mimeType?: string;
+  /** Present when the file is a video sent as one (2.2): drawn and played here. */
+  video?: VideoDetails;
   /** What opens the stored object. Dropped once the file is on disk. */
   keyBase64?: string;
   /** As for images: the stored object's name when it is not the message's id. */

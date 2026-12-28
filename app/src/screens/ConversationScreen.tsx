@@ -75,7 +75,6 @@ import {
 import { VoiceMessage } from '../components/VoiceMessage';
 import { ImageMessage } from '../components/ImageMessage';
 import { GroupSenderFace, GROUP_FACE_SIZE } from '../components/GroupSenderFace';
-import { PioneerStone } from '../components/PioneerStone';
 import {
   MoreIcon,
   PaperclipIcon,
@@ -86,6 +85,7 @@ import {
   PeopleIcon,
   SmileIcon,
   ReplyIcon,
+  ShareIcon,
   ForwardIcon,
   SelectIcon,
   CopyIcon,
@@ -97,6 +97,7 @@ import {
 import { MessageMenu, type MessageMenuAnchor, type MessageMenuItem } from '../components/MessageMenu';
 import { forwardItemFor, type ForwardItem } from '../messaging/forward';
 import { startCall, useCallStore } from '../calls/callManager';
+import { useAppLockStore } from '../store/appLockStore';
 import { useContactNamesStore, personName, namePerson } from '../store/contactNamesStore';
 import { avatarColorFor, initialsFor } from '../theme/avatarColors';
 import { showActionSheet } from '../components/actionSheet';
@@ -108,6 +109,10 @@ import { CALLS_SUPPORTED } from '../calls/support';
 import { hapticLight, hapticSelection, hapticStart, hapticSuccess, hapticWarning } from '../ui/haptics';
 import { callNoticeText } from '../calls/callNotice';
 import { FileMessage } from '../components/FileMessage';
+import { VideoMessage } from '../components/VideoMessage';
+import { useTransferStore } from '../store/transferStore';
+import { cancelCompression, videoIsAvailable } from '../../modules/video-prep-expo/src';
+import { closeFile } from '../../modules/file-viewer-expo/src';
 import { LocationMessage } from '../components/LocationMessage';
 import {
   availableMapApps,
@@ -127,10 +132,14 @@ import {
   keepOwnCopy,
   keepOwnFileCopy,
   openFile,
+  shareFile,
   pickFile,
   pickImage,
   prepareImage,
   prepareGif,
+  prepareVideo,
+  videoSeconds,
+  MAX_VIDEO_SECONDS,
   GifTooLargeError,
   sealImage,
   uploadSealed,
@@ -183,6 +192,7 @@ function quotePreview(message: DecryptedMessage | undefined, t: TFunction): stri
   if (!message) return t('conversation.quoteUnavailable');
   if (message.audioBase64) return t('conversation.voiceMessage');
   if (message.image) return t('conversation.imageQuote');
+  if (message.file?.video) return t('conversation.videoQuote');
   if (message.file) return t('conversation.fileQuote', { name: message.file.name });
   if (message.location) return t('conversation.locationTitle');
   return message.plaintext;
@@ -734,15 +744,11 @@ export function ConversationScreen({ route, navigation }: Props) {
           <Text style={[styles.headerName, { color: colors.textPrimary }]} numberOfLines={1}>
             {conversationName}
           </Text>
-          {!isGroup && sealOnTitle ? <PioneerStone userId={peerUserId} size={14} /> : null}
           {sealOnTitle ? sealButton : null}
         </View>
       ),
       headerRight: () => (
         <View style={styles.headerButtons}>
-          {/* Android draws only the plain title (see sealOnTitle), so the
-              stone joins the buttons there. */}
-          {!isGroup && !sealOnTitle ? <PioneerStone userId={peerUserId} size={18} /> : null}
           {sealOnTitle ? null : sealButton}
           {/* Calls are one to one. */}
           {!isGroup && CALLS_SUPPORTED ? (
@@ -840,6 +846,12 @@ export function ConversationScreen({ route, navigation }: Props) {
   // all. "I don't know whether that sent" is about the worst state a
   // messenger can leave someone in.
   const [sendError, setSendError] = useState<string | null>(null);
+  /** How far a video being made ready has got, from 0 to 1; null when none is. */
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const preparingVideo = useRef(false);
+  /** The message whose file was last opened on screen. */
+  const openedFileMessage = useRef<string | null>(null);
+  const onScreen = useRef(true);
   // Says a copy happened. iOS gives no feedback of its own for the clipboard,
   // and a silent menu item leaves you wondering whether it worked.
   const [notice, setNotice] = useState<string | null>(null);
@@ -1368,7 +1380,7 @@ export function ConversationScreen({ route, navigation }: Props) {
         return;
       }
 
-      const shown = { name: picked.name, size: picked.size, mimeType: picked.mimeType, fileName };
+      const shown = { name: picked.name, size: picked.size, mimeType: picked.mimeType, video: picked.video, fileName };
       const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       addMessage(channelId, {
         id: localId,
@@ -1385,12 +1397,16 @@ export function ConversationScreen({ route, navigation }: Props) {
       const objectName = await mailboxObjectNameFor(ttlSeconds);
       if (objectName) {
         try {
-          await uploadSealed(objectName, sealed.sealedUri);
+          await uploadSealed(objectName, sealed.sealedUri, (progress) =>
+            useTransferStore.getState().report(localId, progress),
+          );
         } catch (error) {
           console.error('[ConversationScreen] failed to upload file', error);
           setMessageStatus(channelId, localId, 'failed');
           updateMessageFile(channelId, localId, { state: 'failed' });
           return;
+        } finally {
+          useTransferStore.getState().done(localId);
         }
       }
 
@@ -1407,6 +1423,7 @@ export function ConversationScreen({ route, navigation }: Props) {
               name: picked.name,
               size: picked.size,
               mimeType: picked.mimeType,
+              video: picked.video,
               objectName,
             },
             localTtlSeconds: ttlSeconds,
@@ -1436,11 +1453,15 @@ export function ConversationScreen({ route, navigation }: Props) {
       if (objectName) return;
 
       try {
-        await uploadSealed(messageId, sealed.sealedUri);
+        await uploadSealed(messageId, sealed.sealedUri, (progress) =>
+          useTransferStore.getState().report(messageId, progress),
+        );
         updateMessageFile(channelId, messageId, { state: undefined });
       } catch (error) {
         console.error('[ConversationScreen] failed to upload file', error);
         updateMessageFile(channelId, messageId, { state: 'failed' });
+      } finally {
+        useTransferStore.getState().done(messageId);
       }
     },
     [
@@ -1690,14 +1711,105 @@ export function ConversationScreen({ route, navigation }: Props) {
     [copyToClipboard, t],
   );
 
-  /** Takes a photo, or lets the person choose one, and sends it. */
+  /**
+   * Makes a picked video ready and sends it. No warning first, unlike other
+   * files: like a photo, it is cleaned of what it says about its owner.
+   */
+  const sendPickedVideo = useCallback(
+    async (uri: string) => {
+      const discard = () => void FileSystem.deleteAsync(uri, { idempotent: true });
+      if (preparingVideo.current) {
+        discard();
+        setSendError(t('conversation.videoBusy'));
+        return;
+      }
+      preparingVideo.current = true;
+      try {
+        // A little grace: a minute filmed is often a minute and a few frames.
+        if ((await videoSeconds(uri)) > MAX_VIDEO_SECONDS + 1) {
+          const cut = await new Promise<boolean>((resolve) =>
+            Alert.alert(
+              t('conversation.videoLongTitle'),
+              t('conversation.videoLongBody'),
+              [
+                { text: t('conversation.cancel'), style: 'cancel', onPress: () => resolve(false) },
+                { text: t('conversation.videoLongSend'), onPress: () => resolve(true) },
+              ],
+              { cancelable: true, onDismiss: () => resolve(false) },
+            ),
+          );
+          if (!cut) {
+            discard();
+            return;
+          }
+        }
+        setVideoProgress(0);
+        const video = await prepareVideo(uri, setVideoProgress);
+        setVideoProgress(null);
+        // Left meanwhile: nobody is there to see it go, so it does not.
+        if (!onScreen.current) {
+          await FileSystem.deleteAsync(video.uri, { idempotent: true });
+          return;
+        }
+        // Not waited for: another video may be prepared while this one goes up.
+        void sendPickedFile(video);
+      } catch (error) {
+        discard();
+        if ((error as { code?: string }).code !== 'ERR_VIDEO_CANCELLED') {
+          console.error('[ConversationScreen] could not prepare the video', error);
+          setSendError(t('conversation.videoPrepareFailed'));
+        }
+      } finally {
+        preparingVideo.current = false;
+        setVideoProgress(null);
+      }
+    },
+    [sendPickedFile, t],
+  );
+
+  // A file on screen goes when its message does, and makes way for a call,
+  // whose screen would otherwise be hidden behind it.
+  useEffect(() => {
+    const id = openedFileMessage.current;
+    if (id === null || messages.some((message) => message.id === id)) return;
+    openedFileMessage.current = null;
+    closeFile();
+  }, [messages]);
+  useEffect(() => {
+    const stop = useCallStore.subscribe((now, before) => {
+      if (now.phase !== 'idle' && before.phase === 'idle') closeFile();
+    });
+    return () => {
+      stop();
+      if (openedFileMessage.current !== null) closeFile();
+    };
+  }, []);
+
+  // Leaving the conversation gives up a video still being prepared.
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+      if (preparingVideo.current) cancelCompression();
+    };
+  }, []);
+
+  /** Takes a photo or films, or lets the person choose either, and sends it. */
   const sendImage = useCallback(
-    async (source: 'camera' | 'library') => {
+    async (source: 'camera' | 'film' | 'library') => {
       setSendError(null);
+      // The camera would take the microphone from the call.
+      if (source === 'film' && useCallStore.getState().phase !== 'idle') {
+        setSendError(t('conversation.videoDuringCall'));
+        return;
+      }
 
       let picked: Awaited<ReturnType<typeof pickImage>>;
       try {
-        picked = await pickImage(source);
+        picked =
+          source === 'film'
+            ? await pickImage('camera', { video: true })
+            : await pickImage(source, { video: source === 'library' });
       } catch (error) {
         console.error('[ConversationScreen] could not open the picker', error);
         setSendError(t('conversation.imagePickFailed'));
@@ -1717,9 +1829,13 @@ export function ConversationScreen({ route, navigation }: Props) {
         }
         return;
       }
+      if (picked.kind === 'pickedVideo') {
+        await sendPickedVideo(picked.uri);
+        return;
+      }
       await sendPickedImage(picked);
     },
-    [sendPickedImage, t],
+    [sendPickedImage, sendPickedVideo, t],
   );
 
   const sendSharedImage = useCallback(() => {
@@ -1735,6 +1851,7 @@ export function ConversationScreen({ route, navigation }: Props) {
   const chooseImageSource = useCallback(() => {
     showMenu(t('conversation.attachTitle'), undefined, [
       { text: t('conversation.attachCamera'), onPress: () => void sendImage('camera') },
+      ...(videoIsAvailable ? [{ text: t('conversation.attachFilm'), onPress: () => void sendImage('film') }] : []),
       { text: t('conversation.attachLibrary'), onPress: () => void sendImage('library') },
       { text: t('conversation.attachFile'), onPress: () => void sendFile() },
       { text: t('conversation.attachLocation'), onPress: () => void sendLocation() },
@@ -2411,6 +2528,22 @@ export function ConversationScreen({ route, navigation }: Props) {
           }),
       });
     }
+    // Only plain files: photos and video messages have no way out on purpose.
+    if (message.file?.fileName && !message.file.video && message.file.state !== 'uploading') {
+      const { fileName, mimeType } = message.file;
+      items.push({
+        key: 'share-file',
+        label: t('conversation.fileShare'),
+        icon: icon(ShareIcon),
+        onPress: () =>
+          closeMenuThen(() => {
+            shareFile(fileName, mimeType).catch((error) => {
+              console.error('[ConversationScreen] could not share the file', error);
+              setSendError(t('conversation.fileOpenFailed'));
+            });
+          }),
+      });
+    }
     const forwardable = forwardItemFor(message);
     if (forwardable) {
       items.push({
@@ -2814,7 +2947,10 @@ export function ConversationScreen({ route, navigation }: Props) {
           await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
           const copy = directory + item.name.replace(/[/\\]/g, '_');
           await FileSystem.copyAsync({ from: imageUri(item.fileName), to: copy });
-          await sendPickedFile({ uri: copy, name: item.name, size: item.size, mimeType: item.mimeType }, true);
+          await sendPickedFile(
+            { uri: copy, name: item.name, size: item.size, mimeType: item.mimeType, video: item.video },
+            true,
+          );
           return;
         }
       }
@@ -3122,7 +3258,6 @@ export function ConversationScreen({ route, navigation }: Props) {
                         `${item.senderUserId.slice(0, 8)}…`}
                     </Text>
                   </Pressable>
-                  <PioneerStone userId={item.senderUserId} size={11} />
                 </View>
               ) : null}
               {item.replyToId ? (
@@ -3175,6 +3310,15 @@ export function ConversationScreen({ route, navigation }: Props) {
                   }}
                   onLongPress={() => handleMessageActions(item.id)}
                 />
+              ) : item.file?.video ? (
+                <VideoMessage
+                  channelId={channelId}
+                  messageId={item.id}
+                  file={item.file}
+                  video={item.file.video}
+                  concealed={item.isMine !== true}
+                  onLongPress={() => handleMessageActions(item.id)}
+                />
               ) : item.file ? (
                 <FileMessage
                   file={item.file}
@@ -3182,7 +3326,11 @@ export function ConversationScreen({ route, navigation }: Props) {
                   onOpen={() => {
                     const opened = item.file?.fileName;
                     if (!opened) return;
-                    openFile(opened, item.file?.mimeType).catch((error) => {
+                    openedFileMessage.current = item.id;
+                    openFile(opened, item.file?.mimeType, {
+                      inCall: useCallStore.getState().phase !== 'idle',
+                      closeOnLeave: useAppLockStore.getState().enabled,
+                    }).catch((error) => {
                       console.error('[ConversationScreen] could not open the file', error);
                       setSendError(t('conversation.fileOpenFailed'));
                     });
@@ -3342,6 +3490,21 @@ export function ConversationScreen({ route, navigation }: Props) {
 
         {sendError ? (
           <Text style={[styles.sendErrorText, { color: colors.danger }]}>{sendError}</Text>
+        ) : null}
+
+        {videoProgress !== null ? (
+          <View style={[styles.replyBar, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <View style={[styles.replyBarAccent, { backgroundColor: colors.accent }]} />
+            <View style={styles.replyBarTextWrapper}>
+              <Text style={[styles.replyBarLabel, { color: colors.accent }]}>
+                {t('conversation.videoPreparing', { percent: Math.round(videoProgress * 100) })}
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{t('conversation.videoPreparingHint')}</Text>
+            </View>
+            <Pressable onPress={cancelCompression} hitSlop={12} accessibilityRole="button">
+              <Text style={{ color: colors.accent, fontSize: 15 }}>{t('conversation.cancel')}</Text>
+            </Pressable>
+          </View>
         ) : null}
 
         {notice ? (

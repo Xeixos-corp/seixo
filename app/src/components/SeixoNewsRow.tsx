@@ -10,8 +10,6 @@ export const VERIFIED_BLUE = '#378ADD';
 
 import { SeixoAvatar } from './SeixoAvatar';
 
-export { SEIXO_AVATAR } from './SeixoAvatar';
-
 type Props = { onPress: () => void };
 
 /**

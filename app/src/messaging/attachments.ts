@@ -4,11 +4,14 @@ import { cleanGif, bytesToBase64 } from './gifMetadata';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
+import { viewFile } from '../../modules/file-viewer-expo/src';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import SignalNativeExpoModule from '../../modules/signal-native-expo/src/SignalNativeExpoModule';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../transport/supabaseClient';
 import { useMessagesStore } from '../store/messagesStore';
 import { base64ToBytes, inspectJpegMetadata } from './jpegMetadata';
+import type { VideoDetails } from '../store/messagesStore';
+import { compressVideo, inspectVideo, videoIsAvailable, writePoster } from '../../modules/video-prep-expo/src';
 
 /**
  * Images and files: choosing, preparing, sealing, moving and forgetting them.
@@ -56,6 +59,7 @@ export const IMAGE_SERVER_TTL_SECONDS = 24 * 60 * 60;
 
 export type PickResult =
   | { kind: 'picked'; uri: string; width: number; height: number }
+  | { kind: 'pickedVideo'; uri: string }
   | { kind: 'cancelled' }
   | { kind: 'denied'; canAskAgain: boolean };
 
@@ -71,17 +75,33 @@ export type PickResult =
  */
 export async function pickImage(
   source: 'camera' | 'library',
-  /** A profile photo: the system's own square crop, before anything else. */
-  square = false,
+  {
+    square = false,
+    video = false,
+  }: {
+    /** A profile photo: the system's own square crop, before anything else. */
+    square?: boolean;
+    /** Films instead of photographing, or shows videos too in the library. */
+    video?: boolean;
+  } = {},
 ): Promise<PickResult> {
+  const withVideo = video && videoIsAvailable;
   const options: ImagePicker.ImagePickerOptions = {
-    mediaTypes: ['images'],
+    mediaTypes: withVideo ? (source === 'camera' ? ['videos'] : ['images', 'videos']) : ['images'],
     allowsEditing: square,
     ...(square ? { aspect: [1, 1] as [number, number] } : {}),
     // Full quality in; the re-encode below decides what goes out.
     quality: 1,
     // Asked not to, and re-encoded below regardless. This alone is not trusted.
     exif: false,
+    ...(withVideo
+      ? {
+          videoMaxDuration: MAX_VIDEO_SECONDS,
+          // The original as it is: converting it is prepareVideo's work, and
+          // the picker doing it first would only cost time.
+          preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
+        }
+      : {}),
   };
 
   if (source === 'camera') {
@@ -99,17 +119,18 @@ export async function pickImage(
 
   const asset = result.canceled ? undefined : result.assets?.[0];
   if (!asset) return { kind: 'cancelled' };
+  if (asset.type === 'video') return { kind: 'pickedVideo', uri: asset.uri };
   return { kind: 'picked', uri: asset.uri, width: asset.width, height: asset.height };
 }
 
 /**
- * The largest file offered for sending, matching MAX_FILE_BYTES in
- * packages/signal-native/rust/src/attachment.rs. Checked here first so the
- * person is told before anything is sealed or sent.
+ * The largest file offered for sending. Checked here first so the person is
+ * told before anything is sealed or sent. Only videos may be larger
+ * (MAX_VIDEO_BYTES), which is also where the native module stops.
  */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-export type PickedFile = { uri: string; name: string; size: number; mimeType?: string };
+export type PickedFile = { uri: string; name: string; size: number; mimeType?: string; video?: VideoDetails };
 
 export type FilePickResult =
   | { kind: 'picked'; file: PickedFile }
@@ -160,12 +181,44 @@ export async function keepOwnFileCopy(uri: string, name: string): Promise<string
 }
 
 /**
- * Opens a file the way iOS opens anything: the share sheet, from which it can
- * be previewed, opened in another app or saved. Saving puts a copy beyond the
- * message's timer, which is unavoidable for a file to be of any use; the
- * warning before sending says the file is the sender's to judge.
+ * What is opened with one tap. A list of what is known to be only looked at:
+ * a web page or an installer can do something when opened, starting with
+ * telling whoever sent it that it was, so anything not here goes to the share
+ * sheet, where choosing an app is a decision. Judged by the name, which is
+ * what the viewers go by, and not by the type the sender declared.
  */
-export async function openFile(fileName: string, mimeType?: string): Promise<void> {
+const VIEWABLE = /\.(pdf|jpe?g|png|gif|webp|heic|heif|bmp|tiff?|txt|csv|rtf|docx?|xlsx?|pptx?|pages|numbers|key|odt|ods|odp)$/i;
+const PLAYABLE = /\.(mp4|m4v|mov|mp3|m4a|aac|wav|aiff?|ogg|opus|flac|webm|3gp|mkv)$/i;
+
+/**
+ * Opens a file: on the iPhone in the system's own viewer, on Android in the
+ * app the person uses for it. What cannot be shown that way is offered to
+ * other apps instead.
+ */
+export async function openFile(
+  fileName: string,
+  mimeType: string | undefined,
+  { inCall, closeOnLeave }: { inCall: boolean; closeOnLeave: boolean },
+): Promise<void> {
+  // During a call nothing may play: it would take the sound from the call.
+  if (VIEWABLE.test(fileName) || (PLAYABLE.test(fileName) && !inCall)) {
+    // The person chose this name: spaces, accents and "#" are all possible.
+    const uri = OPENED_DIR + fileName.split('/').map(encodeURIComponent).join('/');
+    try {
+      if (await viewFile(uri, closeOnLeave)) return;
+    } catch (error) {
+      console.warn('[attachments] could not show the file, offering to share it', error);
+    }
+  }
+  await shareFile(fileName, mimeType);
+}
+
+/**
+ * The share sheet: save the file or pass it to another app. Saving puts a
+ * copy beyond the message's timer, which is unavoidable for a file to be of
+ * any use; the warning before sending says the file is the sender's to judge.
+ */
+export async function shareFile(fileName: string, mimeType?: string): Promise<void> {
   await Sharing.shareAsync(OPENED_DIR + fileName, {
     mimeType: mimeType || 'application/octet-stream',
     dialogTitle: 'Seixo',
@@ -285,6 +338,64 @@ export async function prepareGif(picked: { uri: string }): Promise<PreparedImage
   }
 }
 
+/** The longest video sent, and the largest: MAX_VIDEO_BYTES in attachment.rs. */
+export const MAX_VIDEO_SECONDS = 60;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+
+/** How long a picked video is, in seconds. */
+export async function videoSeconds(uri: string): Promise<number> {
+  return (await inspectVideo(uri)).durationMs / 1000;
+}
+
+/**
+ * Makes a picked video ready to send: re-encoded small, its first minute at
+ * most, and with nothing in it that says where, when or with what it was
+ * filmed.
+ *
+ * The same rule as for a photo. Re-encoding should already leave all of that
+ * behind, and then the file is read box by box, cleaned, and refused if
+ * anything unknown is left (packages/signal-native/rust/src/video.rs).
+ *
+ * The result is called "video.mp4": the name a phone gives a video can hold
+ * the date and time it was filmed.
+ */
+export async function prepareVideo(uri: string, onProgress: (progress: number) => void): Promise<PickedFile> {
+  await FileSystem.makeDirectoryAsync(ROOT, { intermediates: true });
+  const output = `${ROOT}video-${randomName()}.mp4`;
+  const poster = `${output}.jpg`;
+  try {
+    const made = await compressVideo(uri, output, MAX_VIDEO_SECONDS, onProgress);
+    const size = await SignalNativeExpoModule.cleanVideoFile(output);
+    if (size > MAX_VIDEO_BYTES) throw new Error(`the video is still too large (${size} bytes)`);
+    await writePoster(output, poster, PREVIEW_SIDE);
+    const previewBase64 = await FileSystem.readAsStringAsync(poster, { encoding: FileSystem.EncodingType.Base64 });
+    return {
+      uri: output,
+      name: 'video.mp4',
+      size,
+      mimeType: 'video/mp4',
+      video: { width: made.width, height: made.height, durationMs: made.durationMs, previewBase64 },
+    };
+  } catch (error) {
+    await FileSystem.deleteAsync(output, { idempotent: true });
+    throw error;
+  } finally {
+    // The picker's copy of the original, location and all.
+    await FileSystem.deleteAsync(uri, { idempotent: true });
+    await FileSystem.deleteAsync(poster, { idempotent: true });
+  }
+}
+
+/**
+ * A frame to show for a video on this phone, made the first time it is
+ * needed. Kept beside the video, in the directory that is deleted with it.
+ */
+export async function posterFor(fileName: string): Promise<string> {
+  const poster = `${OPENED_DIR}${fileName.split('/')[0]}/poster.jpg`;
+  if (!(await FileSystem.getInfoAsync(poster)).exists) await writePoster(OPENED_DIR + fileName, poster, 720);
+  return poster;
+}
+
 export class ImageMetadataError extends Error {
   constructor(readonly findings: string[]) {
     super(`The image still carries metadata after re-encoding, and was not sent: ${findings.join(', ')}`);
@@ -361,10 +472,15 @@ export function newMailboxObjectName(lifetimeSeconds: number = IMAGE_SERVER_TTL_
  * existing when its message does; a copy sitting in a CDN or an HTTP cache
  * would quietly outlive it.
  */
-export async function uploadSealed(objectName: string, sealedUri: string): Promise<void> {
+export async function uploadSealed(
+  objectName: string,
+  sealedUri: string,
+  /** From 0 to 1. Worth passing only for something large. */
+  onProgress?: (progress: number) => void,
+): Promise<void> {
   const token = await accessToken();
   try {
-    const result = await FileSystem.uploadAsync(
+    const task = FileSystem.createUploadTask(
       `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${objectName}`,
       sealedUri,
       {
@@ -378,7 +494,13 @@ export async function uploadSealed(objectName: string, sealedUri: string): Promi
           'x-upsert': 'false',
         },
       },
+      onProgress &&
+        (({ totalBytesSent, totalBytesExpectedToSend }) => {
+          if (totalBytesExpectedToSend > 0) onProgress(totalBytesSent / totalBytesExpectedToSend);
+        }),
     );
+    const result = await task.uploadAsync();
+    if (!result) throw new Error('upload interrupted');
     if (result.status < 200 || result.status >= 300) {
       throw new Error(`upload refused (${result.status})`);
     }
@@ -600,7 +722,7 @@ async function sweep(referenced: Set<string>): Promise<void> {
     const top = await FileSystem.readDirectoryAsync(ROOT);
     await Promise.all(
       top
-        .filter((name) => name.startsWith('download-'))
+        .filter((name) => name.startsWith('download-') || name.startsWith('video-'))
         .map((name) => FileSystem.deleteAsync(ROOT + name, { idempotent: true })),
     );
     await FileSystem.deleteAsync(`${ROOT}sealed/`, { idempotent: true });

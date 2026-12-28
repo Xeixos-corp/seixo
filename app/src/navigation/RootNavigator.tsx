@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { Image, Platform, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 // Not in package.json on purpose: it is native-stack's own dependency, and
 // adding it separately made npm upgrade the whole navigation stack, iOS too.
 import { Header, HeaderBackButton, getHeaderTitle } from '@react-navigation/elements';
@@ -20,7 +20,8 @@ import { ScanQrScreen } from '../screens/ScanQrScreen';
 import { InvitesScreen } from '../screens/InvitesScreen';
 import { SeixoNewsScreen } from '../screens/SeixoNewsScreen';
 import { VerifiedBadge } from '../components/icons';
-import { SEIXO_AVATAR, VERIFIED_BLUE } from '../components/SeixoNewsRow';
+import { VERIFIED_BLUE } from '../components/SeixoNewsRow';
+import { SeixoStone } from '../components/SeixoAvatar';
 import { OpenSourceScreen } from '../screens/OpenSourceScreen';
 import { BackupScreen } from '../screens/BackupScreen';
 import { NotificationSoundScreen } from '../screens/NotificationSoundScreen';
@@ -166,7 +167,7 @@ export function RootNavigator() {
             // The name with its badge, as in the list.
             headerTitle: () => (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Image source={SEIXO_AVATAR} style={{ width: 28, height: 28, borderRadius: 14 }} />
+                <SeixoStone size={30} />
                 <Text style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>{t('seixoNews.name')}</Text>
                 <VerifiedBadge size={16} color={VERIFIED_BLUE} />
               </View>

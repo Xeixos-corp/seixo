@@ -180,9 +180,23 @@
     "linkCopied": "Link copiado.",
     "copyFailed": "Não foi possível copiar.",
     "memberYou": "Tu",
-    "attachImage": "Anexar fotografia ou ficheiro",
+    "attachImage": "Anexar fotografia, vídeo ou ficheiro",
     "attachTitle": "Anexar",
     "attachCamera": "Tirar fotografia",
+    "attachFilm": "Gravar vídeo",
+    "videoQuote": "Vídeo",
+    "videoPlay": "Ver o vídeo",
+    "videoSendingPercent": "A enviar… {{percent}}%",
+    "videoNotSent": "Não enviado",
+    "videoUnavailable": "Vídeo indisponível",
+    "videoPreparing": "A preparar o vídeo… {{percent}}%",
+    "videoPreparingHint": "Fica mais leve e sem a localização.",
+    "videoPrepareFailed": "Não foi possível preparar o vídeo. Nada foi enviado.",
+    "videoBusy": "Espera que o outro vídeo fique pronto.",
+    "videoDuringCall": "Durante uma chamada não dá para gravar vídeo.",
+    "videoLongTitle": "Vídeo com mais de um minuto",
+    "videoLongBody": "O Seixo envia vídeos até um minuto. Queres enviar só o primeiro minuto?",
+    "videoLongSend": "Enviar o primeiro minuto",
     "attachLibrary": "Escolher da galeria",
     "attachFile": "Escolher ficheiro",
     "attachLocation": "Enviar a minha localização",
@@ -213,6 +227,7 @@
     "fileUnavailable": "já não está disponível",
     "fileOpen": "toca para abrir",
     "fileOpenFailed": "Não foi possível abrir o ficheiro.",
+    "fileShare": "Partilhar ou guardar",
     "filePrepareFailed": "Não foi possível preparar o ficheiro. Nada foi enviado.",
     "filePickFailed": "Não foi possível abrir a escolha de ficheiros.",
     "fileTooLargeTitle": "Ficheiro demasiado grande",
@@ -392,7 +407,7 @@
     "copy": "Copiar",
     "copied": "Copiado!",
     "share": "Partilhar o meu ID",
-    "shareMessage": "O meu ID da Seixo: {{id}}",
+    "shareMessage": "O meu ID do Seixo: {{id}}",
     "loadFailed": "Não foi possível carregar o teu ID.",
     "retry": "Tentar novamente"
   },
@@ -649,7 +664,6 @@
   },
   "invite": {
     "button": "Convidar alguém",
-    "shareMessage": "Vamos falar pelo Seixo? É privado a sério: sem número de telefone, cifrado, e as mensagens desaparecem. Para iPhone e Android.\n{{link}}",
     "acceptTitle": "Começar uma conversa?",
     "acceptBody": "Alguém convidou-te para falar no Seixo. Ao aceitar, a conversa abre-se dos dois lados e o convite deixa de servir.",
     "acceptLater": "Agora não",
@@ -746,6 +760,8 @@
     "welcomeTitle": "Bem-vindo ao Seixo",
     "welcomeBody": "Aqui ficam as novidades do Seixo: o que muda na app e dicas para a usares. Esta conversa é só de leitura e não faz notificações.",
     "footer": "Só o Seixo escreve aqui. O que lês nesta conversa fica só no teu telemóvel.",
+    "playVideo": "Ver o vídeo",
+    "videoFailed": "Não foi possível abrir. Toca para tentar de novo.",
     "badgeLabel": "Conversa oficial do Seixo"
   },
   "profile": {
@@ -778,12 +794,5 @@
     "drawingsBody": "Seixos, cartas seladas e cadeados atrás das conversas. Se preferires um fundo liso, desliga-os em Definições.",
     "note": "Isto funciona com quem também já tem a versão 2.0. Com quem ainda não atualizou, as mensagens continuam cifradas de ponta a ponta, pelo caminho antigo.",
     "start": "Começar"
-  },
-  "pioneer": {
-    "title": "Pioneiro do Seixo",
-    "body": "Atribuído pelo Seixo a quem ajuda a comunidade a crescer.",
-    "becameTitle": "Agora és Pioneiro do Seixo",
-    "becameBody": "Obrigado por ajudares o Seixo a crescer. Os teus contactos passam a ver uma pequena pedra ao lado do teu nome.",
-    "profileLine": "És Pioneiro do Seixo. Obrigado por ajudares a comunidade a crescer."
   }
 }

@@ -760,6 +760,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -810,6 +812,8 @@ internal interface UniffiLib : Library {
     fun uniffi_signal_native_fn_method_signaldevice_sealed_decrypt(`ptr`: Pointer,`sealedBase64`: RustBuffer.ByValue,`trustRootsBase64`: RustBuffer.ByValue,`receivedAtMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_signal_native_fn_method_signaldevice_sealed_encrypt(`ptr`: Pointer,`remoteUserId`: RustBuffer.ByValue,`remoteDeviceId`: Int,`plaintext`: RustBuffer.ByValue,`senderCertificateBase64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_signal_native_fn_func_clean_video(`video`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_signal_native_fn_func_decrypt_backup(`phrase`: RustBuffer.ByValue,`blob`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -941,6 +945,8 @@ internal interface UniffiLib : Library {
     ): Unit
     fun ffi_signal_native_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_signal_native_checksum_func_clean_video(
+    ): Short
     fun uniffi_signal_native_checksum_func_decrypt_backup(
     ): Short
     fun uniffi_signal_native_checksum_func_derive_backup_credentials(
@@ -1004,6 +1010,9 @@ private fun uniffiCheckContractApiVersion(lib: UniffiLib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: UniffiLib) {
+    if (lib.uniffi_signal_native_checksum_func_clean_video() != 35089.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_signal_native_checksum_func_decrypt_backup() != 2765.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2621,6 +2630,21 @@ public object FfiConverterSequenceTypeOneTimePrekeyPublic: FfiConverterRustBuffe
         }
     }
 }
+        /**
+         * Takes the history out of an MP4, or refuses it.
+         *
+         * Same length in and out: every position the file refers to stays valid.
+         */
+    @Throws(SignalNativeException::class) fun `cleanVideo`(`video`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(SignalNativeException) { _status ->
+    UniffiLib.INSTANCE.uniffi_signal_native_fn_func_clean_video(
+        FfiConverterByteArray.lower(`video`),_status)
+}
+    )
+    }
+    
+
         /**
          * Opens a blob produced by `encrypt_backup`.
          *

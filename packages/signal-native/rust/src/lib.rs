@@ -32,6 +32,7 @@ mod backup;
 // is reachable from the offline certificate tool in src/bin/.
 pub mod sealed;
 mod store;
+mod video;
 // Visible to Rust callers too, for the demo account's interop test
 // (packages/demo-account/tests): it proves a photo sealed there opens here.
 pub use attachment::open_attachment;

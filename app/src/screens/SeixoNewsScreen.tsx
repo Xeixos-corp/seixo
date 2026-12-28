@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useSeixoNewsStore } from '../store/seixoNewsStore';
+import { NewsMedia } from '../components/NewsMedia';
+import type { AnnouncementMedia } from '../transport/announcements';
 
 /**
  * The official Seixo conversation, opened: every notice as a message, oldest
@@ -20,6 +22,19 @@ export function SeixoNewsScreen() {
   // Opens at the newest, like any conversation: the latest notice is the
   // last one, and the older ones are a scroll up (Bruno, 2026-12-01).
   const scrollRef = useRef<ScrollView>(null);
+  // Held at the end until the person scrolls. Going there once, when the
+  // notices are measured, stopped a little short: the list itself shrinks
+  // just afterwards, when the footer and the bottom safe area take their
+  // place. Once they scroll, nothing moves the text from under their eyes.
+  const holdAtEnd = useRef(true);
+  const goToEnd = () => {
+    if (!holdAtEnd.current) return;
+    scrollRef.current?.scrollToEnd({ animated: false });
+    // Again on the next frame: the native list may still have the old size.
+    requestAnimationFrame(() => {
+      if (holdAtEnd.current) scrollRef.current?.scrollToEnd({ animated: false });
+    });
+  };
 
   useEffect(() => {
     void refresh(i18n.language).then(markAllRead);
@@ -28,10 +43,18 @@ export function SeixoNewsScreen() {
   const day = (iso: string) =>
     new Date(iso).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const bubble = (key: string, title: string, body: string, actionLabel?: string, actionUrl?: string) => (
+  const bubble = (
+    key: string,
+    title: string,
+    body: string,
+    actionLabel?: string,
+    actionUrl?: string,
+    media?: AnnouncementMedia,
+  ) => (
     <View key={key} style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>{body}</Text>
+      {media ? <NewsMedia media={media} /> : null}
       {actionUrl && actionLabel ? (
         <Pressable onPress={() => void Linking.openURL(actionUrl)} hitSlop={8} accessibilityRole="link">
           <Text style={[styles.action, { color: colors.accent }]}>{actionLabel} ↗</Text>
@@ -46,7 +69,11 @@ export function SeixoNewsScreen() {
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.content}
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={goToEnd}
+        onLayout={goToEnd}
+        onScrollBeginDrag={() => {
+          holdAtEnd.current = false;
+        }}
       >
         {bubble('welcome', t('seixoNews.welcomeTitle'), t('seixoNews.welcomeBody'))}
         {items.map((item) => {
@@ -56,7 +83,7 @@ export function SeixoNewsScreen() {
           return (
             <View key={item.id}>
               {showDay ? <Text style={[styles.day, { color: colors.textSecondary }]}>{thisDay}</Text> : null}
-              {bubble(item.id, item.title, item.body, item.actionLabel, item.actionUrl)}
+              {bubble(item.id, item.title, item.body, item.actionLabel, item.actionUrl, item.media)}
             </View>
           );
         })}

@@ -2028,6 +2028,18 @@ fileprivate struct FfiConverterSequenceTypeOneTimePrekeyPublic: FfiConverterRust
     }
 }
 /**
+ * Takes the history out of an MP4, or refuses it.
+ *
+ * Same length in and out: every position the file refers to stays valid.
+ */
+public func cleanVideo(video: Data)throws  -> Data {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeSignalNativeError.lift) {
+    uniffi_signal_native_fn_func_clean_video(
+        FfiConverterData.lower(video),$0
+    )
+})
+}
+/**
  * Opens a blob produced by `encrypt_backup`.
  *
  * Wrong phrase, truncated file and tampered bytes all fail the same way on
@@ -2161,6 +2173,9 @@ private var initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_signal_native_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_signal_native_checksum_func_clean_video() != 35089) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_signal_native_checksum_func_decrypt_backup() != 2765) {
         return InitializationResult.apiChecksumMismatch
