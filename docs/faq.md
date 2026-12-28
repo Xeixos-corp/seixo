@@ -204,7 +204,7 @@ A partir da versão 2.0, isto depende de quem está do outro lado. **Entre duas 
 Em qualquer caso:
 
 - Nunca o conteúdo de uma mensagem: a não ser o de uma mensagem que alguém nos denuncie, e só essa. Nunca o som de uma chamada, nem se foi atendida, nem quanto durou.
-- Das fotografias e dos ficheiros: um objecto cifrado por cada um, com o tamanho arredondado, e **quando foi descarregado**. O nome e o tipo de um ficheiro nunca lá chegam. Isto último é quase um aviso de leitura, e não o conseguimos impedir, mas existe só enquanto o ficheiro existir, no máximo um dia.
+- Das fotografias, dos vídeos e dos ficheiros: um objecto cifrado por cada um, com o tamanho arredondado, e **quando foi descarregado**. O nome e o tipo de um ficheiro nunca lá chegam. Isto último é quase um aviso de leitura, e não o conseguimos impedir, mas existe só enquanto o ficheiro existir, no máximo um dia.
 - O teu endereço IP. Aqui há uma distinção que vale a pena: na nossa base de dados o IP é apagado a cada minuto, mas os registos de entrada do alojamento, que não controlamos, guardam o IP, a cidade e o código postal aproximados, o teu fornecedor de internet, o que foi pedido (nunca o conteúdo) e, na maioria dos casos, o identificador da tua conta (as entregas seladas da 2.0 não o levam). Ficam guardados segundo as regras do fornecedor. A app não esconde o teu IP; se isso te importa, usa uma VPN.
 
 Os nomes que dás aos contactos, os nomes e as fotografias dos grupos e o teu perfil (se o criares) nunca chegam ao servidor em texto legível.
@@ -223,7 +223,7 @@ Uma conta automática, nossa, que responde sozinha com mensagens de exemplo. Exi
 - **Para nos dizeres:** mantém o dedo sobre a mensagem e escolhe **«Denunciar»**. A denúncia chega-nos de imediato, com essa mensagem (texto, fotografia ou áudio), e é a única forma de a vermos, porque não conseguimos ler as mensagens. Numa conversa a dois, também podes denunciar a pessoa no **«⋯»** no topo da conversa, ou no ecrã de uma chamada.
 - **O que fazemos:** analisamos cada denúncia em **menos de 24 horas** e expulsamos quem violar os termos. Se três pessoas diferentes denunciarem a mesma conta, ela fica suspensa de imediato, até decidirmos.
 
-Mensagens recebidas com linguagem ofensiva aparecem ocultadas, e as fotografias recebidas aparecem desfocadas, até tocares nelas.
+Mensagens recebidas com linguagem ofensiva aparecem ocultadas, e as fotografias e os vídeos recebidos aparecem desfocados, até tocares neles.
 
 Quem bloqueaste fica em **Definições → Bloqueados**, e podes desfazer.
 

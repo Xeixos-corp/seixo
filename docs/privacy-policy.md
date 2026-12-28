@@ -79,7 +79,7 @@ A versão 2.0 muda a forma como as mensagens chegam, mas só entre pessoas que j
 - **As chamadas não ficam no histórico da app Telefone**, nem no iPhone (que o sincroniza com o iCloud) nem no Android. Na conversa fica uma linha («Chamada de voz · 3:12»), só nos vossos telemóveis, que desaparece com o temporizador da conversa.
 - **No Android, uma chamada a tocar aparece por cima do ecrã bloqueado**, como uma chamada normal, para poderes atender sem desbloquear. Só o ecrã da chamada fica visível: o resto da app continua escondido até desbloqueares, e deixa de aparecer por cima do bloqueio quando a chamada acaba.
 
-**Sobre as fotografias e os ficheiros que envias:**
+**Sobre as fotografias, os vídeos e os ficheiros que envias:**
 
 - **Cada fotografia é cifrada no teu telemóvel** com uma chave feita só para ela. A chave viaja dentro da mensagem cifrada: o servidor nunca a tem e não consegue abrir o ficheiro.
 - **Como se chama o ficheiro no servidor.** Para quem ainda usa uma versão anterior, o ficheiro tem o nome da mensagem a que pertence. Para quem já usa a 2.0, tem um nome aleatório, com a hora a que deve ser apagado, e é enviado antes da mensagem; o nome viaja dentro da mensagem cifrada. Assim, o servidor não consegue ligar o ficheiro a uma conversa. Qualquer conta pode descarregar um ficheiro destes se souber o nome, que é impossível de adivinhar, e o que descarrega está cifrado.
@@ -129,11 +129,11 @@ A app não esconde o teu IP. Se isso for importante para ti, usa uma VPN ou Tor.
 
 ## Permissões do telemóvel
 
-- **Câmara**: para ler o código QR de um contacto, para tirares fotografias que decides enviar e para a fotografia do teu perfil ou de um grupo teu, se a quiseres. Um código QR é lido no telemóvel e nunca é enviado nem guardado; uma fotografia só sai se a enviares, cifrada.
-- **Fotografias**: nenhum acesso à tua galeria. Quando escolhes uma fotografia para enviar, é o próprio sistema do telemóvel (iPhone ou Android) que te mostra a galeria e entrega à app apenas a que escolheste.
+- **Câmara**: para ler o código QR de um contacto, para tirares fotografias e gravares vídeos que decides enviar e para a fotografia do teu perfil ou de um grupo teu, se a quiseres. Um código QR é lido no telemóvel e nunca é enviado nem guardado; uma fotografia ou um vídeo só sai se o enviares, cifrado.
+- **Fotografias**: nenhum acesso à tua galeria. Quando escolhes uma fotografia ou um vídeo para enviar, é o próprio sistema do telemóvel (iPhone ou Android) que te mostra a galeria e entrega à app apenas o que escolheste.
 - **Ficheiros**: nenhum acesso aos teus ficheiros. Quando escolhes um para enviar, é o próprio sistema do telemóvel que te mostra os ficheiros e entrega à app apenas o que escolheste.
 - **Localização**: só «durante a utilização», e só quando escolhes enviar a tua localização a uma conversa. É lida uma vez, nesse momento, e vai cifrada. Nunca em segundo plano.
-- **Microfone**: só para gravares mensagens de voz, quando carregas no botão, e durante as chamadas de voz. A tua voz é cifrada no telemóvel antes de sair.
+- **Microfone**: só para gravares mensagens de voz, quando carregas no botão, para o som dos vídeos que gravas e durante as chamadas de voz. O som é cifrado no telemóvel antes de sair.
 - **Face ID ou impressão digital**: só para desbloquear a app, se ativares o bloqueio. É tratado pelo próprio sistema do telemóvel; nada sai do aparelho.
 - **Notificações**: para saberes que chegou uma mensagem e, no Android, para mostrar uma chamada a tocar em ecrã inteiro.
 
@@ -146,7 +146,7 @@ Número de telefone, nome (o do teu perfil, se o criares, vai cifrado e não o c
 - **Mensagens**: apagadas do servidor quando acaba o temporizador que escolheres (entre 30 segundos e 1 semana, para a conversa ou só para uma mensagem), mesmo que ninguém abra a app. Na caixa de correio (versão 2.0), saem mais cedo: assim que o telemóvel de quem as recebe as vai buscar.
 - **Contagens por minuto** (entregas a cada caixa de correio e ficheiros enviados por cada conta): **2 minutos**.
 - **Mensagens de voz**: no servidor, no máximo **24 horas**, ou menos se o temporizador for mais curto. Quem não abrir a app nesse prazo não as recebe.
-- **Fotografias e ficheiros**: no servidor, no máximo **24 horas**, ou menos se o temporizador for mais curto, e são apagadas cerca de um minuto depois do fim do temporizador da mensagem a que pertencem. Quem não abrir a app nesse prazo não as recebe. No telemóvel de quem as recebe, duram o tempo que o temporizador da conversa indicar. Um ficheiro pode ser guardado ou aberto noutra app por quem o recebe, e aí já não depende do temporizador.
+- **Fotografias, vídeos e ficheiros**: no servidor, no máximo **24 horas**, ou menos se o temporizador for mais curto, e são apagadas cerca de um minuto depois do fim do temporizador da mensagem a que pertencem. Quem não abrir a app nesse prazo não as recebe. No telemóvel de quem as recebe, duram o tempo que o temporizador da conversa indicar. Um ficheiro pode ser guardado ou aberto noutra app por quem o recebe, e aí já não depende do temporizador.
 - **Conversas**: uma conversa que nunca chegou a ter uma mensagem é apagada ao fim de **7 dias**. Uma conversa que já foi usada fica no servidor enquanto existirem as contas de quem a tem (mesmo depois de todas as mensagens terem expirado), para não desaparecer só por ter estado em silêncio.
 - **Chaves temporárias nunca usadas**: 30 dias.
 - **Contas**: apagadas ao fim de **6 meses sem abrires a app**, com tudo o que lhes pertence. Uma cópia de segurança dessa conta deixa de funcionar.
@@ -169,7 +169,7 @@ Número de telefone, nome (o do teu perfil, se o criares, vai cifrado e não o c
 
 Podes denunciar uma mensagem ou uma pessoa. É a **única forma de o conteúdo de uma mensagem chegar ao servidor em texto legível** (fora o que se escreve à conta de demonstração, mais abaixo), e só acontece porque quem a recebeu decide mostrá-la.
 
-- **Uma denúncia guarda:** quem denunciou, a conta denunciada, a conversa (se ela existir no servidor; uma conversa a dois que só existe nos telemóveis é denunciada sem conversa), e a mensagem denunciada: o texto, ou a própria fotografia ou mensagem de voz, que quem denuncia escolhe enviar. De um ficheiro denunciado, só segue o nome: o ficheiro em si não é enviado. De uma localização denunciada, não segue a localização. **Denunciar um perfil** envia o nome e a fotografia que essa pessoa te mostra. **Denunciar a fotografia de um grupo** envia essa fotografia, e a conta denunciada é a de quem criou o grupo. Numa conversa a dois, isto revela também quem enviou essa mensagem, algo que o servidor normalmente não guarda.
+- **Uma denúncia guarda:** quem denunciou, a conta denunciada, a conversa (se ela existir no servidor; uma conversa a dois que só existe nos telemóveis é denunciada sem conversa), e a mensagem denunciada: o texto, ou a própria fotografia ou mensagem de voz, que quem denuncia escolhe enviar. De um vídeo ou de um ficheiro denunciado, só segue o nome: o vídeo ou o ficheiro em si não é enviado. De uma localização denunciada, não segue a localização. **Denunciar um perfil** envia o nome e a fotografia que essa pessoa te mostra. **Denunciar a fotografia de um grupo** envia essa fotografia, e a conta denunciada é a de quem criou o grupo. Numa conversa a dois, isto revela também quem enviou essa mensagem, algo que o servidor normalmente não guarda.
 - **Quem a vê:** só o programador, numa página a que se chega pela ligação do email de aviso. O email em si diz apenas que chegou uma denúncia: nunca o conteúdo nem os identificadores. Uma fotografia ou mensagem de voz denunciada fica num espaço privado do servidor, e a página só a mostra através de uma ligação que expira em 10 minutos.
 - **Durante quanto tempo:** a denúncia é apagada **90 dias** depois de ser feita.
 - **Quem pode ser denunciado.** Numa conversa que passa pelo servidor, só alguém dessa conversa. Numa conversa que só existe nos telemóveis, o servidor já não consegue confirmar que as duas pessoas falaram, porque deixou de o saber: aceita a denúncia se as duas contas usarem a versão 2.0. Continuam a valer o limite de 20 denúncias por dia e a leitura de cada denúncia por uma pessoa.
