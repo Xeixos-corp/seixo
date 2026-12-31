@@ -1,6 +1,6 @@
 # Seixo: Termos de utilização
 
-**Última atualização: 8 de dezembro de 2026**
+**Última atualização: 31 de dezembro de 2026**
 
 > Fonte de revisão. A versão publicada (também em inglês e espanhol) vive no
 > repositório público `Xeixos-corp/seixo.net`, ao lado da política de

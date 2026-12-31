@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 23 de dezembro de 2026**
+**Última atualização: 31 de dezembro de 2026**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
