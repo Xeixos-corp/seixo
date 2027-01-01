@@ -1,6 +1,6 @@
 # Seixo: Política de privacidade
 
-**Última atualização: 31 de dezembro de 2026**
+**Última atualização: 1 de janeiro de 2027**
 
 > Este ficheiro é a fonte de revisão. A versão publicada (com páginas também
 > em inglês e espanhol) vive no repositório público separado
@@ -148,7 +148,7 @@ Número de telefone, nome (o do teu perfil, se o criares, vai cifrado e não o c
 - **Mensagens de voz**: no servidor, no máximo **24 horas**, ou menos se o temporizador for mais curto. Quem não abrir a app nesse prazo não as recebe.
 - **Fotografias, vídeos e ficheiros**: no servidor, no máximo **24 horas**, ou menos se o temporizador for mais curto, e são apagadas cerca de um minuto depois do fim do temporizador da mensagem a que pertencem. Quem não abrir a app nesse prazo não as recebe. No telemóvel de quem as recebe, duram o tempo que o temporizador da conversa indicar. Um ficheiro pode ser guardado ou aberto noutra app por quem o recebe, e aí já não depende do temporizador.
 - **Conversas**: uma conversa que nunca chegou a ter uma mensagem é apagada ao fim de **7 dias**. Uma conversa que já foi usada fica no servidor enquanto existirem as contas de quem a tem (mesmo depois de todas as mensagens terem expirado), para não desaparecer só por ter estado em silêncio.
-- **Chaves temporárias nunca usadas**: 30 dias.
+- **Chaves temporárias nunca usadas**: 6 meses.
 - **Contas**: apagadas ao fim de **6 meses sem abrires a app**, com tudo o que lhes pertence. Uma cópia de segurança dessa conta deixa de funcionar.
 - **Lista de bloqueados, tokens de notificações e de chamadas, caixa de correio e impressão da chave de acesso, e credenciais da cópia de segurança**: enquanto a conta existir.
 - **Denúncias**: 90 dias. A marca de conta suspensa ou expulsa: enquanto a conta existir.
